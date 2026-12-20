@@ -1,4 +1,10 @@
-# ZyOS Core 0.4 · CEZBYTE
+# ZyOS Core 0.4.1 · CEZBYTE
+
+[![ZyOS Core 0.4.1 com as três etapas de inicialização concluídas](docs/galeria/0.4.1/05-boot-bios-100.png)](docs/galeria/0.4.1/)
+
+**[Ver as 16 novas capturas](docs/galeria/0.4.1/)** · [Fundo do sistema](docs/galeria/0.4.1/#fundo-do-sistema) · [Imagem pessoal](docs/galeria/0.4.1/#imagem-pessoal)
+
+## Galeria da versão 0.4
 
 [![Menu Iniciar do ZyOS Core 0.4 com o botão de átomo e os aplicativos fixados](docs/galeria/0.4/03-iniciar.png)](docs/galeria/0.4/)
 
