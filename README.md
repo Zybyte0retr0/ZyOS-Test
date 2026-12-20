@@ -1,3 +1,11 @@
+# ZyOS Core 0.4 · CEZBYTE
+
+[![Menu Iniciar do ZyOS Core 0.4 com o botão de átomo e os aplicativos fixados](docs/galeria/0.4/03-iniciar.png)](docs/galeria/0.4/)
+
+**[Ver as 34 capturas do ZyOS Core 0.4](docs/galeria/0.4/)** · [Explorador](docs/galeria/0.4/#arquivos-e-notas) · [Programação](docs/galeria/0.4/#programação) · [Temas](docs/galeria/0.4/#personalização) · [Jogos](docs/galeria/0.4/#navegador-e-jogos)
+
+## Protótipo HTML original
+
 ZyOS 
 Um projeto independente inspirado no BlackArch Linux, criado por Zybyte_retr0.
 
