@@ -1,0 +1,17 @@
+# build outputs (ISOs go to GitHub Releases, never into git history)
+/out/
+*.iso
+*.img
+*.qcow2
+*.sfs
+work/
+__pycache__/
+*.pyc
+# local/private
+*.log
+.env
+*.local
+/dist/
+/dados/
+/test-results/
+/node_modules/
