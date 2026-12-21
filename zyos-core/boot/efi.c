@@ -1,0 +1,99 @@
+// Entrada PE32+ do ZyOS. Somente os campos usados da ABI UEFI x64.
+#include "core.h"
+#define EFI __attribute__((ms_abi))
+typedef unsigned long long Word;
+typedef Word (EFI *Service)(void);
+#define ERROR(n) ((1ull<<63) | (n))
+
+// A imagem usa endereçamento relativo a RIP. Bloco de realocação vazio.
+__attribute__((section(".reloc"),used))
+static const unsigned relocations[] = {0x1000,12,0};
+
+typedef struct {
+    unsigned version, width, height, format;
+    unsigned masks[4], stride;
+} VideoInfo;
+
+typedef struct {
+    unsigned count, current;
+    VideoInfo *info;
+    Word info_size;
+    unsigned *base;
+    Word bytes;
+} VideoMode;
+
+typedef struct Graphics {
+    Word (EFI *query)(struct Graphics *, unsigned, Word *, VideoInfo **);
+    Word (EFI *set)(struct Graphics *, unsigned);
+    Service blit;
+    VideoMode *mode;
+} Graphics;
+
+typedef struct {
+    Word header[3];
+    Service before_map[4];
+    Word (EFI *memory_map)(Word *, void *, Word *, Word *, unsigned *);
+    Service allocate_pool;
+    Word (EFI *release)(void *);
+    Service before_exit[19];
+    Word (EFI *exit_boot)(void *, Word);
+    Service before_watchdog[2];
+    Word (EFI *watchdog)(Word, Word, Word, void *);
+    Service before_locate[7];
+    Word (EFI *locate)(const void *, void *, Graphics **);
+} Boot;
+
+typedef struct {
+    Word header[3];
+    Service before_reset[10];
+    void (EFI *reset)(unsigned, Word, Word, void *);
+} Runtime;
+
+typedef struct {
+    Word header_and_consoles[11];
+    Runtime *runtime;
+    Boot *boot;
+} System;
+
+_Static_assert(__builtin_offsetof(Boot,locate)==320,"UEFI LocateProtocol");
+_Static_assert(__builtin_offsetof(Boot,exit_boot)==232,"UEFI ExitBootServices");
+static Runtime *runtime;
+static Word map[16384];
+
+static void reset(bool reboot) {
+    runtime->reset(reboot ? 0 : 2, 0, 0, 0);
+}
+
+Word EFI start_efi(void *image, System *system) {
+    static const unsigned gop_id[]={0x9042a9de,0x4a3823dc,0xde7afb96,0x6a5180d0};
+    Boot *bs=system->boot;
+    Graphics *gop;
+    Word status=bs->locate(gop_id,0,&gop);
+    if(status) return status;
+    runtime=system->runtime;
+    firmware_power=reset;
+    bs->watchdog(0,0,0,0);
+    for(unsigned i=0;i<gop->mode->count;i++) {
+        Word size;
+        VideoInfo *info;
+        if(gop->query(gop,i,&size,&info)) continue;
+        bool ok=info->width==WIDTH && info->height==HEIGHT && info->format==1;
+        bs->release(info);
+        if(!ok || gop->set(gop,i)) continue;
+        unsigned *fb=gop->mode->base;
+        unsigned stride=gop->mode->info->stride;
+        if(stride<WIDTH || (Word)stride*HEIGHT*4>gop->mode->bytes) continue;
+        do {
+            Word key, step;
+            unsigned version;
+            size=sizeof map;
+            status=bs->memory_map(&size,map,&key,&step,&version);
+            if(status) return status;
+            status=bs->exit_boot(image,key);
+        } while(status==ERROR(2));
+        if(status) return status;
+        __asm__ volatile("cli; cld");
+        kernel(fb,stride,1);
+    }
+    return ERROR(3);
+}

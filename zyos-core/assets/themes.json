@@ -1,0 +1,7 @@
+[
+  {"name":"Tactical", "primary":"#ffce32", "secondary":"#fc354d", "background":"#040507", "glass":25},
+  {"name":"Cyber",    "primary":"#ff6a00", "secondary":"#ff9b45", "background":"#050608", "glass":20},
+  {"name":"Oceano",   "primary":"#6cd5ff", "secondary":"#5267ff", "background":"#091727", "glass":30},
+  {"name":"Ametista", "primary":"#c6a4ff", "secondary":"#fa62a6", "background":"#190f23", "glass":25},
+  {"name":"Pessoal",  "primary":"#61efc6", "secondary":"#2897f1", "background":"#071616", "glass":35}
+]
