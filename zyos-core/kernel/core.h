@@ -1,7 +1,7 @@
 #pragma once
 #define WIDTH 1024
 #define HEIGHT 768
-#define VERSION "0.4.1"
+#define VERSION "0.4.2"
 void kernel(unsigned *fb, unsigned stride, int uefi) __attribute__((noreturn));
 typedef unsigned char uint8_t;
 typedef unsigned short uint16_t;
@@ -12,7 +12,7 @@ enum { false, true };
 
 enum { HOME, TERM, EDIT, FILES, INFO, SECURITY, TOOLS, CODE, SETTINGS, WEB, POWER, DESK };
 enum { LEFT=128, RIGHT, UP, DOWN, F1, F2, F3, F4, F5, F6, F7, F8, F9, F10, SWITCH, RELEASE_ALT, SAVE, RUN, TAB_NEXT, STOP, SNAP_L, SNAP_R, DELETE_KEY,
-       FIND_TEXT, GOTO_LINE, UNDO, REDO, LINE_START, LINE_END, CLOSE_WIN, MAX_WIN };
+       FIND_TEXT, GOTO_LINE, UNDO, REDO, LINE_START, LINE_END, CLOSE_WIN, MAX_WIN, NEW_DOC, REPLACE_TEXT, SELECT_ALL, REPLACEMENT };
 typedef struct {
     unsigned primary,second,background,alpha;
 } Palette;
@@ -66,6 +66,7 @@ void platform(void);
 void debug(const char *s);
 void input(void);
 void time_read(void);
+unsigned rtc_stamp(void);
 void power(bool reboot);
 extern void (*firmware_power)(bool reboot);
 void init_ui(unsigned *fb, unsigned stride);
@@ -96,6 +97,12 @@ typedef struct {
     File files[MAX_FILES];
 } Volume;
 extern Volume volume;
+// Metadados opcionais dos arquivos no cabeçalho do próprio banco ZyFS.
+typedef struct { unsigned id,revision,created,updated,parent,folder; } FileMeta;
+typedef struct { unsigned next; FileMeta entries[MAX_FILES]; } Directory;
+extern Directory directory;
+void touch_file(int i);
+void select_theme(unsigned i);
 extern bool mounted,pending,disk_error;
 void mount_fs(void);
 bool sync_fs(void);
@@ -121,7 +128,7 @@ void button(int x,int y,int w,int h,const char *title);
 extern int view_width,view_height;
 bool cancel_prompt(void);
 bool includes(const char *s,const char *key);
-enum { NO_GRID=1, NO_CLOCK=2, NO_ICONS=4, NO_GLOW=8, NO_NET=16, USER_PHOTO=32 };
+enum { NO_GRID=1, NO_CLOCK=2, NO_ICONS=4, NO_GLOW=8, NO_NET=16, USER_PHOTO=32, MANUAL_SAVE=64 };
 void output(int tab,const char *s);
 bool compile(int tab,const char *source);
 void vm_init(void);
@@ -145,4 +152,3 @@ void web_result(const char *page,bool error);
 void security_key(int k);
 void security_click(int x,int y);
 void security_draw(void);
-void edit_source_list(void);

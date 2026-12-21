@@ -190,7 +190,7 @@ static void personal(void) {
 static void about(void) {
     box(358,241,505,95,10,0x000000);
     text(378,254,TITLE,WHITE,"ZyOS");
-    text(380,296,BODY,HOT,"Desenvolvido por CEZBYTE");
+    text(380,296,BODY,HOT,"Desenvolvido por CEZBYTE  /  Zybyte_retr0");
     const char items[][16]={"Nome","Desenvolvedor","Versão","Arquitetura","Inicialização","Vídeo"};
     for(int i=0;i<6;i++) {
         int y=360+i*38;
@@ -259,3 +259,5 @@ void settings_draw(void) {
     if(page==3) about();
     if(page==4) wallpaper_settings();
 }
+
+void select_theme(unsigned i) { if(i<5) select_profile(i); }

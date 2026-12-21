@@ -1,5 +1,6 @@
 """Empacota a ISO e um volume novo para executar o Core em uma VM QEMU."""
 import hashlib
+import re
 from verify import REPORT, check_release
 import subprocess
 import sys
@@ -7,7 +8,11 @@ import tempfile
 from pathlib import Path
 from zipfile import ZIP_DEFLATED, ZipFile
 
-release = 'ZyOS-Core-0.4.1'
+version = re.search(r'^#define VERSION "([0-9][a-zA-Z0-9.-]*)"$',
+                    Path('kernel/core.h').read_text(), re.M)
+if not version:
+    raise SystemExit("Versão inválida em kernel/core.h")
+release = 'ZyOS-Core-' + version[1]
 build = Path('build')
 image = build/'ZyOS-Core-x86_64.iso'
 iso_name = release+'-x86_64.iso'
@@ -40,7 +45,7 @@ def pack():
             z.write('build/ola.exe','examples/ola.exe')
             for doc in ('README.md','TESTES.md','WINDOWS.md','CHANGES.md','GAMES.md',
                         'examples/ola.asm','assets/themes.json',
-                        'tools/disk.py','tools/wallpaper.py','tools/sources.py','optional/zyos-play'):
+                        'tools/disk.py','tools/wallpaper.py','tools/export.py','optional/zyos-play'):
                 z.write(doc)
 
 if __name__ == '__main__':

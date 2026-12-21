@@ -2,6 +2,17 @@
 
 // ZyFS 1: volume IDE de 1 MiB, dois bancos alternados e commit por cabeçalho.
 Volume volume;
+Directory directory;
+void touch_file(int i) {
+    FileMeta *m=&directory.entries[i];
+    if(!m->id) {
+        m->id=++directory.next;
+        m->created=rtc_stamp();
+    }
+    if(m->revision!=~0u) m->revision++;
+    m->updated=rtc_stamp();
+    changed();
+}
 bool mounted,pending,disk_error;
 static unsigned generation,deadline;
 static int slot;
@@ -19,7 +30,7 @@ static inline uint8_t rd(uint16_t p) {
 }
 static bool ready(bool data) {
     for(int i=0;i<4;i++) rd(0x3f6);
-    // PIT a 100 Hz quando a sessão já está ativa. No boot, antes de STI,
+    // O PIT já está ativo durante a montagem. Além do prazo de dois segundos,
     // há também um limite absoluto se o dispositivo não responder.
     unsigned start=ticks;
     for(unsigned i=0;i<10000000 && ticks-start<200;i++) {
@@ -70,6 +81,36 @@ static bool valid(const Volume *v) {
     return true;
 }
 
+// A identidade é estável mesmo ao compactar o vetor após uma exclusão.
+// Os primeiros 96 bytes de padding continuam exclusivos dos temas da 0.4.
+enum { META_OFFSET=24, META_MAGIC=0x31444d5a };
+_Static_assert(112+8+sizeof(Directory)<=512,"metadados fora do cabeçalho");
+static bool load_directory(Directory *d,const unsigned *p,const Volume *v) {
+    if(!p[0]) {
+        zero(d,sizeof *d);
+        for(int i=0;i<v->count;i++) d->entries[i]=(FileMeta){.id=++d->next,.revision=1};
+        return true;
+    }
+    if(p[0]!=META_MAGIC || p[1]!=crc32(p+2,sizeof *d)) return false;
+    move_bytes(d,p+2,sizeof *d);
+    if(d->next>=0xfffffffeu || d->entries[0].folder || d->entries[0].parent) return false;
+    for(int i=0;i<v->count;i++) {
+        FileMeta *m=&d->entries[i];
+        if(!m->id || m->id>d->next || !m->revision || m->folder>1 ||
+            (m->folder && (v->files[i].binary || *v->files[i].data))) return false;
+        for(int j=0;j<i;j++) if(m->id==d->entries[j].id) return false;
+        unsigned parent=m->parent;
+        for(int n=0;parent;n++) {
+            if(n>=v->count) return false;
+            int j=0;
+            while(j<v->count && d->entries[j].id!=parent) j++;
+            if(j==v->count || !d->entries[j].folder) return false;
+            parent=d->entries[j].parent;
+        }
+    }
+    return true;
+}
+
 static bool body(int bank,void *ptr,bool write) {
     for(unsigned i=0;i<SECTORS;i++)
         if(!transfer(2+bank*128+i,(uint8_t *)ptr+512*i,write)) return false;
@@ -109,7 +150,7 @@ void mount_fs(void) {
         debug("RAM ONLY"); return;
     }
     Volume *v=pages(13);
-    if(!v) return;
+    if(!v) { disk_error=true; debug("ZYFS NO MEMORY"); return; }
     bool nonblank=false;
     for(int bank=0;bank<2;bank++) {
         if(!transfer(1+128*bank,&h,false)) { disk_error=true; break; }
@@ -118,6 +159,11 @@ void mount_fs(void) {
         if(h.magic!=MAGIC || h.check!=crc32(&h,12) || h.gen<=generation) continue;
         if(!body(bank,v,false)) { disk_error=true; break; }
         if(crc32(v,sizeof *v)!=h.crc || !valid(v)) continue;
+        Directory candidate;
+        if(!load_directory(&candidate,h.padding+META_OFFSET,v)) {
+            debug("ZYFS METADATA INVALID"); continue;
+        }
+        move_bytes(&directory,&candidate,sizeof candidate);
         move_bytes(&volume,v,sizeof volume);
         appearance_load(h.padding);
         generation=h.gen; slot=bank;
@@ -143,6 +189,10 @@ bool sync_fs(void) {
     move_bytes(v,&volume,sizeof volume);
     Header h={MAGIC,generation+1,crc32(v,sizeof *v),0,{0}};
     appearance_store(h.padding);
+    unsigned *p=h.padding+META_OFFSET;
+    p[0]=META_MAGIC;
+    p[1]=crc32(&directory,sizeof directory);
+    move_bytes(p+2,&directory,sizeof directory);
     h.check=crc32(&h,12);
     int target=slot^1;
     bool ok=h.gen && body(target,v,true) && flush() &&
@@ -155,5 +205,5 @@ bool sync_fs(void) {
     return ok;
 }
 void flush_task(void) {
-    if(pending && !disk_error && (int)(ticks-deadline)>=0) sync_fs();
+    if(pending && !disk_error && !(volume.prefs&MANUAL_SAVE) && (int)(ticks-deadline)>=0) sync_fs();
 }

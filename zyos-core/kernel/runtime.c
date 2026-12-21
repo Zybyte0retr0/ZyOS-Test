@@ -1,10 +1,21 @@
-#include "core.h"
+#include "platform.h"
 
 // Arena privada. O linker reserva a mesma região nos dois carregadores.
 enum { BLOCKS=48, PAGE=4096 };
 static unsigned char pool[BLOCKS][PAGE] __attribute__((aligned(PAGE)));
 static unsigned char spans[BLOCKS];
 static unsigned available=BLOCKS;
+
+// A arena é parte da BSS. Não há páginas avulsas do firmware na lista livre.
+bool arena_inside(uintptr_t start,uintptr_t bytes) {
+    uintptr_t pos=(uintptr_t)pool;
+    return pos>=start && bytes>=sizeof pool && pos-start<=bytes-sizeof pool;
+}
+
+bool arena_overlaps(uintptr_t start,uintptr_t bytes) {
+    uintptr_t pos=(uintptr_t)pool;
+    return bytes && (start<pos ? pos-start<bytes : start-pos<sizeof pool);
+}
 
 void zero(void *p,unsigned n) {
     unsigned char *d=p;

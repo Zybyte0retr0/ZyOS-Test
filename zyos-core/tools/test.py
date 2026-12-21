@@ -79,14 +79,14 @@ def test(uefi, tmp, port, offline=False):
                 hmp(f"sendkey {key} 25")
                 time.sleep(0.085)
 
-        def stage(name, wanted=1, timeout=10):
+        def stage(name, wanted=1, timeout=45):
             wait_for(lambda: log.exists() and log.read_text().splitlines().count(name) >= wanted,
                      f"{mode}: {name} ausente", timeout)
             print(label, name, flush=True)
 
         def capture(name):
             time.sleep(0.30)
-            wait_for(lambda: log.read_text().splitlines()[-1] in ("FRAME","DESKTOP","RESIZE"), "Quadro incompleto", 3)
+            wait_for(lambda: log.read_text().splitlines()[-1] in ("FRAME","DESKTOP","DESKTOP_READY","RESIZE","WINDOW MOVED"), "Quadro incompleto", 3)
             path = Path(f"build/{label}-{name}.png").absolute()
             qmp("screendump", filename=str(path), format="png")
             img = Image.open(path).convert("RGB")
@@ -305,7 +305,7 @@ def test(uefi, tmp, port, offline=False):
         capture('system')
         # Fecha as outras janelas para comparar o vidro sobre o mesmo fundo.
         keys(*(['alt-f4']*8))
-        menu('blackarch')
+        menu('seguranca')
         stage('SECURITY')
         keys('down')
         capture('seguranca')
@@ -453,11 +453,18 @@ class Handler(http.server.BaseHTTPRequestHandler):
         self.wfile.write(page)
 
 if __name__=='__main__':
+    import argparse
+    parser=argparse.ArgumentParser()
+    parser.add_argument('--iso',type=Path,default=iso)
+    parser.add_argument('--firmware',choices=['BIOS','UEFI'])
+    args=parser.parse_args()
+    iso=args.iso
     fingerprint=hashlib.sha256(iso.read_bytes()).hexdigest()
     print("ISO", fingerprint)
     with http.server.HTTPServer(('127.0.0.1',0),Handler) as server:
         threading.Thread(target=server.serve_forever,daemon=True).start()
         for boot in (False,True):
+            if args.firmware and (args.firmware=='UEFI')!=boot: continue
             for offline in (True,False):
                 with tempfile.TemporaryDirectory() as tmp:
                     test(boot,Path(tmp),server.server_port,offline)

@@ -1,5 +1,5 @@
 // Painel de partida. As três atualizações seguem o trabalho concluído no kernel.
-#include "core.h"
+#include "platform.h"
 #include "boot_art.h"
 
 enum { CX=512,CY=329,GOLD=0xffc839,AMBER=0xff7a17,ICE=0x6be7ff,
@@ -11,7 +11,8 @@ static int sin14(unsigned t) {
     return sine[(t&256)?256-a:a]*((t&512)?-1:1);
 }
 static void shade(int x,int y,unsigned c,unsigned alpha) {
-    unsigned *p=frame[y]+x;
+    if((unsigned)x>=WIDTH || (unsigned)y>=HEIGHT) return;
+    unsigned *p=boot_overlay ? boot_overlay+y*boot_pitch+x : frame[y]+x;
     *p=blend(*p,c,alpha);
 }
 // Uma volta tem 4096 passos. Coordenadas em ponto fixo com quatro bits fracionários.

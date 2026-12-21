@@ -1,4 +1,4 @@
-#include "core.h"
+#include "platform.h"
 
 bool firmware, dirty = true;
 int app, mx = 850, my = 620;
@@ -18,15 +18,23 @@ void copy(char *dst, const char *src, unsigned size) {
 }
 
 void kernel(unsigned *fb, unsigned stride, int uefi) {
+    serial_init();
+    debug("KERNEL_ENTERED");
     firmware = uefi;
     debug(uefi ? "UEFI" : "BIOS");
+    debug(uefi ? "MEMORY_MAP UEFI" : "MEMORY_MAP E820");
     platform();
     init_ui(fb, stride);
+    debug("VIDEO_READY");
+    debug(keyboard_ok && mouse_ok ? "INPUT_READY" : "INPUT_LIMITED");
     volume.prefs=NO_GRID;
     theme_init();
-    boot_stage(1,"Vídeo e entrada PS/2");
+    boot_stage(1,keyboard_ok && mouse_ok ? "Vídeo e entrada PS/2" :
+                 keyboard_ok ? "Mouse sem resposta" :
+                 mouse_ok ? "Teclado sem resposta" : "PS/2 sem resposta");
     mount_fs();
-    boot_stage(2,mounted?"Volume ZyFS online":"Sessão em memória");
+    debug(mounted?"STORAGE_READY":"STORAGE_VOLATILE");
+    boot_stage(2,mounted?"Volume ZyFS online":disk_error?"Falha ZyFS · sessão RAM":"Sessão em memória");
     theme_apply();
     init_apps();
     schedule(flush_task);
@@ -34,7 +42,7 @@ void kernel(unsigned *fb, unsigned stride, int uefi) {
     web_init();
     time_read();
     boot_stage(3,"Interface pronta");
-    draw();
+    debug("DESKTOP_READY");
     debug("DESKTOP");
     unsigned last = ticks;
     for (;;) {

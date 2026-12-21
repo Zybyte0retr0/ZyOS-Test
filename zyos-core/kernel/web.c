@@ -6,6 +6,10 @@ static Row rows[128];
 static int total,first;
 static char address[97];
 static bool replace;
+// Histórico e favorito vivem só nesta sessão, inclusive com o disco em RAM.
+static char trail[6][97],favorite[97];
+static int visits,current;
+static bool revisit;
 static bool prefix(const char *s,const char *word) {
     while(*word) if(*s++!=*word++) return false;
     return true;
@@ -114,6 +118,15 @@ static void draw_puzzle(void) {
 void browse(const char *name) {
     net_cancel();
     if(name!=address) copy(address,name,sizeof address);
+    if(!revisit && (!visits || !equal(address,trail[current]))) {
+        if(visits) visits=current+1;
+        if(visits==6) {
+            move_bytes(trail,trail+1,5*sizeof trail[0]);
+            visits--;
+        }
+        current=visits++;
+        copy(trail[current],address,sizeof address);
+    }
     replace=true;
     playing=equal(address,"zyos://jogo");
     if(playing) { puzzle(0); debug("PUZZLE"); return; }
@@ -131,7 +144,18 @@ void web_init(void) {
     net_init();
     browse("index.html");
 }
+static void history_move(int step) {
+    int i=current+step;
+    if(i<0 || i>=visits) return;
+    current=i; revisit=true;
+    browse(trail[i]); revisit=false;
+    debug(step<0?"WEB BACK":"WEB NEXT");
+}
 void web_key(int k) {
+    if(k==LEFT || k==RIGHT) { history_move(k==LEFT?-1:1); return; }
+    if(k==LINE_START) { browse("index.html"); return; }
+    if(k==LINE_END && *favorite) { browse(favorite); return; }
+    if(k==NEW_DOC) { copy(favorite,address,sizeof favorite); debug("WEB FAVORITE"); return; }
     if(playing) {
         if(k>='1' && k<='9') { play(k-'1'); return; }
         if(k=='r') { puzzle(stage); return; }
@@ -157,19 +181,29 @@ void web_click(int x,int y) {
         if(x>=190 && x<446 && y>=493 && y<536) puzzle(stage+!board);
         return;
     }
+    if(y>=187 && y<=229 && x>=149 && x<235) {
+        history_move(x<192?-1:1); return;
+    }
+    if(y>=187 && y<=229 && x>=585 && x<690) {
+        if(x<628 || !*favorite) web_key(NEW_DOC);
+        else web_key(LINE_END);
+        return;
+    }
     if(y<187 || y>229) return;
     if(x>=792) browse(address);
-    else if(x<250) browse("index.html");
+    else if(x<310) browse("index.html");
     else if(x>=694) browse("zyos://jogo");
     else { replace=true; if(playing) { playing=false; total=0; } }
 }
 void web_draw(void) {
-    button(149,187,97,41,"Início");
+    button(149,187,39,41,"<"); button(192,187,39,41,">");
+    button(235,187,73,41,"Início");
+    button(585,187,39,41,"+"); button(628,187,62,41,*favorite?"Fav":"Fixar");
     button(793,187,78,41,"Ir");
     button(694,187,89,41,"Jogar");
-    box(256,187,428,41,6,replace?LINE:CARD);
+    box(313,187,267,41,6,replace?LINE:CARD);
     unsigned n=length(address);
-    text(268,197,MONO,WHITE,address+(n>39?n-39:0));
+    text(322,197,MONO,WHITE,address+(n>24?n-24:0));
     box(149,242,722,327,7,DARK);
     if(playing) { draw_puzzle(); return; }
     int y=255;

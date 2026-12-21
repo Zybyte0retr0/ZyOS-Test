@@ -1,4 +1,4 @@
-#include "core.h"
+#include "platform.h"
 #include "font.h"
 #include "atom.h"
 #include "icons.h"
@@ -15,7 +15,10 @@ unsigned blend(unsigned a,unsigned b,unsigned v) {
 }
 
 static void pixel(int x,int y,unsigned c) {
-    if ((unsigned)x<WIDTH && (unsigned)y<HEIGHT) canvas[y][x]=c;
+    if ((unsigned)x<WIDTH && (unsigned)y<HEIGHT) {
+        if(boot_overlay) boot_overlay[y*boot_pitch+x]=c;
+        else canvas[y][x]=c;
+    }
 }
 
 void rect(int x,int y,int w,int h,unsigned c) {
@@ -81,7 +84,7 @@ void text(int x,int y,int font,unsigned color,const char *s) {
             v=(i&1)?v&15:v>>4;
             int u=tx(x+i-(w-a)/2),vpos=ty(y+j);
             if(v && (unsigned)vpos<HEIGHT && (unsigned)u<WIDTH) {
-                unsigned *p=&canvas[vpos][u];
+                unsigned *p=boot_overlay ? boot_overlay+vpos*boot_pitch+u : &canvas[vpos][u];
                 *p=v==15?color:blend(*p,color,v);
             }
         }
@@ -188,7 +191,7 @@ static void hide(int a,bool close) {
 }
 
 static int matches(int *result) {
-    static const char aliases[][16]={"","console","texto","explorador","system","blackarch",
+    static const char aliases[][16]={"","console","texto","explorador","system","privacidade",
         "hex","codigo","configuracoes","web","desligar"};
     int n=0;
     for(int i=0;i<N;i++) for(int t=0;t<2;t++) {
@@ -223,7 +226,7 @@ void key(int k) {
     if(k==F8) { open_app(CODE); return; }
     if(k==F9) { open_app(SETTINGS); return; }
     if(k==F10) { open_app(POWER); return; }
-    if(k==SAVE) { sync_fs(); return; }
+    if(k==SAVE) { if(mounted) sync_fs(); else debug("SAVE VOLATILE"); return; }
     if(k==CLOSE_WIN && app!=DESK && !menu) { hide(app,true); return; }
     if(k==MAX_WIN && app!=DESK && !menu) {
         win[app].snap=0;
@@ -379,6 +382,7 @@ void pointer(bool pressed) {
         dirty=true;
     }
     if(!pressed && drag) {
+        if(!resize) debug("WINDOW MOVED");
         if(resize) { resize=0; debug("RESIZE"); }
         else if(mx<=6 || mx>=WIDTH-7) snap(drag,mx<512?-1:1);
         else if(my<=TOP) { win[drag].snap=0; win[drag].large=true; dirty=true; }
@@ -406,14 +410,31 @@ void button(int x,int y,int w,int h,const char *title) {
 }
 
 static void copy_area(int,int,int,int);
+unsigned *boot_overlay;
+unsigned boot_pitch;
+static void compose_desktop(void);
+static void present_desktop(void);
+
 void boot_stage(int n,const char *label) {
+    if(n==3) {
+        // O painel de 67% permanece no vídeo enquanto o desktop é montado
+        // no único canvas. Só então o anel e a legenda atingem 100%.
+        compose_desktop();
+        boot_pitch=pitch;
+        boot_overlay=screen;
+        boot_panel(canvas,n,label);
+        boot_overlay=0;
+        debug("BOOT READY");
+        present_desktop();
+        return;
+    }
     boot_panel(canvas,n,label);
     if(n==1) copy_area(0,0,WIDTH,HEIGHT);
     else {
         copy_area(322,139,380,380);
         copy_area(94+286*(n-1),610,266,84);
     }
-    debug(n==1?"BOOT PLATFORM":n==2?"BOOT STORAGE":"BOOT READY");
+    debug(n==1?"BOOT PLATFORM":"BOOT STORAGE");
 }
 
 // Faixas de luz: perfis cúbicos e uma paleta por camada, sem imagem de fundo.
@@ -742,8 +763,8 @@ static void taskbar(void) {
     rect(775,731,23,15,link); rect(777,733,19,11,PANEL);
     rect(785,746,3,4,link); rect(780,750,13,2,link);
     if(!online()) for(int i=0;i<19;i++) slash(776+i,747-i,-1,RED);
-    box(817,736,8,8,4,disk_error?RED:pending?ORANGE:MINT);
-    text(833,730,BODY,WHITE,disk_error?"Erro":mounted?(pending?"Salva...":"ZyFS"):"RAM");
+    box(817,736,8,8,4,disk_error?RED:!mounted?MUTED:pending?ORANGE:MINT);
+    text(833,730,BODY,WHITE,disk_error?"Erro":mounted?(pending?"Editado":"ZyFS"):"RAM");
     rect(891,726,1,29,LINE);
     if(!(volume.prefs&NO_CLOCK)) clock_area();
     rect(1003,725,1,30,MUTED);
@@ -796,8 +817,8 @@ void tick_ui(void) {
 }
 
 void draw(void) {
-    target_count=0;
     if(content_only) {
+        target_count=0;
         Window *w=&win[app];
         window(app);
         active=true;
@@ -810,6 +831,12 @@ void draw(void) {
         debug("FRAME");
         return;
     }
+    compose_desktop();
+    present_desktop();
+}
+
+static void compose_desktop(void) {
+    target_count=0;
     int first=0;
     for(int i=0;i<used;i++)
         if(!win[order[i]].hidden && win[order[i]].large) first=i;
@@ -820,6 +847,9 @@ void draw(void) {
     if(menu) start_menu();
     active=false;
     if(preview>=0) switcher();
+}
+
+static void present_desktop(void) {
     copy_area(0,0,WIDTH,HEIGHT);
     cursor();
     dirty=false;

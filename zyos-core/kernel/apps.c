@@ -11,16 +11,44 @@ static Tab tabs[3];
 static int tab,selected,inspected,scroll,filter;
 static int doc[2],caret[2],deleting=-1;
 static bool want_reboot;
+#define meta directory.entries
+static unsigned cwd,clipboard;
+static char query[20],rename_to[20];
+static int prompt;
+static const char *message;
+static void new_file(bool code);
+static int by_id(unsigned id) {
+    for(int i=0;i<count;i++) if(meta[i].id==id) return i;
+    return -1;
+}
+static void location(unsigned id) { cwd=id; selected=filter=prompt=0; query[0]=0; message=0; }
+static int previous(const char *s,int i) {
+    if(i>0) i--;
+    if(i && ((unsigned char)s[i]&192)==128 && (unsigned char)s[i-1]==195) i--;
+    return i;
+}
+static int next_char(const char *s,int i) {
+    return i+1+((unsigned char)s[i]==195 && ((unsigned char)s[i+1]&192)==128);
+}
+static bool printable(int k) { return (k>=32 && k<127) || (k>=448 && k<=511); }
+static void append_key(char *s,int limit,int k) {
+    int n=length(s);
+    if(k=='\b') s[previous(s,n)]=0;
+    if(!printable(k) || n+1+(k>255)>=limit) return;
+    if(k>255) { s[n++]=(char)195; k-=320; }
+    s[n++]=(char)k; s[n]=0;
+}
 
-// Um registro de quatro bytes por alteração. O histórico acompanha o arquivo,
+// Um registro compacto por alteração. O histórico acompanha o arquivo,
 // inclusive quando Notas e Código mostram o mesmo conteúdo.
-typedef struct { uint16_t pos; char ch; bool inserted; } Change;
+typedef struct { uint16_t pos,ch; bool inserted; } Change;
 typedef struct { Change events[48]; unsigned done,total; } History;
 static History history[MAX_FILES];
-typedef struct { char term[28]; int mode,match; bool failed; } Search;
+typedef struct { char term[28],replacement[28]; int mode,match; bool failed; } Search;
 static Search searches[2];
 static const char commands[][12]={"ajuda","ls","cat","editar","code","run","hex","exe","web",
-    "eco","hora","cpu","limpar","arquivos","seguranca","system","config","salvar","tarefas","energia","rede",""};
+    "eco","hora","cpu","limpar","arquivos","seguranca","system","config","salvar","tarefas","energia","rede","help","clear","pwd","cd","mkdir","touch","echo","date",
+    "version","sysinfo","theme","reboot","shutdown","mv","autosave",""};
 
 bool equal(const char *a,const char *b) {
     while(*a && *a==*b) { a++; b++; }
@@ -46,15 +74,51 @@ int find(const char *name) {
     for(int i=0;i<count;i++) if(equal(files[i].name,name)) return i;
     return -1;
 }
-int create(const char *name) {
-    if(count>=MAX_FILES || !*name || length(name)>=20 || find(name)>=0) return -1;
-    for(const char *p=name;*p;p++) {
+static bool valid_name(const char *name) {
+    if(!*name || length(name)>=20 || equal(name,".") || equal(name,"..") || *name==' ') return false;
+    for(const unsigned char *p=(const unsigned char *)name;*p;p++) {
+        if(*p==195 && p[1]>=128 && p[1]<=191) { p++; continue; }
         if(!((*p>='a' && *p<='z') || (*p>='A' && *p<='Z') ||
-             (*p>='0' && *p<='9') || *p=='.' || *p=='-' || *p=='_')) return -1;
+             (*p>='0' && *p<='9') || *p=='.' || *p=='-' || *p=='_' || *p==' ')) return false;
     }
-    copy(files[count].name,name,20);
-    changed();
-    return count++;
+    return true;
+}
+static bool protected(int id) {
+    return id<=0 || equal(files[id].name,"demo.zy") || equal(files[id].name,"index.html") ||
+           equal(files[id].name,"guia.txt");
+}
+static bool rename_file(int i,const char *name) {
+    if(protected(i) || !valid_name(name) || find(name)>=0) return false;
+    copy(files[i].name,name,20);
+    touch_file(i); debug("ZYFS RENAME"); return true;
+}
+int create(const char *name) {
+    if(count>=MAX_FILES || !valid_name(name) || find(name)>=0) return -1;
+    int id=count++;
+    copy(files[id].name,name,20);
+    meta[id]=(FileMeta){.parent=cwd};
+    touch_file(id);
+    return id;
+}
+static void pwd(void) {
+    int chain[MAX_FILES],n=0;
+    for(int i=by_id(cwd);i>=0 && n<MAX_FILES;i=by_id(meta[i].parent)) chain[n++]=i;
+    char path[1+MAX_FILES*20+1]="/";
+    while(n) {
+        copy(path+length(path),files[chain[--n]].name,20);
+        if(n) copy(path+length(path),"/",2);
+    }
+    line(path);
+}
+static void print_date(void) {
+    unsigned d=rtc_stamp();
+    if(!d) { line("RTC indisponivel."); return; }
+    char date[]="2000-00-00 ";
+    unsigned parts[3]={d>>26,(d>>22)&15,(d>>17)&31};
+    for(int j=0;j<3;j++) {
+        date[2+3*j]+=parts[j]/10; date[3+3*j]+=parts[j]%10;
+    }
+    line(date); line(clock_text);
 }
 static void seed(const char *name,const char *body) {
     int id=create(name);
@@ -84,10 +148,11 @@ void app_enter(int which) {
     if(which==TOOLS) { inspected=doc[0]; scroll=0; }
     if(which==POWER) want_reboot=false;
     if(which==SETTINGS) settings_tab(0);
-    if(which==FILES) { filter=0; selected=0; deleting=-1; }
+    if(which==FILES) { location(cwd); deleting=-1; }
 }
 static void edit(int id,int code) {
     if(id<0 || id>=count) { line("Nome invalido ou limite de arquivos."); return; }
+    if(meta[id].folder) { open_app(FILES); location(meta[id].id); return; }
     if(files[id].binary) { open_app(TOOLS); inspected=id; return; }
     doc[code]=id;
     zero(searches+code,sizeof(Search));
@@ -95,7 +160,7 @@ static void edit(int id,int code) {
     open_app(code?CODE:EDIT);
 }
 static void launch(int id) {
-    if(id<0) { line("Arquivo inexistente."); return; }
+    if(id<0 || meta[id].folder) { line("Selecione um arquivo."); return; }
     File *f=&files[id];
     if(f->binary) { open_app(TERM); console_exe(f); }
     else if(ends(f->name,".html")) { open_app(WEB); browse(f->name); }
@@ -117,16 +182,50 @@ static void run(void) {
     if(*arg) *arg++=0;
     while(*arg==' ') arg++;
     int id=find(arg);
-    if(equal(cmd,"ajuda")) {
+    if(equal(cmd,"ajuda") || equal(cmd,"help")) {
+        line("help | clear | echo | date | version | sysinfo | pwd | cd");
+        line("mkdir NOME | touch NOME | mv ANTIGO>NOVO | autosave on/off");
+        line("theme tactical/oceano | reboot | shutdown (pedem Enter)");
         line("ls | cat NOME | editar NOME | code NOME | salvar");
         line("run NOME.zy | exe ola.exe | hex NOME | web URL ou ARQUIVO");
         line("eco TEXTO | tarefas | hora | cpu | rede | limpar | energia");
         line("arquivos | seguranca | system | config | Ctrl+C parar");
         line("Setas: historico. Tab: completar. Ctrl+Tab: aba.");
     } else if(equal(cmd,"ls")) {
-        for(int i=0;i<count;i++) line(files[i].name);
+        for(int i=0;i<count;i++) if(meta[i].parent==cwd) line(files[i].name);
+    } else if(equal(cmd,"pwd")) pwd();
+    else if(equal(cmd,"cd")) {
+        if(!*arg || equal(arg,"/")) location(0);
+        else if(equal(arg,"..")) location(cwd?meta[by_id(cwd)].parent:0);
+        else if(id>=0 && meta[id].folder && meta[id].parent==cwd) location(meta[id].id);
+        else line("Pasta ausente. cd / volta a raiz.");
+    } else if(equal(cmd,"mkdir") || equal(cmd,"touch")) {
+        int i=create(arg);
+        if(i<0) line("Nome repetido, invalido ou volume cheio (12 itens).");
+        else meta[i].folder=equal(cmd,"mkdir");
+    } else if(equal(cmd,"mv")) {
+        char *sep=arg;
+        while(*sep && *sep!='>') sep++;
+        if(*sep) *sep++=0;
+        int i=find(arg);
+        if(i<0 || meta[i].parent!=cwd || !rename_file(i,sep)) line("Use mv antigo>novo (nome livre, ate 19 bytes).");
+    } else if(equal(cmd,"version")) line("ZyOS Core " VERSION " / CEZBYTE");
+    else if(equal(cmd,"sysinfo")) open_app(INFO);
+    else if(equal(cmd,"date")) print_date();
+    else if(equal(cmd,"theme")) {
+        if(equal(arg,"tactical")) select_theme(0);
+        else if(equal(arg,"oceano")) select_theme(2);
+        else line("Use theme tactical ou theme oceano.");
+    } else if(equal(cmd,"autosave")) {
+        if(equal(arg,"on") || equal(arg,"off")) {
+            if(equal(arg,"on")) volume.prefs&=~MANUAL_SAVE; else volume.prefs|=MANUAL_SAVE;
+            changed();
+        }
+        line((volume.prefs&MANUAL_SAVE)?"Manual / Ctrl+S":"Automatico");
+    } else if(equal(cmd,"reboot") || equal(cmd,"shutdown")) {
+        open_app(POWER); want_reboot=equal(cmd,"reboot");
     } else if(equal(cmd,"cat")) {
-        if(id<0 || files[id].binary) line("Escolha um arquivo de texto.");
+        if(id<0 || files[id].binary || meta[id].folder) line("Escolha um arquivo de texto.");
         else { line(files[id].data); debug("READ"); }
     } else if(equal(cmd,"editar") || equal(cmd,"code")) {
         edit(id<0?create(arg):id,equal(cmd,"code"));
@@ -140,7 +239,7 @@ static void run(void) {
         else { open_app(TOOLS); if(id>=0) inspected=id; }
     } else if(equal(cmd,"web")) { open_app(WEB); browse(*arg?arg:"index.html"); }
     else if(equal(cmd,"seguranca")) open_app(SECURITY);
-    else if(equal(cmd,"eco")) line(arg);
+    else if(equal(cmd,"eco") || equal(cmd,"echo")) line(arg);
     else if(equal(cmd,"hora")) line(clock_text);
     else if(equal(cmd,"cpu")) line(cpu);
     else if(equal(cmd,"rede")) {
@@ -160,7 +259,7 @@ static void run(void) {
             copy(message+8,busy(i)?"executando Zy":"livre",32);
             line(message);
         }
-    } else if(equal(cmd,"limpar")) zero(t->rows,sizeof t->rows);
+    } else if(equal(cmd,"limpar") || equal(cmd,"clear")) zero(t->rows,sizeof t->rows);
     else line("Comando desconhecido. Digite ajuda.");
     cmd[0]=0;
 }
@@ -182,7 +281,7 @@ static void complete(Tab *t) {
 }
 static void terminal_key(int k) {
     Tab *t=&tabs[tab];
-    unsigned n=length(t->cmd);
+
     if(k=='\n') run();
     else if(k==STOP) cancel_vm(tab);
     else if(k==TAB_NEXT) tab=(tab+1)%3;
@@ -191,22 +290,21 @@ static void terminal_key(int k) {
         if(k==UP && t->back<t->used) t->back++;
         if(k==DOWN && t->back) t->back--;
         copy(t->cmd,t->back?t->recall[t->back-1]:"",sizeof t->cmd);
-    } else if(k=='\b' && n) t->cmd[n-1]=0;
-    else if(k>=32 && k<=126 && n<sizeof t->cmd-1) {
-        t->cmd[n]=k; t->cmd[n+1]=0;
-    }
+    } else append_key(t->cmd,sizeof t->cmd,k);
 }
-static int apply(char *s,Change e,bool insert) {
-    int n=length(s),at=e.pos;
+static int apply(int id,Change e,bool insert) {
+    char *s=files[id].data;
+    int n=length(s),at=e.pos,bytes=e.ch>255?2:1;
+    if(at>n || (insert?n+bytes>CAP:at+bytes>n)) return n;
     if(insert) {
-        move_bytes(s+at+1,s+at,n-at+1);
-        s[at]=e.ch;
-    } else move_bytes(s+at,s+at+1,n-at);
-    changed();
-    return at+insert;
+        move_bytes(s+at+bytes,s+at,n-at+1);
+        if(bytes==2) { s[at]=(char)195; s[at+1]=(char)(e.ch-320); }
+        else s[at]=(char)e.ch;
+    } else move_bytes(s+at,s+at+bytes,n-at-bytes+1);
+    touch_file(id);
+    return at+(insert?bytes:0);
 }
-
-static int record(int id,int pos,char ch,bool insert) {
+static int record(int id,int pos,unsigned ch,bool insert) {
     History *h=&history[id];
     if(h->done==48) {
         move_bytes(h->events,h->events+1,47*sizeof(Change));
@@ -215,7 +313,11 @@ static int record(int id,int pos,char ch,bool insert) {
     Change e={pos,ch,insert};
     h->events[h->done++]=e;
     h->total=h->done;
-    return apply(files[id].data,e,insert);
+    return apply(id,e,insert);
+}
+static unsigned value_at(const char *s,int pos) {
+    if(next_char(s,pos)==pos+2) return (unsigned char)s[pos+1]+320;
+    return (unsigned char)s[pos];
 }
 
 static bool prefix(const char *s,const char *term) {
@@ -232,8 +334,27 @@ static void locate(int k,int code) {
     Search *q=searches+code;
     unsigned len=length(q->term);
     q->failed=false;
-    if(k==FIND_TEXT || k==GOTO_LINE) {
+    if(k==FIND_TEXT || k==GOTO_LINE || k==REPLACE_TEXT) {
         zero(q,sizeof *q); q->mode=k;
+        return;
+    }
+    if(q->mode==REPLACEMENT) {
+        if(k!='\n') { append_key(q->replacement,sizeof q->replacement,k); return; }
+        int id=doc[code],pos=caret[code];
+        const char *s=files[id].data;
+        if(!prefix(s+pos,q->term) || length(s)-len+length(q->replacement)>CAP) {
+            q->failed=true; return;
+        }
+        for(unsigned i=0;i<len;) {
+            i+=next_char(s,pos)-pos;
+            record(id,pos,value_at(s,pos),false);
+        }
+        for(int j=0;q->replacement[j];j=next_char(q->replacement,j))
+            pos=record(id,pos,value_at(q->replacement,j),true);
+        caret[code]=pos;
+        if(doc[0]==doc[1]) { caret[!code]=pos; zero(searches+!code,sizeof *q); }
+        zero(q,sizeof *q);
+        debug("EDITOR REPLACED");
         return;
     }
     if(k=='\n' && len) {
@@ -251,21 +372,23 @@ static void locate(int k,int code) {
             for(int j=0;j<n;j++) {
                 i=(start+j)%n;
                 if(prefix(s+i,q->term)) {
-                    caret[code]=i; q->match=len; debug("EDITOR FOUND"); return;
+                    caret[code]=i; q->match=len;
+                    if(q->mode==REPLACE_TEXT) q->mode=REPLACEMENT;
+                    debug("EDITOR FOUND"); return;
                 }
             }
         }
         q->failed=true; debug("EDITOR MISSING");
     }
-    if(k=='\b' && len) { q->term[len-1]=0; q->match=0; }
-    if(k>=32 && k<127 && len<sizeof q->term-1 &&
-       (q->mode==FIND_TEXT || (k>='0' && k<='9' && len<4))) {
-        q->term[len]=k; q->term[len+1]=0; q->match=0;
+    if(k=='\b' || (printable(k) &&
+       (q->mode!=GOTO_LINE || (k>='0' && k<='9' && len<4)))) {
+        append_key(q->term,sizeof q->term,k); q->match=0;
     }
 }
 
 bool cancel_prompt(void) {
     if(app==SETTINGS) return settings_cancel();
+    if(app==FILES && prompt) { prompt=0; message=0; return true; }
     if(app==FILES && deleting>=0) { deleting=-1; return true; }
     if(app!=EDIT && app!=CODE) return false;
     Search *q=searches+(app==CODE);
@@ -275,25 +398,26 @@ bool cancel_prompt(void) {
 }
 
 static void type_note(int k,int code) {
-    if(k==FIND_TEXT || k==GOTO_LINE || searches[code].mode) {
+    if(k==FIND_TEXT || k==GOTO_LINE || k==REPLACE_TEXT || searches[code].mode) {
         locate(k,code); return;
     }
     char *s=files[doc[code]].data;
     int n=length(s),pos=caret[code];
+    if(k==NEW_DOC) { new_file(code); return; }
     if(k==RUN) { launch(doc[code]); return; }
     History *h=history+doc[code];
     if(k==UNDO && h->done) {
         Change e=h->events[--h->done];
-        pos=apply(s,e,!e.inserted); debug("EDITOR UNDO");
+        pos=apply(doc[code],e,!e.inserted); debug("EDITOR UNDO");
     }
     if(k==REDO && h->done<h->total) {
         Change e=h->events[h->done++];
-        pos=apply(s,e,e.inserted); debug("EDITOR REDO");
+        pos=apply(doc[code],e,e.inserted); debug("EDITOR REDO");
     }
     if(k==LINE_START) while(pos && s[pos-1]!='\n') pos--;
     if(k==LINE_END) while(pos<n && s[pos]!='\n') pos++;
-    if(k==LEFT && pos) pos--;
-    if(k==RIGHT && pos<n) pos++;
+    if(k==LEFT && pos) pos=previous(s,pos);
+    if(k==RIGHT && pos<n) pos=next_char(s,pos);
     if(k==UP || k==DOWN) {
         int start=pos;
         while(start && s[start-1]!='\n') start--;
@@ -307,12 +431,13 @@ static void type_note(int k,int code) {
         }
         pos=next;
         while(col-- && s[pos] && s[pos]!='\n') pos++;
+        if(pos<n && ((unsigned char)s[pos]&192)==128) pos--;
     }
     if((k=='\b' && pos) || (k==DELETE_KEY && pos<n)) {
-        if(k=='\b') pos--;
-        pos=record(doc[code],pos,s[pos],false);
+        if(k=='\b') pos=previous(s,pos);
+        pos=record(doc[code],pos,value_at(s,pos),false);
     }
-    if((k=='\n' || (k>=32 && k<=126)) && n<CAP) {
+    if((k=='\n' || printable(k)) && n+(k>255)<CAP) {
         pos=record(doc[code],pos,k,true);
     }
     if(k=='\t' && n+2<=CAP) {
@@ -320,11 +445,12 @@ static void type_note(int k,int code) {
         pos=record(doc[code],pos,' ',true);
     }
     caret[code]=pos;
-    if(doc[0]==doc[1]) { caret[!code]=pos; searches[!code].match=0; }
+    if(doc[0]==doc[1]) { caret[!code]=pos; zero(searches+!code,sizeof(Search)); }
 }
 
 static int visible(int rank) {
     for(int i=0;i<count;i++) {
+        if(meta[i].parent!=cwd || !includes(files[i].name,query)) continue;
         bool code=ends(files[i].name,".zy") || ends(files[i].name,".html");
         if(filter==1 && !code) continue;
         if(filter==2 && (code || files[i].binary)) continue;
@@ -345,11 +471,15 @@ static void new_file(bool code) {
 static void select_file(bool source) {
     int id=visible(selected);
     if(id<0) return;
-    if(!source && (files[id].binary || ends(files[id].name,".html"))) launch(id);
+    if(meta[id].folder) { location(meta[id].id); return; }
+    if(!source && ends(files[id].name,".html")) launch(id);
     else edit(id,source || ends(files[id].name,".zy"));
 }
 static void erase_file(int id) {
     if(id<=0 || id>=count) return;
+    for(int i=0;i<count;i++) if(meta[i].parent==meta[id].id) { message="A pasta contém arquivos."; return; }
+    move_bytes(meta+id,meta+id+1,(count-id-1)*sizeof(FileMeta));
+    zero(meta+count-1,sizeof(FileMeta));
     move_bytes(files+id,files+id+1,(count-id-1)*sizeof(File));
     zero(&files[--count],sizeof(File));
     move_bytes(history+id,history+id+1,(count-id)*sizeof(History));
@@ -370,11 +500,62 @@ void toggle(int which) {
     changed(); debug("PREF");
 }
 static void confirm(void) {
-    if(!sync_fs()) return;
+    if(!sync_fs()) { debug("POWER SAVE ERROR"); return; }
     debug(want_reboot?"REBOOT":"OFF");
     power(want_reboot);
 }
 
+static void explorer_key(int k) {
+    int id=visible(selected);
+    if(prompt) {
+        char *arg=prompt=='f'?query:rename_to;
+        if(k=='\n') {
+            if(prompt=='r' && !rename_file(id,arg)) { message="Nome inválido, repetido ou protegido."; return; }
+            if(prompt=='r') query[0]=0;
+            prompt=selected=0; message=0;
+        } else {
+            append_key(arg,20,k); message=0;
+            if(prompt=='f') selected=0;
+        }
+        return;
+    }
+    message=0;
+    if(deleting>=0) {
+        if(k=='s') erase_file(deleting);
+        deleting=-1;
+        return;
+    }
+    if(k==DELETE_KEY && !protected(id)) deleting=id;
+    if(k=='r' && !protected(id)) { prompt='r'; *rename_to=0; }
+    if(k==FIND_TEXT) { prompt='f'; *query=0; selected=0; }
+    if(k=='c' && id>=0 && !meta[id].folder) { clipboard=meta[id].id; message="Arquivo marcado. Use V para colar uma cópia."; }
+    if(k=='v') {
+        int source=by_id(clipboard);
+        message="Marque um arquivo e confira o espaço disponível.";
+        if(source>=0 && count<MAX_FILES) {
+            char name[20];
+            for(int n=1;n<=MAX_FILES;n++) {
+                copy(name,"copia",20); decimal(name+5,n);
+                const char *ext=files[source].name+length(files[source].name);
+                while(ext>files[source].name && *ext!='.') ext--;
+                if(*ext=='.') copy(name+length(name),ext,10);
+                if(find(name)>=0) continue;
+                int idx=create(name);
+                if(idx<0) break;
+                files[idx].binary=files[source].binary;
+                move_bytes(files[idx].data,files[source].data,CAP+1);
+                location(cwd); message="Cópia criada."; break;
+            }
+        }
+    }
+    if(k=='i' && id>=0) prompt='i';
+    if(k=='\b') location(cwd?meta[by_id(cwd)].parent:0);
+    if(k==LEFT || k==RIGHT) { filter=(filter+(k==LEFT?3:1))%4; selected=0; }
+    if(k==UP && selected) selected--;
+    if(k==DOWN && visible(selected+1)>=0) selected++;
+    if(k=='\n' || k=='e') select_file(k=='e');
+    if(k=='n' || k=='p' || k==NEW_DOC) new_file(k=='p');
+}
 void app_key(int k) {
     switch(app) {
     case TERM: terminal_key(k); break;
@@ -393,24 +574,7 @@ void app_key(int k) {
         break;
     }
     case CODE: case EDIT: type_note(k,app==CODE); break;
-    case FILES:
-        if(deleting>=0) {
-            if(k=='s') erase_file(deleting);
-            deleting=-1;
-            break;
-        }
-        if(k==DELETE_KEY) {
-            int id=visible(selected);
-            if(id>0 && !equal(files[id].name,"demo.zy") &&
-               !equal(files[id].name,"index.html") && !equal(files[id].name,"guia.txt")) deleting=id;
-            break;
-        }
-        if(k==LEFT || k==RIGHT) { filter=(filter+(k==LEFT?3:1))%4; selected=0; }
-        if(k==UP && selected) selected--;
-        if(k==DOWN && visible(selected+1)>=0) selected++;
-        if(k=='\n' || k=='e') select_file(k=='e');
-        if(k=='n' || k=='p') new_file(k=='p');
-        break;
+    case FILES: explorer_key(k); break;
     case POWER:
         if(k==LEFT || k==RIGHT) want_reboot=!want_reboot;
         if(k=='\n') confirm();
@@ -426,19 +590,25 @@ static void click_editor(int x,int y,int code) {
     if(x<0 || x>=cols*10 || y<0 || y>=rows*21) return;
     char *s=files[doc[code]].data;
     int row=0,col=0;
-    for(int i=0;i<caret[code];i++)
+    for(int i=0;i<caret[code];i=next_char(s,i))
         if(s[i]=='\n' || ++col==cols) { row++; col=0; }
     int target=y/21+(row>=rows?row-rows+1:0),pos=0;
     row=col=0;
     while(s[pos]) {
         if(row==target && (col>=(x+5)/10 || s[pos]=='\n' || col==cols-1)) break;
-        if(s[pos++]=='\n' || ++col==cols) { row++; col=0; }
+        if(s[pos]=='\n' || ++col==cols) { row++; col=0; }
+        pos=next_char(s,pos);
     }
+    if(pos && ((unsigned char)s[pos]&192)==128) pos--;
     caret[code]=pos;
 }
 void app_click(int x,int y) {
     if(app==SECURITY) security_click(x,y);
-    else if(app==EDIT || app==CODE) click_editor(x,y,app==CODE);
+    else if(app==EDIT || app==CODE) {
+        if(y>=186 && y<224 && x>=view_width-17 && x<view_width+89) key(SAVE);
+        else if(y>=186 && y<224 && x>=view_width-105 && x<view_width-23) new_file(app==CODE);
+        else click_editor(x,y,app==CODE);
+    }
     else if(app==WEB) web_click(x,y);
     else if(app==TERM) {
         int u=154;
@@ -450,7 +620,7 @@ void app_click(int x,int y) {
         if(x>=497 && x<537) app_key(LEFT);
         if(x>=816 && x<856) app_key(RIGHT);
     } else if(app==FILES) {
-        deleting=-1;
+        deleting=-1; prompt=0; message=0;
         if(y>=245 && y<437 && x>=146 && x<315) { filter=(y-245)/48; selected=0; }
         if(y>=270 && y<570 && x>=322 && x<874 && visible((y-270)/25)>=0) {
             selected=(y-270)/25; select_file(false);
@@ -507,13 +677,15 @@ static void notes(int code) {
     int width=cols*10+(code?50:0)+22;
     if(q->mode) {
         box(x-6,y-56,width-9,35,6,CARD);
-        text(x,y-48,MONO,HOT,q->mode==GOTO_LINE?"Linha":"Busca");
-        text(x+67,y-48,MONO,WHITE,q->term);
+        text(x,y-48,MONO,HOT,q->mode==GOTO_LINE?"Linha":q->mode==REPLACEMENT?"Troca":"Busca");
+        text(x+67,y-48,MONO,WHITE,q->mode==REPLACEMENT?q->replacement:q->term);
         text(x+width-110,y-48,MONO,q->failed?RED:MINT,q->failed?"Sem item":"Enter");
     } else {
-        text(x,y-48,MONO,HOT,f->name);
-        text(x+width-215,y-48,BODY,disk_error?RED:MUTED,disk_error?"Erro ao salvar":!mounted?"RAM":pending?"Pendente":"ZyFS OK");
-        number(x+width-68,y-48,length(f->data));
+        char label[20]; copy(label,f->name,view_width<640?13:20);
+        text(x,y-48,MONO,HOT,label);
+        text(view_width-227,y-48,BODY,disk_error?RED:MUTED,disk_error?"Falha ZyFS":!mounted?"Temporário":pending?"Pendente":"Salvo");
+        button(view_width-105,186,82,36,"Novo");
+        button(view_width-17,186,106,36,"Salvar");
     }
     box(x-10,y-14,width,rows*21+25,9,DARK);
     int first=0;
@@ -542,16 +714,20 @@ static void notes(int code) {
                     char label[12]; decimal(label,lineno); text(x,v,MONO,MUTED,label);
                 }
                 if(i>=caret[code] && i<caret[code]+q->match) rect(u,v,10,20,TINT);
-                if(ch && ch!='\n') text(u,v,MONO,color,(char[]){ch,0});
+                if(ch && ch!='\n') {
+                    if((unsigned char)ch==195 && f->data[i+1]) text(u,v,MONO,color,(char[]){ch,f->data[i+1],0});
+                    else if(((unsigned char)ch&192)!=128) text(u,v,MONO,color,(char[]){ch,0});
+                }
                 if(i==caret[code]) rect(u-1,v,2,18,ORANGE);
             }
             if(!ch) break;
+            if(((unsigned char)ch&192)==128) continue;
             if(ch=='\n') { lineno++; comment=str=false; }
             if(ch=='\n' || ++col==cols) { row++; col=0; }
         }
     }
-    text(x,y+rows*21+16,BODY,MUTED,q->mode?"Enter confirma   Esc volta ao editor":
-         code?"F11 Rodar  Ctrl+F Busca  Ctrl+G Linha  Ctrl+S":
+    text(x,y+rows*21+16,BODY,MUTED,length(f->data)>=CAP?"Limite de 4095 bytes. Crie outro arquivo.":q->mode?"Enter confirma   Esc volta ao editor":
+         code?"F11 Rodar  Ctrl+F Busca  Ctrl+H Trocar":
               "Ctrl+S Salvar  Ctrl+F Busca  Ctrl+Z Desfazer");
 }
 
@@ -560,7 +736,7 @@ static void explorer(void) {
     box(146,188,397,40,7,CARD);
     symbol(156,195,FILES);
     text(197,198,BODY,MUTED,mounted?"ZyFS   >":"RAM    >");
-    text(297,198,BODY,WHITE,types[filter]);
+    text(297,198,BODY,WHITE,cwd?files[by_id(cwd)].name:types[filter]);
     button(565,188,145,40,"+ Código [P]");
     button(720,188,145,40,"+ Nota [N]");
     rect(317,244,1,324,LINE);
@@ -587,16 +763,26 @@ static void explorer(void) {
         box(343,y+5,13,15,2,accent);
         for(int j=0;j<3;j++) rect(346,y+9+3*j,7-j,1,PANEL);
         text(369,y+2,MONO,WHITE,f->name);
-        text(589,y+2,BODY,MUTED,f->binary?"Programa":html?"HTML":code?"Código":"Texto");
+        text(589,y+2,BODY,MUTED,meta[index].folder?"Pasta":f->binary?"Programa":html?"HTML":code?"Código":"Texto");
         number(735,y+2,f->binary?f->binary:length(f->data));
         text(792,y+2,BODY,MUTED,"bytes");
     }
     rect(150,577,712,1,LINE);
     if(visible(0)<0) text(350,290,BODY,MUTED,"Nenhum arquivo nesta categoria.");
-    if(deleting>=0) {
+    int id=visible(selected);
+    if(message) text(153,588,BODY,HOT,message);
+    else if(prompt=='i' && id>=0) {
+        text(153,588,BODY,MUTED,"ID"); number(184,588,meta[id].id);
+        text(290,588,BODY,MUTED,"Revisão"); number(386,588,meta[id].revision);
+        text(550,588,BODY,MUTED,"Enter para voltar");
+    } else if(prompt) {
+        text(153,588,BODY,MUTED,prompt=='f'?"Buscar":"Novo nome");
+        text(298,588,MONO,HOT,prompt=='f'?query:rename_to);
+        text(581,588,BODY,MUTED,"Enter confirma / Esc volta");
+    } else if(deleting>=0) {
         text(153,588,BODY,RED,"Excluir arquivo? S confirma, N cancela.");
         text(560,588,MONO,HOT,files[deleting].name);
-    } else text(153,588,BODY,MUTED,count==MAX_FILES?"Limite atingido. Del exclui arquivos criados.":"Setas: selecionar   Enter: abrir   E: editar código   Del: excluir");
+    } else text(153,588,BODY,MUTED,count==MAX_FILES?"Limite atingido. Del exclui arquivos criados.":"Ctrl+F Buscar   R Nome   C/V Copiar e colar   I Info   Del Excluir");
 }
 
 static void info(void) {
@@ -611,7 +797,10 @@ static void info(void) {
     number(358,382,running()); text(381,382,MONO,WHITE,"/ 3");
     number(358,436,count); text(392,436,MONO,WHITE,mounted?"/ 12  ZyFS":"/ 12  RAM");
     text(358,490,MONO,online()?MINT:MUTED,net_status());
-    text(166,572,BODY,MUTED,"ZyOS Core " VERSION "   /   Desenvolvido por CEZBYTE   /   Tempo ativo");
+    text(167,534,BODY,MUTED,"Uso da CPU");
+    text(358,534,BODY,WHITE,"Indisponível");
+    text(515,534,BODY,MUTED,"Vagas livres"); number(663,534,MAX_FILES-count);
+    text(166,572,BODY,MUTED,"ZyOS Core " VERSION "   /   CEZBYTE   /   Tempo ativo");
     number(752,572,ticks/100);
     text(824,572,MONO,MUTED,"s");
 }
@@ -681,16 +870,5 @@ void contents(int which) {
     case POWER: energy(); break;
     case WEB: web_draw(); break;
     case SETTINGS: settings_draw(); break;
-    }
-}
-
-void edit_source_list(void) {
-    int id=find("fontes.txt");
-    if(id>=0) { edit(id,0); caret[0]=0; }
-    else {
-        open_app(TERM);
-        line("No computador, fora do Core, use o utilitario do kit:");
-        line("python3 tools/sources.py fontes.img");
-        line("Abra a imagem nova como disco de dados no QEMU.");
     }
 }

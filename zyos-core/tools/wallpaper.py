@@ -22,9 +22,11 @@ def clone(path):
     return disk
 
 def attach(disk, photo):
-    if not photo.is_file():
-        raise ValueError('Selecione uma imagem local.')
+    if not photo.is_file() or not 0 < photo.stat().st_size <= 4*1024*1024:
+        raise ValueError('Use uma imagem local não vazia de até 4 MiB.')
     with Image.open(photo, formats=('PNG','JPEG','WEBP')) as source:
+        if source.width*source.height > 16_000_000 or getattr(source,'n_frames',1)!=1:
+            raise ValueError('Use uma imagem estática de até 16 milhões de pixels.')
         image = ImageOps.exif_transpose(source).convert('RGB')
         pixels = ImageOps.fit(image, SIZE, method=Image.Resampling.LANCZOS).tobytes()
     disk[HEADER:START] = struct.pack('<4sIII',MAGIC,*SIZE,zlib.crc32(pixels)).ljust(SECTOR,b'\0')

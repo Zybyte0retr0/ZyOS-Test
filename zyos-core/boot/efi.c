@@ -1,5 +1,5 @@
 // Entrada PE32+ do ZyOS. Somente os campos usados da ABI UEFI x64.
-#include "core.h"
+#include "platform.h"
 #define EFI __attribute__((ms_abi))
 typedef unsigned long long Word;
 typedef Word (EFI *Service)(void);
@@ -64,12 +64,28 @@ static void reset(bool reboot) {
     runtime->reset(reboot ? 0 : 2, 0, 0, 0);
 }
 
+// O firmware carrega o PE e reserva seu espaço (EfiLoaderCode/Data).
+// A arena estática precisa estar integralmente contida em um desses descritores.
+static bool safe_arena(Word size,Word step) {
+    if(step<40 || step%8 || size>sizeof map || size%step) return false;
+    for(Word off=0;off<size;off+=step) {
+        const Word *entry=map+off/8;
+        unsigned type=(unsigned)entry[0];
+        Word pages=entry[3];
+        if((type==1 || type==2) && pages<(1ull<<52) &&
+           arena_inside(entry[1],pages<<12)) return true;
+    }
+    return false;
+}
+
 Word EFI start_efi(void *image, System *system) {
     static const unsigned gop_id[]={0x9042a9de,0x4a3823dc,0xde7afb96,0x6a5180d0};
+    serial_init();
+    debug("LOADER UEFI");
     Boot *bs=system->boot;
     Graphics *gop;
     Word status=bs->locate(gop_id,0,&gop);
-    if(status) return status;
+    if(status) { debug("PANIC UEFI GOP"); return status; }
     runtime=system->runtime;
     firmware_power=reset;
     bs->watchdog(0,0,0,0);
@@ -77,23 +93,35 @@ Word EFI start_efi(void *image, System *system) {
         Word size;
         VideoInfo *info;
         if(gop->query(gop,i,&size,&info)) continue;
-        bool ok=info->width==WIDTH && info->height==HEIGHT && info->format==1;
+        bool ok=size>=sizeof *info && info->width==WIDTH &&
+                info->height==HEIGHT && info->format==1;
         bs->release(info);
         if(!ok || gop->set(gop,i)) continue;
         unsigned *fb=gop->mode->base;
-        unsigned stride=gop->mode->info->stride;
-        if(stride<WIDTH || (Word)stride*HEIGHT*4>gop->mode->bytes) continue;
+        const VideoInfo *actual=gop->mode->info;
+        if(!fb || !actual || actual->width!=WIDTH || actual->height!=HEIGHT ||
+           actual->format!=1) continue;
+        unsigned stride=actual->stride;
+        Word bytes=(Word)stride*HEIGHT*4;
+        if(stride<WIDTH || bytes>gop->mode->bytes || bytes>0xffffffffu ||
+           (Word)fb+bytes<(Word)fb || arena_overlaps((Word)fb,bytes)) continue;
+        unsigned retries=3;
         do {
             Word key, step;
             unsigned version;
             size=sizeof map;
             status=bs->memory_map(&size,map,&key,&step,&version);
-            if(status) return status;
+            if(status) { debug("PANIC UEFI GET MAP"); return status; }
+            if(!safe_arena(size,step)) {
+                debug("PANIC UEFI ARENA");
+                return ERROR(9);
+            }
             status=bs->exit_boot(image,key);
-        } while(status==ERROR(2));
-        if(status) return status;
+        } while(status==ERROR(2) && --retries);
+        if(status) { debug("PANIC UEFI EXIT BOOT"); return status; }
         __asm__ volatile("cli; cld");
         kernel(fb,stride,1);
     }
+    debug("PANIC UEFI VIDEO 1024x768 BGRX");
     return ERROR(3);
 }
