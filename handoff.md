@@ -6,7 +6,7 @@
   - Especificação: `ZyOS-Alpha-2-Prompt-Codex.md`, em posse do proprietário. **Não está no repositório.** Os "§" abaixo se referem a ela.
   - Branch de trabalho: `claude/nifty-volta-0xuzb6`. Base: `fcb2ecbe3d9818a1b30b2618e4eba73d97d0311b`, que é a ponta de `next/linux` e a tag `v1.0.0-alpha.1`.
   - `docs/DESIGN.md`, `docs/TEST-REPORT.md`, `docs/KNOWN-ISSUES.md`, `docs/BUILD.md`, `docs/IMPLEMENTATION-STATUS.md`.
-- **Atualizado em:** 2026-12-22 19:02 UTC
+- **Atualizado em:** 2026-12-22 19:17 UTC
 
 ## Concluído e validado
 - [x] Base conferida: `next/linux` não avançou além da referência, e a Alpha 1 está publicada como pré-release — nenhum arquivo alterado
@@ -22,13 +22,14 @@
 - [x] Sessão Live não bloqueia a tela: controle bloqueia, com a correção nem `Lock` por D-Bus nem Meta+L bloqueiam — `9998-zyos`
 - [x] `zyos update` com kernel novo, versão lida de `os-release`, exportação, ícones das janelas, `visual.json` corrompido, contraste de erro — `backend.py`, `center.py`, `zyos-desktop`, `zyos-visual`, `desktop/theme/`
 - [x] Logo oficial recebida e integrada, vista no menu, na Central e no Sobre — `assets/`, `desktop/activate.sh`, `desktop/overlay/usr/share/icons/hicolor/`
+- [x] ISO de `b74a103` aprovada nos quatro cenários com `ZYOS_THEME_OK` (execução 51143699122, 33 a 36 s até `ZYOS_PASS`, `publish` pulado). Boot com a logo e área de trabalho inspecionados. SHA-256 `0825ccb10101ac0ce91d36872127e721cb9e1343c88707e76c20e2a1711f92c0`
 
 ## Em andamento / Alterações parciais
-- [ ] Segunda ISO, com estas correções, em Actions: resultado ainda não conferido. Conferir boot com a logo, `ZYOS_THEME_OK` e tamanho da ISO com os firmwares novos.
+- [ ] Nada pela metade. Observação: na captura UEFI USB, a lateral do Dolphin não listou Documentos, Downloads etc., que apareciam na ISO anterior. Causa não investigada; pode ser concorrência com a criação das pastas do usuário.
 
 ## Próximos passos (em ordem)
-1. Conferir a execução do Actions desta branch, inspecionar as capturas e corrigir falhas.
-2. Testar uma instalação completa em disco virtual descartável, com reinício, e tratar os pacotes do GRUB (`docs/KNOWN-ISSUES.md`).
+1. Testar uma instalação completa em disco virtual descartável, com reinício, e tratar os pacotes do GRUB (`docs/KNOWN-ISSUES.md`).
+2. Investigar as pastas ausentes na lateral do Dolphin e o ícone intermitente do instalador.
 3. Estender `qa`, `tests/next/boot.py` e `linux/release` com `01-desktop.png` a `05-fallback.png`, medir RAM e tempo contra a Alpha 1 (§5) e verificar 1920×1080 e escala de 125%.
 4. Separar validação e promoção do artefato em `linux.yml`, atualizar `VERSION`, README e docs, revisar as capturas e publicar (§6), com autorização do proprietário.
 
