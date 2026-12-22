@@ -1,0 +1,9 @@
+# Alterações do ZyOS
+
+## 0.4.2 · CEZBYTE
+
+- Recuperação do Core 0.4.1 do conjunto local de 47 arquivos, com igualdade binária comprovada. Boot observável em COM1, validação de memória, falhas de CPU e inspeção do catálogo e dos binários.
+- O ZyFS passou a manter pastas, identificadores, datas e revisões. Preserve cópias dos volumes antes de usá-los com versões antigas. O limite de 12 itens inclui pastas.
+- Notas e Código recebem texto acentuado e botão Salvar. Arquivos e Terminal compartilham a pasta atual. O painel Segurança informa capacidades verificáveis. Histórico de páginas e favorito são da sessão.
+- O HTML autônomo substitui o protótipo. Documentos usam IndexedDB com tratamento de conflitos. Os módulos descontinuados já retirados na cópia local seguem inativos. Nenhum banco pessoal foi limpo.
+- Novos alvos de compilação, testes e CI. Veja [testes](docs/TESTES.md) e [histórico do Core](zyos-core/CHANGES.md).

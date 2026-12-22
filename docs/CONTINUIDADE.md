@@ -13,3 +13,15 @@
 - Retomada em `c037894`. Entre as sessões a main avançou só no README para `6d2ecf5`. A revisão foi integrada na branch de engenharia em `93f08fa` para manter as informações atualizadas do proprietário. Nenhuma alteração enviada à main.
 - Os seis responsáveis reassumiram suas frentes. O teste pendente em BIOS passou, inclusive mouse PS/2, arquivo com acento, nova instância sobre o mesmo disco e modo temporário. O primeiro Web integrado abriu offline em Chromium, em 1024 × 768, 1366 × 768 e 1920 × 1080. Testes completos do perfil continuam em andamento.
 - Próximos comandos na revisão nativa são `make setup`, `make iso`, `make test-core`. Para o Web, `make web` e `make test-web`. O teste com navegador instalado pelo Playwright exige um navegador de teste disponível. Nunca reutilize perfis pessoais.
+
+## M2 · Persistência
+
+Na revisão nativa `01dbcd5` em clone limpo, o teste completo terminou com RESULT PASS separadamente em BIOS e UEFI. A captura do arraste UEFI mostra a nota salva com acentos e duas linhas. Uma sessão posterior recuperou o texto. Os resultados prévios de BIOS, falta de espaço, disputa entre abas e IndexedDB bloqueado foram preservados.
+
+O HTML chegou à branch em `7aca159`. O teste de redimensionamento inicialmente clicou no canto arredondado. O ponto de entrada foi corrigido para o centro da alça. A retomada do Chromium passou em todos os casos pendentes, inclusive novo processo, subdiretório HTTP, 500 focos e monitor sem APIs. Os JSONs marcados como preliminares preservam o histórico das tentativas e suas assinaturas.
+
+## M3 · Candidato
+
+A e E entregaram aplicativos e documentos, D integrou o HTML autônomo, B validou boot, memória e diagnóstico, C preparou build e jobs, F conferiu a compilação 0.4.1 e as referências. A integração preservou as implementações de cada frente após a interrupção. A ISO é a do clone de 01dbcd5 e consta no manifesto. O guia do kit foi atualizado após o teste sem alterar os binários.
+
+A automação de 3bfc4c6 recebeu diagnóstico por etapa em b86feff. O kernel e o PE coincidiram, mas a FAT variou entre runners Ubuntu. Em d9fc4c8, o relógio de mtools ficou fixo e o teste da imagem pessoal passou a comparar pixels decodificados, dimensões, ajuste e filtros sem capturar a camada de atalhos. O teste específico passou no Chromium. Acompanhe o resultado remoto em Actions, separado dos testes locais. Para retomar confira git status, git log e gh run list antes de repetir testes.

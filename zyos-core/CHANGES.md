@@ -1,3 +1,9 @@
+# ZyOS Core 0.4.2 · CEZBYTE
+
+Diagnóstico por serial e exceções, validação de memória, diretórios e revisões
+no ZyFS, edição de texto com acentos, exportação e novas verificações de boot.
+O painel Segurança informa condições da sessão. Os relatórios seguintes são históricos.
+
 # ZyOS Core 0.4.1 · alterações
 
 - O novo painel de partida acende os segmentos dos anéis após plataforma,

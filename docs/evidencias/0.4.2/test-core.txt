@@ -1,0 +1,66 @@
+make -C zyos-core all
+make[1]: Entering directory 'PROJETO/zyos-core'
+make[1]: Nothing to be done for 'all'.
+make[1]: Leaving directory 'PROJETO/zyos-core'
+python3 scripts/core-build.py iso
+El Torito catalog  : 33  1
+El Torito cat path : /boot.catalog
+El Torito images   :   N  Pltf  B   Emul  Ld_seg  Hdpt  Ldsiz         LBA
+El Torito boot img :   1  BIOS  y   none  0x0000  0x00      4          34
+El Torito boot img :   2  UEFI  y   none  0x0000  0x00    340         115
+El Torito img path :   1  /bios.img
+El Torito img opts :   1  boot-info-table
+El Torito img path :   2  /efi.img
+dist/ZyOS-Core-0.4.2-x86_64.iso 409600 bytes · SHA-256 9b0b1325b2c786608eccf97399350c76222531d1074a9eceaa832c9c0a761dd5
+python3 scripts/core-check.py
+Entrada rejeitada como esperado · conteúdo BIOS
+Entrada rejeitada como esperado · Volume UEFI
+Entrada rejeitada como esperado · Kernel BIOS
+Entrada rejeitada como esperado · Aplicativo UEFI
+Entrada rejeitada como esperado · Checksum inconsistente
+Limpeza preservou volumes, fontes e dados não gerados.
+make -C zyos-core verify
+make[1]: Entering directory 'PROJETO/zyos-core'
+inkscape examples/horizonte.svg --export-type=png --export-filename=- >build/horizonte.png.tmp && mv build/horizonte.png.tmp build/horizonte.png
+
+** (inkscape:22156): WARNING **: 19:15:01.336: Failed to wrap object of type 'PangoFT2FontMap'. Hint: this error is commonly caused by failing to call a library init() function.
+
+** (inkscape:22156): WARNING **: 19:15:02.157: Failed to wrap object of type 'GtkRecentManager'. Hint: this error is commonly caused by failing to call a library init() function.
+python3 tools/verify.py
+Iniciando rebuild
+Iniciando unit
+Iniciando integration
+PASS 9b0b1325b2c786608eccf97399350c76222531d1074a9eceaa832c9c0a761dd5 {'rebuild': 9.02, 'unit': 2.221, 'integration': 184.136}
+make[1]: Leaving directory 'PROJETO/zyos-core'
+python3 scripts/core-build.py inspect
+El Torito catalog  : 33  1
+El Torito cat path : /boot.catalog
+El Torito images   :   N  Pltf  B   Emul  Ld_seg  Hdpt  Ldsiz         LBA
+El Torito boot img :   1  BIOS  y   none  0x0000  0x00      4          34
+El Torito boot img :   2  UEFI  y   none  0x0000  0x00    340         115
+El Torito img path :   1  /bios.img
+El Torito img opts :   1  boot-info-table
+El Torito img path :   2  /efi.img
+dist/ZyOS-Core-0.4.2-x86_64.iso 409600 bytes · SHA-256 9b0b1325b2c786608eccf97399350c76222531d1074a9eceaa832c9c0a761dd5
+python3 tests/core-session.py --firmware BIOS --iso "dist/ZyOS-Core-0.4.2-x86_64.iso"
+BIOS ZyOS-Core-0.4.2-x86_64.iso 9b0b1325b2c786608eccf97399350c76222531d1074a9eceaa832c9c0a761dd5
+QEMU emulator version 10.0.13 (Debian 1:10.0.13+ds-0+deb13u1)
+pc i440FX, VGA std 1024 × 768, teclado e mouse PS/2, 64 MiB, TCG, sem rede
+Tempo limite por evento de boot 45 s, QMP 5 s, desligamento 8 s.
+primeira boot e ordem dos marcos confirmados via COM1 e debugcon
+Um documento exportado em UTF-8.
+segunda boot e ordem dos marcos confirmados via COM1 e debugcon
+temporaria boot e ordem dos marcos confirmados via COM1 e debugcon
+APROVADO · PS/2, arraste, troca de processo, leitura UTF-8, exportação, RAM
+RESULT PASS BIOS 9b0b1325b2c786608eccf97399350c76222531d1074a9eceaa832c9c0a761dd5
+python3 tests/core-session.py --firmware UEFI --iso "dist/ZyOS-Core-0.4.2-x86_64.iso"
+UEFI ZyOS-Core-0.4.2-x86_64.iso 9b0b1325b2c786608eccf97399350c76222531d1074a9eceaa832c9c0a761dd5
+QEMU emulator version 10.0.13 (Debian 1:10.0.13+ds-0+deb13u1)
+pc i440FX, VGA std 1024 × 768, teclado e mouse PS/2, 64 MiB, TCG, sem rede
+Tempo limite por evento de boot 45 s, QMP 5 s, desligamento 8 s.
+primeira boot e ordem dos marcos confirmados via COM1 e debugcon
+Um documento exportado em UTF-8.
+segunda boot e ordem dos marcos confirmados via COM1 e debugcon
+temporaria boot e ordem dos marcos confirmados via COM1 e debugcon
+APROVADO · PS/2, arraste, troca de processo, leitura UTF-8, exportação, RAM
+RESULT PASS UEFI 9b0b1325b2c786608eccf97399350c76222531d1074a9eceaa832c9c0a761dd5

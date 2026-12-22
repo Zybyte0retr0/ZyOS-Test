@@ -1,0 +1,20 @@
+python3 scripts/core-build.py setup
+ZyOS Core 0.4.2 · verificação local sem instalar pacotes
+cc (Debian 14.2.0-19) 14.2.0
+GNU ld (GNU Binutils for Debian) 2.44
+GNU objcopy (GNU Binutils for Debian) 2.44
+GNU objdump (GNU Binutils for Debian) 2.44
+GNU Make 4.4.1
+git version 2.56.1
+NASM version 2.16.03
+Inkscape 1.4 (e7c3feb100, 2024-10-09)
+mformat (GNU mtools) 4.0.48
+mmd (GNU mtools) 4.0.48
+mcopy (GNU mtools) 4.0.48
+xorriso 1.5.6
+QEMU emulator version 10.0.13 (Debian 1:10.0.13+ds-0+deb13u1)
+Python 3.12.14
+Pillow 13.0.0
+OVMF_CODE_4M.fd SHA-256 624e06de18b4fa535e90db7160d00d3d07d206422b89999bf1e27d920264e4e0
+OVMF_VARS_4M.fd SHA-256 5d2ac383371b408398accee7ec27c8c09ea5b74a0de0ceea6513388b15be5d1e
+Playwright 1.62.0 · navegador consultado em make test-web

@@ -1,0 +1,12 @@
+{
+  "bios_kernel_sha256": "dc41f0b5c4740b92674267b3648fad1e1db54da6e03b083a2222966051fecc1b",
+  "bootx64_efi_sha256": "85f775c59e4e937449648516a6e349dd946ed0a26dae12b6afea62bed863eb1f",
+  "bytes": 409600,
+  "image": "ZyOS-Core-0.4.2-x86_64.iso",
+  "revision": {
+    "core_modified": false,
+    "sha": "01dbcd55e13e3a9fe40684cc32e28168d06b2840"
+  },
+  "sha256": "9b0b1325b2c786608eccf97399350c76222531d1074a9eceaa832c9c0a761dd5",
+  "version": "0.4.2"
+}

@@ -1,0 +1,5 @@
+ZyOS-Core-x86_64.iso 409600 bytes 9b0b1325b2c786608eccf97399350c76222531d1074a9eceaa832c9c0a761dd5
+BIOS 8 MiB ZyOS-Core-0.4.1-x86_64.iso [0.347, 0.31, 0.514, 0.361, 0.282, 0.304, 0.296] mediana 0.31
+BIOS 8 MiB ZyOS-Core-x86_64.iso [0.387, 0.316, 0.458, 0.326, 0.363, 0.235, 0.438] mediana 0.363
+UEFI 64 MiB ZyOS-Core-0.4.1-x86_64.iso [3.309, 3.467, 3.233, 3.625, 4.142, 3.583, 3.46] mediana 3.467
+UEFI 64 MiB ZyOS-Core-x86_64.iso [4.029, 3.295, 3.081, 3.466, 3.424, 3.419, 3.098] mediana 3.419

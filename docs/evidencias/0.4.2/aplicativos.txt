@@ -1,0 +1,5 @@
+chromium 143.0.7499.0 · file:// · offline
+terminal APROVADO
+navigation APROVADO
+toolkit APROVADO
+system APROVADO

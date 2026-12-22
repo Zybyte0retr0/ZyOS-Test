@@ -1,0 +1,26 @@
+{
+  "navegador": "chromium",
+  "playwright": "1.62.0",
+  "casos": {
+    "UI-02": "APROVADO",
+    "WEB-07": "APROVADO"
+  },
+  "capturas": [
+    "web-chromium-1024x768-boot.png",
+    "web-chromium-1024x768-oceano-desktop.png",
+    "web-chromium-1024x768-oceano-iniciar.png",
+    "web-chromium-1024x768-oceano-arquivos.png",
+    "web-chromium-1366x768-oceano-desktop.png",
+    "web-chromium-1366x768-oceano-iniciar.png",
+    "web-chromium-1366x768-oceano-arquivos.png",
+    "web-chromium-1920x1080-oceano-desktop.png",
+    "web-chromium-1920x1080-oceano-iniciar.png",
+    "web-chromium-1920x1080-oceano-arquivos.png",
+    "web-chromium-1024x768-oceano-papel.png",
+    "web-chromium-1024x768-tactical-pessoal-iniciar.png"
+  ],
+  "erros": [],
+  "html_sha256": "a9b665740a66b0cc8be44c43c9c73f201993777ded26a40422e0d63333c40ace",
+  "versao": "143.0.7499.0",
+  "resultado": "APROVADO"
+}

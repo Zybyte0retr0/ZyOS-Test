@@ -1,0 +1,7 @@
+make[2]: Entering directory 'PROJETO/zyos-core'
+make[2]: 'build/ola.h' is up to date.
+make[2]: Leaving directory 'PROJETO/zyos-core'
+Páginas OK
+Compilador, VM e escalonador OK
+PE de console e rejeição de entradas incompatíveis OK
+OK · planos e argumentos do lançador. Nenhum pacote ou jogo foi executado.

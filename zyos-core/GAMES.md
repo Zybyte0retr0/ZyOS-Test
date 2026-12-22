@@ -1,4 +1,4 @@
-# Jogos no ZyOS Core 0.4.1
+# Jogos no ZyOS Core 0.4.2
 
 ## Jogue na própria VM
 

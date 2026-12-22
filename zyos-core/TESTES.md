@@ -1,3 +1,13 @@
+# ZyOS Core 0.4.2 · resultados locais
+
+A ISO da revisão 01dbcd5 tem 409.600 bytes e SHA-256
+`9b0b1325b2c786608eccf97399350c76222531d1074a9eceaa832c9c0a761dd5`.
+Compilação limpa idêntica, testes unitários e integração aprovados em QEMU 10.0.13
+com BIOS e UEFI, com e sem rede. A interação via PS/2 salvou texto acentuado.
+Um novo processo leu a nota do mesmo disco. Sem disco, apareceu o modo temporário.
+Mínimos observados de 5 e 48 MiB. Medianas de sete partidas de 0,363 s e 3,419 s.
+Os registros abaixo pertencem às versões anteriores.
+
 # ZyOS Core 0.4.1 · testes no QEMU
 
 **Aprovado em BIOS e UEFI.** A recompilação limpa gerou uma ISO idêntica à que passou pelos testes unitários e pelos quatro cenários de integração de `make verify`. Em cada firmware, o QEMU iniciou com rede virtual e também sem placa de rede. Todos os discos de teste eram arquivos de máquinas virtuais.

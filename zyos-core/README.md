@@ -1,4 +1,4 @@
-# ZyOS Core 0.4.1 · CEZBYTE
+# ZyOS Core 0.4.2 · CEZBYTE
 
 Sistema operacional experimental x86-64 desenvolvido pela CEZBYTE para programar em uma VM.
 O kernel, os carregadores BIOS e UEFI, os drivers, o sistema de arquivos, as fontes
@@ -21,7 +21,7 @@ concluídas e não estimam tempo restante. A tela avança sem pausa artificial.
 Para experimentar só a ISO sem persistência, use o comando abaixo.
 
 ```sh
-qemu-system-x86_64 -accel tcg -m 64 -vga std -nic none -boot d -cdrom ZyOS-Core-0.4.1-x86_64.iso
+qemu-system-x86_64 -accel tcg -m 64 -vga std -nic none -boot d -cdrom ZyOS-Core-0.4.2-x86_64.iso
 ```
 
 O CD El Torito virtual também inicia via OVMF x64 sem Secure Boot. Para uma VM UEFI,
@@ -32,13 +32,13 @@ dois arquivos OVMF de 4 MiB em /usr/share/OVMF e disco do kit no diretório atua
 qemu-system-x86_64 -accel tcg -m 64 -vga std -nic none -boot d \
   -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
   -drive if=pflash,format=raw,snapshot=on,file=/usr/share/OVMF/OVMF_VARS_4M.fd \
-  -cdrom ZyOS-Core-0.4.1-x86_64.iso \
-  -drive file=ZyOS-Core-0.4.1.img,format=raw,if=ide,index=0
+  -cdrom ZyOS-Core-0.4.2-x86_64.iso \
+  -drive file=ZyOS-Core-0.4.2.img,format=raw,if=ide,index=0
 ```
 
 Use só arquivos de disco virtual. A versão destina-se à máquina PC i440FX do QEMU
 com VGA padrão e PS/2. Não inclui instalador, suporte a USB ou validação física.
-A área de trabalho é 1024 × 768 BGRX de 32 bits. Entrada de texto ASCII com layout
+A área de trabalho é 1024 × 768 BGRX de 32 bits. Entrada de texto com layout
 americano. A interface inclui caracteres acentuados em português. O relógio usa o RTC.
 
 ## Comece programando
@@ -83,7 +83,7 @@ Não há compilador C ou conjunto completo de ferramentas de desenvolvimento.
 | F4 | Arquivos. ← e → filtram. ↑ e ↓ selecionam. Enter abre. E edita o código-fonte |
 | N, P, Del em Arquivos | Criar nota, criar programa, solicitar exclusão. S confirma, N cancela. Os quatro arquivos iniciais são protegidos |
 | F5 | Sistema. Firmware, páginas livres da arena, tarefas Zy, arquivos e rede |
-| F6 | Segurança. Escolher uma fonte do BlackArch com as setas e abrir o catálogo local com Enter |
+| F6 | Segurança. Ver estado do volume, rede, execução e privacidade. Enter abre a ferramenta indicada |
 | F7 | Toolkit. Bytes, texto e CRC32. Setas laterais trocam o arquivo e verticais rolam os bytes |
 | F8, F11 | Abrir Código, executar Zy ou visualizar um .html a partir do editor |
 | F9 | Configurações. Tab alterna entre Personalização, Sistema, Jogos, Sobre o Sistema e Papel de parede |
@@ -155,10 +155,10 @@ O kit já traz a ilustração de exemplo Horizonte no disco virtual. O fundo pad
 continua sendo **Do sistema**. Para trocar a ilustração por uma foto, desligue a
 máquina virtual pelo menu Energia. Na pasta extraída do kit, use Python 3 com
 Pillow 9.1 ou superior no computador que executa o QEMU. O importador aceita
-PNG, JPEG e WebP. No Windows, use `py` se for o nome do Python no PATH.
+PNG, JPEG e WebP estáticos de até 4 MiB e 16 milhões de pixels. No Windows, use `py` se for o nome do Python no PATH.
 
 ```sh
-python3 tools/disk.py pessoal.img --base ZyOS-Core-0.4.1.img --wallpaper "foto.jpg"
+python3 tools/disk.py pessoal.img --base ZyOS-Core-0.4.2.img --wallpaper "foto.jpg"
 ```
 
 Abra **iniciar-pessoal.cmd** no Windows ou execute **sh iniciar-pessoal.sh**.
@@ -175,31 +175,47 @@ excesso e mantém as proporções. A cópia no disco usa RGB de 24 bits em
 alteração de matiz ou saturação ao mudar de tema. O disco contém a imagem
 importada e os documentos pessoais. Evite compartilhar esse arquivo.
 
-## Segurança e fontes opcionais
+## Documentos e atalhos da versão 0.4.2
 
-F6 ou a busca por **BlackArch** acessa um catálogo de fontes públicas.
-O kit não ativa pacman, chaves ou ferramentas externas. O utilitário do
-hospedeiro consulta a API HTTPS do GitHub, filtra a organização e os quatro
-repositórios esperados e importa somente URLs e datas para `fontes.txt`.
-O acesso à rede do convidado continua opcional. Não há atualização em segundo
-plano. Para criar um disco de consulta separado, execute na raiz do kit
+Em Notas ou Código, **Ctrl+N** cria um documento. Salve pelo botão ou com
+**Ctrl+S**. Use **Ctrl+H**, digite a expressão, confirme e digite a troca.
+**Alt** com as teclas A, E, I, O, U, C, N, M, Q ou W insere á, é, í, ó, ú,
+ç, ã, õ, â ou ê. Esse é um conjunto limitado para o teclado US.
 
-```sh
-python3 tools/sources.py fontes.img
-qemu-system-x86_64 -m 64 -accel tcg -vga std -nic none -boot d \
-  -cdrom ZyOS-Core-0.4.1-x86_64.iso \
-  -drive file=fontes.img,format=raw,if=ide,index=0
+Em Arquivos, use Ctrl+F para pesquisar, R para renomear um arquivo próprio, C e V
+para copiar e colar, I para ver ID e revisão, Backspace para subir. Para criar
+uma pasta e um documento no Terminal, use uma linha de cada vez.
+
+```text
+mkdir ação um
+cd ação um
+editar café.txt
 ```
 
-Abra F6 e Enter. O comando exige um arquivo novo e não mescla discos. O catálogo
-não é um repositório de binários para o kernel do Core. A consulta pode falhar
-se o GitHub limitar solicitações ou se a lista da organização mudar.
+Depois de escrever e salvar, volte com F2. Use `mv café.txt>versão.txt`,
+`pwd`, `ls` e `cat versão.txt`. As pastas compartilham o diretório atual entre
+Terminal e Arquivos. Nomes são únicos no volume inteiro. O volume pode ser
+exportado um texto de cada vez, com a VM desligada. Exemplo no kit extraído
+
+```sh
+python3 tools/export.py ZyOS-Core-0.4.2.img versão.txt saida.txt
+```
+
+O utilitário exige um destino novo. Para um volume antigo, faça uma cópia
+antes de abrir. A versão anterior não entende a hierarquia nem preserva os
+metadados novos quando grava. O comando `autosave off` desliga a gravação
+automática. Ainda é possível salvar por Ctrl+S ou ao encerrar. Use `autosave on`
+para reativar. **RAM** indica uma sessão temporária.
+
+O navegador aceita setas horizontais para voltar e avançar. O botão + guarda
+um favorito da sessão. Use Fav para abri-lo. F6 mostra o estado local do Core
+e as limitações de rede, privacidade e isolamento.
 
 ## Dados e memória
 
 - A bandeja exibe RAM quando o volume não está montado. Nesse modo os dados
   se perdem ao reiniciar. Com ZyFS, a gravação é automática após cerca de 0,8 s
-  sem edição, por Ctrl+S ou ao sair por Energia. Aguarde o fim de “Salvando”.
+  sem edição, por Ctrl+S ou ao sair por Energia. Verifique o indicador Salvo no editor.
 - O ZyFS 1 usa um arquivo raw de 1 MiB no IDE primário. O driver ATA PIO verifica
   o prefixo QEMU, o tamanho e a identificação privada. Não inicializa um disco
   desconhecido. O setor 0 identifica o volume. Os setores 1 e 129 são cabeçalhos
@@ -207,9 +223,9 @@ se o GitHub limitar solicitações ou se a lista da organização mudar.
   cabeçalho com geração e CRC32 e envia-se novo FLUSH. Na abertura vence a
   geração válida mais recente. CRC32 detecta danos acidentais. Faça backup da
   imagem com a VM desligada.
-- Limite total de 12 arquivos, nomes de até 19 caracteres ASCII, 4.095 bytes de
+- Limite total de 12 itens incluindo pastas, nomes de até 19 bytes, 4.095 bytes de
   texto ou 4.096 de binário por arquivo. O painel lateral usa filtros por tipo.
-  Não há diretórios reais. Para criar outra imagem a partir dos fontes, use
+  Para criar outra imagem a partir dos fontes, use
   `python3 tools/disk.py novo.img`. O utilitário exige um nome inexistente.
 - A arena de 48 páginas de 4 KiB aloca blocos contíguos zerados e recupera páginas
   de programas terminados. O espaço do framebuffer e as estruturas estáticas
