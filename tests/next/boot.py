@@ -67,14 +67,14 @@ with sp.Popen(cmd,stdin=sp.PIPE,stdout=sp.DEVNULL,text=True) as vm:
             data=serial.read_text(errors='replace')
             if 'ZYOS_INPUT_READY' in data and 'ZYOS_INPUT_OK' not in data:
                 click()
-            for mark in ['ZYOS_LIVE','ZYOS_INPUT_OK','ZYOS_SESSION','ZYOS_TERMINAL','ZYOS_DEV_OK','ZYOS_BROWSER_OK','ZYOS_PASS']:
+            for mark in ['ZYOS_LIVE','ZYOS_INPUT_OK','ZYOS_SESSION','ZYOS_TERMINAL','ZYOS_DEV_OK','ZYOS_BROWSER_OK','ZYOS_THEME_OK','ZYOS_PASS']:
                 if mark in data and mark not in seen:
                     print(mark,elapsed,'s',flush=True)
                     seen.add(mark)
                     if mark in ('ZYOS_SESSION','ZYOS_TERMINAL','ZYOS_PASS'):
                         capture(mark)
             if 'ZYOS_PASS' in seen:
-                assert len(seen - {'early'})==7
+                assert len(seen - {'early'})==8
                 break
             if 'ZYOS_ERROR' in data: raise RuntimeError(data[-800:])
             if elapsed >= (10 if accel=='kvm' else 75) and 'early' not in seen:

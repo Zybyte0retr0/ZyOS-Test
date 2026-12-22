@@ -11,7 +11,7 @@ for name in vmlinuz initrd.img; do
 done
 rm -f "$dest/filesystem.squashfs"
 docker export "$box" | sqfstar -root-mode 0755 -root-uid 0 -root-gid 0 -no-progress -comp zstd -Xcompression-level 8 -b 1M "$dest/filesystem.squashfs" stage .dockerenv etc/hostname etc/resolv.conf etc/hosts
-unsquashfs -cat "$dest/filesystem.squashfs" etc/os-release | grep '^ID=zyos'
+unsquashfs -cat "$dest/filesystem.squashfs" usr/lib/os-release | grep '^ID=zyos'
 unsquashfs -lln "$dest/filesystem.squashfs" > "$out/permissions.txt"
 awk 'NR==1 && ($1!="drwxr-xr-x" || $2!="0/0"){exit 1} $1~/^[d-].......w/ && $1!~/t$/ {print "Permissão insegura",$NF; exit 1}' "$out/permissions.txt"
 bash linux/image

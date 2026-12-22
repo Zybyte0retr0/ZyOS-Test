@@ -60,6 +60,26 @@ echo ZYOS_BROWSER_OK
 dolphin "$tmp/clone" &
 sleep 5
 pgrep -x dolphin
+# Tema, painel, perfil visual e bloqueio de tela como a sessão os carregou.
+setting() { kreadconfig6 --file "$1" --group "$2" --key "$3"; }
+[[ $(setting kdeglobals General ColorScheme) == CEZBYTE ]]
+[[ $(setting plasmarc Theme name) == cezbyte ]]
+panels=$(dbus-send --session --print-reply=literal --dest=org.kde.plasmashell /PlasmaShell \
+    org.kde.PlasmaShell.evaluateScript 'string:print("n=" + panels().length)')
+[[ $panels == *n=1* ]]
+zyos-visual --status
+jq -e '.profile == "leve" and .kind == "software"' ~/.config/zyos/visual.json
+[[ $(zyos --version) == "ZyOS $(. /etc/os-release && echo "$VERSION_ID")" ]]
+journalctl -b -n 1 --no-pager
+# A conta Live não tem senha: pedir o bloqueio não pode bloquear a sessão.
+[[ $(setting kscreenlockerrc Daemon Autolock) == false ]]
+saver() { timeout 10 dbus-send --session --print-reply=literal --dest=org.freedesktop.ScreenSaver \
+    /ScreenSaver "org.freedesktop.ScreenSaver.$1"; }
+saver Lock || true
+sleep 2
+locked=$(saver GetActive)
+[[ $locked == *false* ]]
+echo ZYOS_THEME_OK
 # Konsole closes its pty on exit and may hang up tee before its last write.
 # Send completion synchronously and leave the window up for QMP capture.
 echo ZYOS_PASS >/dev/ttyS0

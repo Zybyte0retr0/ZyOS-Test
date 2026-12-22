@@ -2,12 +2,22 @@
 set -eu
 # Live only. No password shared with an installed account.
 passwd -l zyos
+usermod -aG systemd-journal zyos
 session=plasma.desktop
+# Com persistência, a opção de um boot seguro anterior não pode permanecer.
+touch /etc/environment
+sed -i '/^LIBGL_ALWAYS_SOFTWARE=1$/d' /etc/environment
 if grep -qw zyos.safe /proc/cmdline; then
     session=plasmax11.desktop
     echo 'LIBGL_ALWAYS_SOFTWARE=1' >> /etc/environment
 fi
-printf '[Autologin]\nUser=zyos\nSession=%s\n' "$session" >/etc/sddm.conf
+printf '[Autologin]\nUser=zyos\nSession=%s\nRelogin=true\n' "$session" >/etc/sddm.conf
+# A conta Live não tem senha: uma tela bloqueada só sairia reiniciando.
+# A restrição vale também para Meta+L. O sistema instalado não recebe isto.
+printf '[Daemon]\nAutolock=false\nLockOnResume=false\n' >/etc/xdg/kscreenlockerrc
+if ! grep -qs '^action/lock_screen=false$' /etc/xdg/kdeglobals; then
+    printf '\n[KDE Action Restrictions][$i]\naction/lock_screen=false\n' >>/etc/xdg/kdeglobals
+fi
 # Grant only the fixed graphical installer to a local active console.
 cat >/etc/polkit-1/rules.d/49-zyos-live.rules <<'RULE'
 polkit.addRule(function(action, subject) {
