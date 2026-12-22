@@ -10,9 +10,11 @@ cp VERSION "$tree/live/zyos.id"
 cp boot/grub.cfg "$tree/boot/grub/"
 grub-script-check boot/grub.cfg
 for arch in i386-pc x86_64-efi; do
+    extra=efi_gop
+    if [[ "$arch" == i386-pc ]]; then extra=biosdisk; fi
     grub-mkstandalone -d "$sys/lib/grub/$arch" -O "$arch" -o "$out/$arch" --fonts="" --locales="" --themes="" \
-      --install-modules="normal linux configfile search search_fs_file iso9660 part_gpt part_msdos fat test echo reboot halt" \
-      --modules="normal linux configfile search search_fs_file iso9660 part_gpt part_msdos fat" boot/grub/grub.cfg=boot/search.cfg
+      --install-modules="$extra boot ls echo normal linux configfile search search_fs_file iso9660 part_gpt part_msdos fat test echo reboot halt" \
+      --modules="$extra boot ls echo normal linux configfile search search_fs_file iso9660 part_gpt part_msdos fat" boot/grub/grub.cfg=boot/search.cfg
 done
 cat "$sys/lib/grub/i386-pc/cdboot.img" "$out/i386-pc" >"$tree/boot/grub/bios.img"
 cp "$out/x86_64-efi" "$tree/EFI/BOOT/BOOTX64.EFI"

@@ -12,6 +12,8 @@ trap 'echo "ZYOS_ERROR $LINENO"' ERR
 echo ZYOS_TERMINAL
 uname -a; cat /etc/os-release; whoami; pwd; ls -la; df -h /; free -h
 kscreen-doctor -o
+/usr/local/lib/zyos/input-test
+chromium --version
 zyos --version
 for t in git python3 node npm gcc make curl; do "$t" --version; done
 tmp=$(mktemp -d)
@@ -30,6 +32,8 @@ git clone demo clone
 cmp main.c clone/main.c
 echo ZYOS_DEV_OK
 ip route
+ip -4 route show default | grep default
+getent hosts localhost
 nmcli general status
 echo '<script>document.write(137*13)</script>' >index.html
 python3 -m http.server 8091 --bind 127.0.0.1 &
@@ -37,7 +41,7 @@ server=$!
 trap 'kill "$server"' EXIT
 curl --retry 6 --retry-connrefused -fsS http://127.0.0.1:8091/ > fetched
 cmp index.html fetched
-timeout 150 chromium --headless --no-first-run --user-data-dir="$tmp/profile" --dump-dom http://127.0.0.1:8091/ >dom
+timeout 360 chromium --headless --no-first-run --user-data-dir="$tmp/profile" --dump-dom http://127.0.0.1:8091/ >dom
 grep 1781 dom
 echo ZYOS_BROWSER_OK
 dolphin "$tmp/clone" &

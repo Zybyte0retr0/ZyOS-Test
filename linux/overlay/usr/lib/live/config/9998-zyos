@@ -23,6 +23,8 @@ if grep -qw zyos.install /proc/cmdline; then
 fi
 if [ "$(cat /sys/class/dmi/id/product_name 2>/dev/null)" = ZyOS-QA ] && [ -c /dev/ttyS0 ]; then
     chgrp dialout /dev/ttyS0
+    chmod g+w /dev/ttyS0
+    echo ZYOS_LIVE >/dev/ttyS0
     usermod -aG dialout zyos
     printf '[Desktop Entry]\nType=Application\nName=ZyOS QA\nExec=/usr/local/lib/zyos/qa\n' >/etc/xdg/autostart/zyos-qa.desktop
 fi

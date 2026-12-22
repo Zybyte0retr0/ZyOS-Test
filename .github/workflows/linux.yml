@@ -27,10 +27,11 @@ jobs:
           trap 'echo "::error::$(tail -12 build.log | tr "\n" " " | cut -c1-1600)"' ERR
           make iso 2>&1 | tee build.log
           make checksums
+          echo "::notice::$(head -1 out/next/SHA256SUMS.txt) · $(stat -c %s out/next/*.iso) bytes"
       - name: Executar CD e USB em BIOS e UEFI
         shell: bash
         run: |
-          trap 'echo "::error::$(tail -8 vm.log | tr "\n" " " | cut -c1-1200)"' ERR
+          trap 'echo "::error::$(tail -18 vm.log | tr "\n" " " | cut -c1-1200)"' ERR
           make test 2>&1 | tee vm.log
       - name: Preservar evidências
         if: always()
@@ -54,7 +55,7 @@ jobs:
           if-no-files-found: error
   publish:
     needs: live
-    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && github.repository == 'Zybyte0retr0/ZyOS-Test'
+    if: (github.ref == 'refs/heads/main' || (github.ref == 'refs/heads/next/linux' && contains(github.event.head_commit.message, '[preview]'))) && github.event_name == 'push' && github.repository == 'Zybyte0retr0/ZyOS-Test'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -73,5 +74,9 @@ jobs:
             echo "::notice::Versão já publicada. Tags anteriores são imutáveis."
             exit 0
           fi
-          gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq .object.sha > /tmp/zyos-tag 2>/dev/null; then
+            test "$(cat /tmp/zyos-tag)" = "$GITHUB_SHA"
+          else
+            gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
+          fi
           gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease --title "ZyOS $tag · CEZBYTE · Linux x86-64" --notes-file RELEASE-NOTES.md ./*

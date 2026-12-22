@@ -1,35 +1,30 @@
-# ZyOS 0.4.3 · CEZBYTE
+# ZyOS · CEZBYTE
 
-O ZyOS é um sistema operacional experimental para programação, desenvolvido pela **CEZBYTE**, com autoria de **Zybyte_retr0**. O **Core** usa kernel, carregadores, drivers e aplicativos próprios em x86-64. O **Web** simula o desktop no navegador com arquivos e configurações independentes da máquina virtual.
+**Linux x86-64 para programação e desenvolvimento assistido por IA** · 1.0.0-alpha.1
 
-**[Kit para QEMU](https://github.com/Zybyte0retr0/ZyOS-Test/releases/download/v0.4.3/ZyOS-Core-0.4.3-QEMU.zip)** · [ISO BIOS e UEFI](https://github.com/Zybyte0retr0/ZyOS-Test/releases/download/v0.4.3/ZyOS-Core-0.4.3-x86_64.iso) · [SHA-256](https://github.com/Zybyte0retr0/ZyOS-Test/releases/download/v0.4.3/SHA256SUMS.txt) · [ZyOS.html](ZyOS.html) · [Compilar](BUILD.md)
+O ZyOS Linux usa Debian 13, Plasma 6 e ferramentas próprias da CEZBYTE. A imagem Live serve para experimentar o sistema sem instalar. Esta linha é experimental. Faça os primeiros testes em uma máquina virtual descartável.
 
-[![Menu Iniciar do ZyOS Web em Oceano](docs/galeria/0.4.2/web-chromium-1024x768-oceano-iniciar.png)](docs/galeria/0.4.2/)
+[Versões e downloads](https://github.com/Zybyte0retr0/ZyOS-Test/releases) · [Validação](docs/TEST-REPORT.md) · [Instalação](docs/INSTALLATION.md) · [Rufus](docs/RUFUS.md) · [Compatibilidade](docs/HARDWARE-COMPATIBILITY.md) · [Problemas conhecidos](docs/KNOWN-ISSUES.md)
 
-[Capturas da 0.4.2](docs/galeria/0.4.2/) · [Galeria 0.4.1](docs/galeria/0.4.1/) · [Galeria 0.4](docs/galeria/0.4/)
+## Começar
 
-## Experimente
+Selecione a prévia Linux da série 1.x quando disponível. A versão 0.4.3 pertence ao Core experimental e usa outro kernel. Compare o SHA-256 da ISO completa com ISO-SHA256.txt. Se a distribuição estiver dividida, siga o guia de reconstrução antes de gravar. Inicie com 2 vCPUs, 4 GiB e vídeo VirtIO como parâmetros de teste. Prefira DD no Rufus. A gravação apaga o destino. Para problemas de vídeo, escolha Gráficos seguros. Não há certificação física ou de Secure Boot.
 
-- **USB experimental**. [Rufus e validação](BUILD.md#iso-híbrida). Prefira o modo DD para BIOS e UEFI. A gravação apaga o pendrive. O modo ISO com FAT32 destina-se apenas a UEFI.
+## Ambiente de trabalho
 
-- **Core**. Baixe o ZIP do kit na Release. Confira o SHA-256, extraia em uma pasta nova e execute `iniciar.cmd` ou `sh iniciar.sh` com QEMU instalado. Use F3 para escrever, Ctrl+S para salvar e F10 seguido de Enter para desligar. Abra novamente o mesmo kit para recuperar a nota. A ISO avulsa sem o disco de dados abre em RAM.
-- **Web**. Baixe o HTML original pelo botão de download do GitHub e abra o arquivo local offline. Clique no átomo, escolha Notas, escreva e salve. Feche e reabra no mesmo perfil, caminho e navegador. O IndexedDB depende da origem. Uma sessão privada pode perder tudo ao fechar mesmo que a gravação tenha funcionado. Se o armazenamento estiver bloqueado, use Exportar TXT antes de sair.
-- **Programação**. No Core, F8 abre o editor e F11 executa o exemplo em Zy. No Web, use Arquivos, Código, Notas e Terminal sobre o mesmo volume virtual. O simulador não controla o computador nem executa o kernel da ISO.
+- Plasma Wayland, KWin, XWayland e alternativa X11. A Central de controle abre módulos reais do KDE. [Design e contraste](docs/DESIGN.md).
+- Konsole, Bash, Kate, Neovim, Dolphin e Chromium do Debian com sandbox. A rede usa NetworkManager e o áudio usa PipeWire.
+- Git, Python com venv, Node.js, npm, GCC, G++, CMake e GDB. O [Developer Center](docs/DEVELOPER-GUIDE.md) organiza projetos e perfis APT. Use `zyos doctor` para diagnóstico.
+- [AI Workspace](docs/AI-WORKSPACE.md) consulta recursos locais e oferece instruções para ferramentas opcionais. Modelos e credenciais não acompanham a imagem.
 
-## Resultados e limites
+## Engenharia
 
-A [ISO híbrida](docs/evidencias/0.4.3/release.md) ocupa 504 KiB. Em QEMU/TCG, o desktop abriu com 5 MiB em BIOS e 48 MiB em UEFI. Os lançadores usam 64 MiB. Os [testes](docs/TESTES.md) distinguem medições, capturas e interação. O kit usa apenas dados sintéticos. A pasta distribuicao preserva a versão 0.4.2. Não há tag de versão estável.
+Em Debian amd64 com Docker, consulte [dependências e build](docs/BUILD.md). Execute `make doctor`, `make iso` e `make test`. Os anexos de uma versão aprovada incluem manifesto de pacotes, hashes, relatórios e capturas reais. Os logs de CI estão em [Actions](https://github.com/Zybyte0retr0/ZyOS-Test/actions/workflows/linux.yml).
 
-O Core usa framebuffer de CPU em 1024 × 768, janelas com encaixe, cinco temas, fundo pessoal, vidro opcional e o jogo Circuito. A multitarefa é cooperativa e sem isolamento. A rede experimental funciona por HTTP e IP numérico. Faltam TLS, DNS, áudio, Wi-Fi, aceleração 3D e instalador. O carregador PE aceita um subconjunto de programas de console. [Jogos comerciais](zyos-core/GAMES.md) e aplicativos gráficos Windows não são suportados. Use apenas máquinas virtuais e programas confiáveis.
+[Arquitetura](docs/ARCHITECTURE.md) · [Drivers](docs/DRIVERS.md) · [Diagnóstico](docs/TROUBLESHOOTING.md) · [Recuperação](docs/RECOVERY.md) · [Continuidade](docs/IMPLEMENTATION-STATUS.md) · [Contribuir](CONTRIBUTING.md) · [Segurança](SECURITY.md) · [Licenças](docs/LICENSES.md)
 
-## Documentação
+## Acervo da CEZBYTE
 
-[Guia do Core](zyos-core/README.md) · [Arquitetura](docs/ARQUITETURA.md) · [Validação Web](docs/VALIDACAO-WEB.md) · [Compatibilidade PE](zyos-core/WINDOWS.md) · [Alterações](CHANGELOG.md) · [Continuidade](docs/CONTINUIDADE.md) · [Prioridades](ROADMAP.md) · [Créditos e licença pendente](LICENSES.md)
-## Histórico de versões
+[Core e Web 0.4.3](README-core.md) · [Galeria histórica](docs/galeria/0.4.2/) · [Código preservado](https://github.com/Zybyte0retr0/ZyOS-Test/tree/legacy-core-0.4.3)
 
-- **0.4.1:** nova tela de inicialização com anéis que avançam pelas etapas reais do boot, papel de parede que segue o tema e preservação da imagem pessoal. Preferência salva após reiniciar (F9 e depois P).
-- **0.4 · CEZBYTE:** ícones redesenhados com suavização, botão Iniciar com átomo próprio, Explorador transparente, cinco temas, "Desenvolvido por CEZBYTE" em Configurações, desenho de janelas mais rápido e o jogo Circuito.
-- **0.3.1:** ISO reduzida de 518 para 390 KiB.
-- **0.3:** ZyFS persistente, gerenciamento de memória por páginas, multitarefa cooperativa, Explorador, Configurações, editor e linguagem Zy, terminal com abas, carregador de .exe de console, rede TCP/IP própria e navegador.
-- **0.2:** primeira interface no estilo Windows, fonte própria Zy Sans, visualizador hexadecimal com CRC32 e carregadores BIOS e UEFI próprios. ISO de 678 KiB.
-- **0.1:** primeira versão feita do zero, com kernel em C e Assembly, área de trabalho gráfica, teclado, mouse, terminal e editor de notas.
+A autoria do projeto é de Zybyte_retr0. A galeria e o simulador HTML documentam o Core histórico. Não representam o desktop Linux.

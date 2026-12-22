@@ -1,3 +1,5 @@
+> Histórico do Core 0.4.x. Para Linux, veja [build](BUILD.md) e [continuidade](IMPLEMENTATION-STATUS.md).
+
 # Diário de integração · ZyOS / CEZBYTE
 
 ## M0 · Recuperação

@@ -67,3 +67,4 @@ find /var/log -type f -exec truncate -s0 {} +
 truncate -s0 /etc/machine-id
 mkdir -p /var/lib/dbus
 ln -s /etc/machine-id /var/lib/dbus/machine-id
+find /usr/share/gdb/python /var/cache/fontconfig ! -type l -perm -0002 -exec chmod o-w,g-w {} +

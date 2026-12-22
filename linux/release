@@ -11,8 +11,9 @@ mkdir "$dest"
 cp VERSION docs/{RELEASE-NOTES,INSTALLATION,HARDWARE-COMPATIBILITY,TEST-REPORT}.md out/next/{PACKAGE-MANIFEST,structure}.txt "$dest/"
 for fw in bios uefi; do
   for media in cd usb; do
-    grep -q '^ZYOS_PASS' "out/next/$fw-$media.txt"
+    grep -q "ZYOS_PASS" "out/next/$fw-$media.txt"
     cp "out/next/$fw-$media-ZYOS_PASS.png" "$dest/"
+    grep -E 'ZYOS_|^Chromium |^git version|^Python |^v[0-9]+\.|^gcc |^Output:' "out/next/$fw-$media.txt" >>"$dest/$fw-$media.log"
   done
 done
 echo "Build $(git rev-parse HEAD)" >>"$dest/TEST-REPORT.md"

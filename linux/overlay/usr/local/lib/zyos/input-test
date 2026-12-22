@@ -1,0 +1,28 @@
+#!/usr/bin/python3 -I
+"""Receive a real tablet click and keystroke in the guest session."""
+import sys
+from PySide6.QtCore import Qt, QTimer
+from PySide6.QtWidgets import QApplication, QLabel
+
+
+class Input(QLabel):
+    clicked = False
+
+    def mousePressEvent(self, event):
+        if event.button() == Qt.LeftButton:
+            self.clicked = True
+            print('ZYOS_CLICK', event.position().toPoint(), flush=True)
+
+    def keyPressEvent(self, event):
+        if self.clicked and event.key() == Qt.Key_A:
+            print('ZYOS_INPUT_OK', flush=True)
+            app.exit(0)
+
+
+app = QApplication([])
+window = Input('ZyOS   /   Teste de entrada · QEMU')
+window.setAlignment(Qt.AlignCenter)
+window.showFullScreen()
+QTimer.singleShot(120000, lambda: app.exit(2))
+print('ZYOS_INPUT_READY', flush=True)
+sys.exit(app.exec())

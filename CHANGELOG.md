@@ -1,5 +1,9 @@
 # Alterações do ZyOS
 
+## 1.0.0-alpha.1 · Linux
+
+Base Debian 13 em paralelo ao Core preservado, kernel Linux, Plasma, Live híbrido, Chromium, ferramentas de desenvolvimento, utilitários Qt e Calamares. Consulte docs/TEST-REPORT.md antes de usar a imagem.
+
 ## 0.4.3 · ISO híbrida
 
 - Boot por CD e USB virtual com BIOS Legacy e UEFI x86-64. O MBR próprio reutiliza o carregador BIOS e a ESP compartilha o executável com a árvore ISO.

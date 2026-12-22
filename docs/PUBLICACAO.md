@@ -1,3 +1,5 @@
+> Histórico do Core 0.4.x. Para Linux, veja [build](BUILD.md) e [continuidade](IMPLEMENTATION-STATUS.md).
+
 # Publicação do ZyOS
 
 Sempre que uma alteração for finalizada, incremente a versão em `zyos-core/kernel/core.h`, atualize as medições e os documentos, gere o Web, versionando todos os fontes e arquivos públicos alterados, e envie a revisão ao GitHub. Integre à `main` após os testes. Para incluir uma tabela de desempenho, crie `docs/evidencias/<versão>/release.md` com os resultados medidos e o ambiente de teste. Evite dados locais ou caminhos pessoais.

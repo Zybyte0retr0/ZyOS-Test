@@ -1,6 +1,6 @@
 """Run the unmodified ISO, wait for assertions from Konsole and capture the framebuffer."""
 from pathlib import Path
-import os, subprocess as sp, sys, time
+import os, subprocess as sp, sys, time, socket, json, tempfile
 mode, medium = sys.argv[1:]
 assert mode in ('bios','uefi') and medium in ('cd','usb')
 out = Path('out/next')
@@ -15,6 +15,31 @@ cmd = ['qemu-system-x86_64','-L',str(share/'seabios'),'-L',str(share/'qemu'),
        '-smp','2','-m','4096','-device','qemu-xhci,id=x','-device','usb-tablet,bus=x.0',
        '-smbios','type=1,product=ZyOS-QA','-nic','user,model=virtio-net-pci','-vga','virtio',
        '-serial','file:'+str(serial),'-display','none','-no-reboot','-monitor','stdio']
+runtime = tempfile.TemporaryDirectory()
+qmp = runtime.name + '/monitor'
+cmd += ['-qmp', 'unix:'+qmp+',server=on,wait=off']
+
+def click():
+    with socket.socket(socket.AF_UNIX) as channel:
+        channel.settimeout(10)
+        channel.connect(qmp)
+        stream = channel.makefile('rb')
+        def request(operation, arguments):
+            channel.sendall(json.dumps(dict(execute=operation, arguments=arguments)).encode()+b'\n')
+            while True:
+                reply=json.loads(stream.readline())
+                if 'error' in reply: raise RuntimeError(reply)
+                if 'return' in reply: break
+        assert 'QMP' in json.loads(stream.readline())
+        request('qmp_capabilities', {})
+        request('input-send-event', {'events':[
+            dict(type='abs',data=dict(axis=axis,value=16384)) for axis in 'xy']})
+        for down in (True,False):
+            time.sleep(.25)
+            request('input-send-event',{'events':[dict(type='btn',data=dict(button='left',down=down))]})
+        vm.stdin.write('sendkey a 100\n')
+        vm.stdin.flush()
+
 if medium=='cd':
     cmd += ['-boot','d','-cdrom',str(iso)]
 else:
@@ -28,26 +53,29 @@ print(name,accel,flush=True)
 with sp.Popen(cmd,stdin=sp.PIPE,stdout=sp.DEVNULL,text=True) as vm:
     def capture(label):
         path = out/(name+'-'+label+'.png')
+        path.unlink(missing_ok=True)
         vm.stdin.write(f'screendump {path} -f png\n')
         vm.stdin.flush()
         time.sleep(1)
         if not path.exists(): raise RuntimeError('Captura indisponível')
     try:
         seen=set()
-        while vm.poll() is None and time.monotonic()-start<600:
+        while vm.poll() is None and time.monotonic()-start < (320 if accel=='kvm' else 1800):
             elapsed=int(time.monotonic()-start)
             data=serial.read_text(errors='replace')
-            for mark in ['ZYOS_SESSION','ZYOS_TERMINAL','ZYOS_DEV_OK','ZYOS_BROWSER_OK','ZYOS_PASS']:
+            if 'ZYOS_INPUT_READY' in data and 'ZYOS_INPUT_OK' not in data:
+                click()
+            for mark in ['ZYOS_LIVE','ZYOS_INPUT_OK','ZYOS_SESSION','ZYOS_TERMINAL','ZYOS_DEV_OK','ZYOS_BROWSER_OK','ZYOS_PASS']:
                 if mark in data and mark not in seen:
                     print(mark,elapsed,'s',flush=True)
                     seen.add(mark)
                     if mark in ('ZYOS_SESSION','ZYOS_TERMINAL','ZYOS_PASS'):
                         capture(mark)
             if 'ZYOS_PASS' in seen:
-                assert len(seen - {'early'})==5
+                assert len(seen - {'early'})==7
                 break
             if 'ZYOS_ERROR' in data: raise RuntimeError(data[-800:])
-            if elapsed>=25 and 'early' not in seen:
+            if elapsed >= (10 if accel=='kvm' else 75) and 'early' not in seen:
                 capture('early')
                 seen.add('early')
             time.sleep(1)
