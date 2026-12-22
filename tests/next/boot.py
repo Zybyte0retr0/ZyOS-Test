@@ -10,6 +10,8 @@ share = Path(os.getenv('SYS','/usr'))/'share'
 serial = out / (name+'.txt')
 serial.write_text('')
 accel = 'kvm' if os.access('/dev/kvm',os.W_OK) else 'tcg'
+if os.getenv('ZYOS_REQUIRE_KVM') == '1' and accel != 'kvm':
+    raise RuntimeError('KVM indisponível no executor de CI')
 cmd = ['qemu-system-x86_64','-L',str(share/'seabios'),'-L',str(share/'qemu'),
        '-machine','q35','-accel',accel,'-cpu','host' if accel=='kvm' else 'max',
        '-smp','2','-m','4096','-device','qemu-xhci,id=x','-device','usb-tablet,bus=x.0',

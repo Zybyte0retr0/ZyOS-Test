@@ -10,7 +10,7 @@ permissions:
 jobs:
   live:
     runs-on: ubuntu-24.04
-    timeout-minutes: 140
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -31,23 +31,31 @@ jobs:
       - name: QEMU UEFI · USB
         shell: bash
         run: |
-          trap 'echo "::error::$(tail -18 vm.log | tr "\n" " " | cut -c1-1200)"' ERR
-          python3 tests/next/boot.py uefi usb 2>&1 | tee -a vm.log
+          trap 'echo "::error::$(tail -18 vm.log 2>/dev/null | tr "\n" " " | cut -c1-1200)"' ERR
+          sudo setfacl -m "u:$USER:rw" /dev/kvm
+          test -w /dev/kvm
+          ZYOS_REQUIRE_KVM=1 python3 tests/next/boot.py uefi usb 2>&1 | tee -a vm.log
       - name: QEMU BIOS · CD
         shell: bash
         run: |
-          trap 'echo "::error::$(tail -18 vm.log | tr "\n" " " | cut -c1-1200)"' ERR
-          python3 tests/next/boot.py bios cd 2>&1 | tee -a vm.log
+          trap 'echo "::error::$(tail -18 vm.log 2>/dev/null | tr "\n" " " | cut -c1-1200)"' ERR
+          sudo setfacl -m "u:$USER:rw" /dev/kvm
+          test -w /dev/kvm
+          ZYOS_REQUIRE_KVM=1 python3 tests/next/boot.py bios cd 2>&1 | tee -a vm.log
       - name: QEMU UEFI · CD
         shell: bash
         run: |
-          trap 'echo "::error::$(tail -18 vm.log | tr "\n" " " | cut -c1-1200)"' ERR
-          python3 tests/next/boot.py uefi cd 2>&1 | tee -a vm.log
+          trap 'echo "::error::$(tail -18 vm.log 2>/dev/null | tr "\n" " " | cut -c1-1200)"' ERR
+          sudo setfacl -m "u:$USER:rw" /dev/kvm
+          test -w /dev/kvm
+          ZYOS_REQUIRE_KVM=1 python3 tests/next/boot.py uefi cd 2>&1 | tee -a vm.log
       - name: QEMU BIOS · USB
         shell: bash
         run: |
-          trap 'echo "::error::$(tail -18 vm.log | tr "\n" " " | cut -c1-1200)"' ERR
-          python3 tests/next/boot.py bios usb 2>&1 | tee -a vm.log
+          trap 'echo "::error::$(tail -18 vm.log 2>/dev/null | tr "\n" " " | cut -c1-1200)"' ERR
+          sudo setfacl -m "u:$USER:rw" /dev/kvm
+          test -w /dev/kvm
+          ZYOS_REQUIRE_KVM=1 python3 tests/next/boot.py bios usb 2>&1 | tee -a vm.log
       - name: Preservar evidências
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
