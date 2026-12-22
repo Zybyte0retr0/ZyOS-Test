@@ -209,12 +209,13 @@ def windows(p):
     p.mouse.up()
     moved = w.bounding_box()
     edge = w.locator('[data-edge=se]').bounding_box()
+    assert edge and edge["width"] > 0 and edge["height"] > 0, edge
     p.mouse.move(edge['x']+edge['width']/2,edge['y']+edge['height']/2)
     p.mouse.down()
     p.mouse.move(edge['x']-45,edge['y']-60,steps=5)
     p.mouse.up()
     sized = w.bounding_box()
-    assert sized['width']<moved['width'] and sized['height']<moved['height']
+    assert sized["width"]<moved["width"] and sized["height"]<moved["height"], (moved,sized,edge)
     moved = sized
     assert moved['x']-rect['x'] > 30 and moved['y']-rect['y'] > 15, [rect,moved]
     w.locator('.maximize').click()

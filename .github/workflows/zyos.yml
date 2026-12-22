@@ -39,7 +39,16 @@ jobs:
           echo "$RUNNER_TEMP/web/bin" >> "$GITHUB_PATH"
       - name: Comparar HTML da revisão e testar em Chromium
         run: |
-          make test-web BROWSER=chromium
+          make test-web BROWSER=chromium || {
+            python3 - <<'PYTHON'
+          import json, pathlib
+          f=pathlib.Path('dist/web-tests/chromium/resultado.json')
+          if f.exists():
+              data=json.loads(f.read_text())
+              print('::error::'+str(data['casos'])+' '+str(data.get('falha',''))[:180]+' '+str(data.get('erros',[]))[:180])
+          PYTHON
+            exit 1
+          }
           git diff --exit-code -- ZyOS.html
       - name: Diagnósticos Web
         if: always()
@@ -103,6 +112,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends build-essential gcc-13 nasm inkscape python3-pil mtools xorriso
           export PATH="/usr/bin:$PATH" CC=gcc-13
+          trap 'echo "::error::Etapa da imagem falhou na linha $LINENO ($BASH_COMMAND)"' ERR
           make -C zyos-core -o build/cd/bios.img -o build/cd/efi.img all
           python3 scripts/core-build.py iso
           make inspect
@@ -111,6 +121,9 @@ jobs:
           mkdir "$RUNNER_TEMP/rebuild"
           git archive HEAD | tar -xC "$RUNNER_TEMP/rebuild"
           make -C "$RUNNER_TEMP/rebuild" -j2 iso
+          cmp zyos-core/build/kernel.bin "$RUNNER_TEMP"/rebuild/zyos-core/build/kernel.bin
+          cmp zyos-core/build/BOOTX64.EFI "$RUNNER_TEMP"/rebuild/zyos-core/build/BOOTX64.EFI
+          cmp zyos-core/build/cd/efi.img "$RUNNER_TEMP"/rebuild/zyos-core/build/cd/efi.img
           cmp dist/*.iso "$RUNNER_TEMP"/rebuild/dist/*.iso
           (cd dist && sha256sum -c SHA256SUMS.txt)
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -148,6 +161,7 @@ jobs:
           make -C zyos-core build/ola.exe build/horizonte.png
           iso="$GITHUB_WORKSPACE/dist/ZyOS-Core-$(make -s version)-x86_64.iso"
           qemu-system-x86_64 --version
+          trap 'echo "::error::Falha no firmware $FIRMWARE na linha $LINENO. Último evento $(tail -1 dist/*.log 2>/dev/null | tail -1)"' ERR
           python3 -u tests/core-session.py --firmware "$FIRMWARE" --iso "$iso" | tee dist/session.log
           (cd zyos-core && python3 -u tools/test.py --firmware "$FIRMWARE" --iso "$iso") | tee dist/integration.log
           (cd dist && sha256sum -c SHA256SUMS.txt)
