@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := help
-.PHONY: help dependencies doctor build iso test test-bios test-uefi test-usb checksums release clean legacy
+.PHONY: help dependencies doctor build iso test test-bios test-uefi test-usb checksums release clean legacy theme theme-check
 help:
-	@echo 'ZyOS Linux · dependencies doctor build iso test test-bios test-uefi test-usb checksums release clean legacy'
+	@echo 'ZyOS Linux · dependencies doctor build iso test test-bios test-uefi test-usb checksums release clean legacy theme theme-check'
 dependencies:
 	@echo 'Debian 13 / Ubuntu 24.04 com Docker e pacote grub-common grub-pc-bin grub-efi-amd64-bin xorriso mtools squashfs-tools qemu-system-x86 ovmf seabios python3'
 doctor:
@@ -25,3 +25,7 @@ clean:
 	test ! -L out && test ! -L out/next && rm -rf -- out/next
 legacy:
 	$(MAKE) -f Makefile.legacy iso
+theme:
+	python3 desktop/theme/generate.py
+theme-check:
+	python3 desktop/theme/generate.py --check

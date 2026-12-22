@@ -1,0 +1,10 @@
+[Effect-blur]
+BlurStrength=8
+NoiseStrength=2
+
+[Plugins]
+blurEnabled=true
+
+[org.kde.kdecoration2]
+library=org.kde.breeze
+theme=Breeze

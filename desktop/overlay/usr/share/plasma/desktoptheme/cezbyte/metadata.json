@@ -1,0 +1,16 @@
+{
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "CEZBYTE"
+      }
+    ],
+    "Category": "Plasma Theme",
+    "Description": "Vidro fumê e foco amarelo do ZyOS",
+    "Id": "cezbyte",
+    "License": "GPL-3.0-or-later",
+    "Name": "CEZBYTE",
+    "Version": "1.0"
+  },
+  "X-Plasma-API": "5.0"
+}
