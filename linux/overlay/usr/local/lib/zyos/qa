@@ -8,7 +8,7 @@ if [[ $# == 0 ]]; then
 fi
 [[ -t 0 ]]
 exec > >(tee /dev/ttyS0) 2>&1
-trap 'echo "ZYOS_ERROR $LINENO"' ERR
+trap 'echo "ZYOS_ERROR $LINENO" >/dev/ttyS0' ERR
 echo ZYOS_TERMINAL
 uname -a; cat /etc/os-release; whoami; pwd; ls -la; df -h /; free -h
 kscreen-doctor -o
@@ -52,4 +52,7 @@ echo ZYOS_BROWSER_OK
 dolphin "$tmp/clone" &
 sleep 5
 pgrep -x dolphin
-echo ZYOS_PASS
+# Konsole closes its pty on exit and may hang up tee before its last write.
+# Send completion synchronously and leave the window up for QMP capture.
+echo ZYOS_PASS >/dev/ttyS0
+sleep 15
