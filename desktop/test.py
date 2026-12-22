@@ -1,17 +1,25 @@
 """Testes locais de layout e contratos. Não substituem a sessão Plasma real."""
 import configparser
+import json
 import os
 from pathlib import Path
 import runpy
+import shutil
+import subprocess
+import sys
 import tempfile
 from unittest.mock import patch
 
+sys.dont_write_bytecode = True
 os.environ["QT_QPA_PLATFORM"] = "offscreen"
-overlay = Path(__file__).resolve().parent / "overlay"
+here = Path(__file__).resolve().parent
+overlay = here / "overlay"
 desk = runpy.run_path(str(overlay / "usr/local/bin/zyos-desktop"))
 app = desk["QApplication"]([])
-for mode, expected in [(True, 25), (False, 11)]:
+for mode, expected in [(True, 26), (False, 12)]:
     window = desk["Central"](mode)
+    about = window.findChild(desk["QLabel"], "about")
+    assert about.text().startswith("ZyOS") and "Desenvolvido por: CEZBYTE" in about.text()
     window.show()
     app.processEvents()
     buttons = window.findChildren(desk["QPushButton"])
@@ -31,7 +39,157 @@ with tempfile.TemporaryDirectory() as folder:
         assert desk["initialize"](root)
         assert not desk["initialize"](root)
         assert run.call_count == 2
+        assert run.call_args_list[0].args[0] == ["plasma-apply-colorscheme", "CEZBYTE"]
+        assert run.call_args_list[1].args[0] == ["plasma-apply-wallpaperimage", desk["WALL"]]
+
+# Folha de estilo: tokens só no CEZBYTE; reserva para JSON ausente ou inválido.
+sheet_globals = desk["style_sheet"].__globals__
+installed_style = sheet_globals["STYLE"]
+with tempfile.TemporaryDirectory() as folder:
+    broken = Path(folder) / "style.json"
+    sheet_globals["STYLE"] = str(broken)
+    assert desk["load_style"]() == desk["FALLBACK"]
+    for text in ["{", "[]", '{"colors": {"accent": "red;}"}, "radius": {"control": "8px"}}']:
+        broken.write_text(text)
+        assert desk["load_style"]() == desk["FALLBACK"]
+        assert desk["style_sheet"]("CEZBYTE") != desk["BASE_QSS"]
+    broken.write_text('{"colors": {"accent": "#123456"}}')
+    assert "#123456" in desk["style_sheet"]("CEZBYTE")
+    with patch.dict(os.environ, {"XDG_CONFIG_HOME": folder}):
+        for scheme in ["CEZBYTE", "ZyOSNoite", "ZyOSDia", "Personalizado"]:
+            (Path(folder) / "kdeglobals").write_text(f"[General]\nColorScheme={scheme}\n")
+            assert desk["active_scheme"]() == scheme
+            window = desk["Central"](True)
+            assert window.styleSheet() == desk["style_sheet"](scheme)
+            assert (window.styleSheet() == desk["BASE_QSS"]) == (scheme != "CEZBYTE")
+sheet_globals["STYLE"] = installed_style
+assert "#" not in desk["BASE_QSS"].replace("QLabel#", "").replace("QPushButton#", "")
 assert (overlay / desk["WALL"].lstrip("/")).is_file()
+
+
+# Perfil visual: decisão pura e sessão simulada.
+visual = runpy.run_path(str(overlay / "usr/local/bin/zyos-visual"))
+classify, decide, plan = visual["classify"], visual["decide"], visual["plan"]
+kwin = "Compositing is active\nCompositing Type: OpenGL\nOpenGL renderer string: {}\n"
+for soft in ["llvmpipe (LLVM 19.1.7, 256 bits)", "softpipe", "swrast"]:
+    assert classify([kwin.format(soft)])[0] == "software"
+for hard in ["virgl (AMD Radeon)", "Mesa Intel(R) UHD Graphics 620 (KBL GT2)",
+             "AMD Radeon RX 6600 (radeonsi, navi23)"]:
+    assert classify([kwin.format(hard)])[0] == "hardware"
+assert classify(["Compositing Type: QPainter\n"])[0] == "software"
+assert classify([None, "", "Compositing is not active\n"]) == ("unknown", "")
+assert classify([None, "OpenGL renderer string: llvmpipe\n"])[0] == "software"
+egl = ("GBM platform:\nOpenGL core profile renderer: llvmpipe\n\n"
+       "Wayland platform:\nOpenGL core profile renderer: Mesa Intel(R) Xe\n\n"
+       "Device platform:\nOpenGL core profile renderer: llvmpipe\n")
+assert classify([None, egl]) == ("hardware", "Mesa Intel(R) Xe")
+assert decide("auto", False, "hardware") == "vidro"
+assert decide("auto", False, "software") == decide("auto", False, "unknown") == "leve"
+assert decide("auto", True, "hardware") == decide("vidro", True, "hardware") == "leve"
+assert decide("vidro", False, "software") == "vidro"
+assert decide("leve", False, "hardware") == "leve"
+light = {"blur": "false", "animation": "0", "konsole": "solid"}
+start = {"blur": "true", "animation": None, "konsole": None}
+writes, applied = plan("leve", start, {}, light)
+assert writes == light
+assert plan("leve", dict(light), applied, light)[0] == {}
+assert plan("vidro", dict(light), applied, light) == (start, {})
+changed = dict(light, blur="true")
+assert plan("leve", changed, applied, light)[0] == {}
+assert "blur" not in plan("vidro", changed, applied, light)[0]
+assert plan("leve", dict(start, konsole="meu"), {}, light)[0].keys() == {"blur", "animation"}
+assert plan("leve", {"blur": "false"}, {}, light) == ({}, {})
+assert plan("vidro", {}, applied, light) == ({}, applied)
+assert visual["opaque_scheme"]("[General]\nBlur=true\nOpacity=0.92\nWallpaper=\n") == (
+    "[General]\nBlur=false\nOpacity=1\nWallpaper=\n")
+
+
+with tempfile.TemporaryDirectory() as folder:
+    # O KDE guarda em kdedefaults o esquema igual ao do tema global.
+    defaults = Path(folder) / "kdedefaults"
+    defaults.mkdir()
+    (defaults / "kdeglobals").write_text("[General]\nColorScheme=CEZBYTE\n")
+    (Path(folder) / "kdeglobals").write_text("[KDE]\nSingleClick=false\n")
+    with patch.dict(os.environ, {"XDG_CONFIG_HOME": folder}):
+        assert desk["active_scheme"]() == "CEZBYTE"
+        (Path(folder) / "kdeglobals").write_text("[General]\nColorScheme=ZyOSDia\n")
+        assert desk["active_scheme"]() == "ZyOSDia"
+# No formato curto o Qt 6 lê o peso na escala antiga e 400 vira negrito extremo.
+for line in (overlay / "etc/skel/.config/kdeglobals").read_text().splitlines():
+    if line.startswith(("font=", "fixed=")):
+        font = desk["QApplication"].font()
+        assert font.fromString(line.split("=", 1)[1]) and font.weight() == 400, line
+
+
+class FakeSession(visual["Session"]):
+    """Arquivos reais em pasta temporária; só os processos externos são simulados."""
+    def __init__(self, folder):
+        self.config = Path(folder) / "config"
+        self.scheme = Path(folder) / "data/konsole/CEZBYTE.colorscheme"
+        self.state = self.config / "zyos/visual.json"
+        self.writes = []
+
+    def read(self):
+        current = {key: visual["ini_value"](visual["read_text"](self.config / name) or "", group, entry)
+                   for key, (name, group, entry) in visual["CONFIG"].items()}
+        current["konsole"] = visual["read_text"](self.scheme)
+        return current
+
+    def write(self, key, value):
+        self.writes.append(key)
+        if key == "konsole":
+            return super().write(key, value)
+        else:
+            name, group, entry = visual["CONFIG"][key]
+            values = {k: v for k, v in self.read().items()
+                      if k in visual["CONFIG"] and visual["CONFIG"][k][0] == name}
+            values[key] = value
+            text = "".join(f"[{visual['CONFIG'][k][1]}]\n{visual['CONFIG'][k][2]}={v}\n"
+                           for k, v in values.items() if v is not None)
+            visual["write_text"](self.config / name, text)
+        return True
+
+    def reload(self, writes):
+        pass
+
+
+run_globals = visual["run"].__globals__
+with tempfile.TemporaryDirectory() as folder:
+    scheme = Path(folder) / "system.colorscheme"
+    scheme.write_text("[General]\nBlur=true\nOpacity=0.92\n")
+    session = FakeSession(folder)
+    detected = ["software"]
+    with patch.dict(run_globals, {"SYSTEM_SCHEME": str(scheme), "STYLE": str(Path(folder) / "none"),
+                                  "safe_boot": lambda: False,
+                                  "renderer": lambda attempts: (detected[0], "simulado")}):
+        run = visual["run"]
+        assert run(session)["profile"] == "leve"
+        assert session.read()["blur"] == "false"
+        assert "Opacity=1" in session.scheme.read_text()
+        saved = session.state.read_text()
+        session.writes.clear()
+        run(session)
+        assert session.writes == [] and session.state.read_text() == saved
+        session.write("blur", "true")
+        session.writes.clear()
+        run(session)
+        assert session.writes == [] and session.read()["blur"] == "true"
+        detected[0] = "hardware"
+        assert run(session)["profile"] == "vidro"
+        assert session.read()["blur"] == "true" and session.read()["animation"] is None
+        assert not session.scheme.exists()
+        assert run(session, "leve")["profile"] == "leve"
+        session.writes.clear()
+        assert run(session)["mode"] == "leve" and session.writes == []
+        detected[0] = "software"
+        assert run(session, "vidro")["profile"] == "vidro"
+        assert run(session)["profile"] == "vidro" and not session.scheme.exists()
+        detected[0] = "unknown"
+        assert run(session, "auto")["profile"] == "leve"
+        with patch.dict(run_globals, {"safe_boot": lambda: True}):
+            assert run(session, "vidro")["profile"] == "leve"
+            assert json.loads(session.state.read_text())["mode"] == "vidro"
+print("OK · perfil visual: software, hardware, indeterminado e escolha manual")
 
 
 def luminance(value):
@@ -40,7 +198,7 @@ def luminance(value):
     return sum(x * w for x, w in zip(linear, [.2126, .7152, .0722]))
 
 
-for name in ["ZyOSNoite", "ZyOSDia"]:
+for name in ["CEZBYTE", "ZyOSNoite", "ZyOSDia"]:
     theme = configparser.ConfigParser()
     theme.read(overlay / f"usr/share/color-schemes/{name}.colors")
     ratios = []
@@ -50,4 +208,77 @@ for name in ["ZyOSNoite", "ZyOSDia"]:
         ratios.append((max(values)+.05) / (min(values)+.05))
     assert min(ratios) >= 4.5
     print(name, "menor contraste nominal", round(min(ratios), 2))
-print("OK · janelas, ações, primeira sessão e contraste nominal")
+
+# Os arquivos versionados precisam bater com tokens.json; uma cópia alterada precisa falhar.
+generator = here / "theme/generate.py"
+
+
+def check(*args):
+    return subprocess.run([sys.executable, "-I", "-B", str(generator), "--check", *args],
+                          capture_output=True, text=True, timeout=30)
+
+
+result = check()
+assert result.returncode == 0, result.stdout + result.stderr
+with tempfile.TemporaryDirectory() as folder:
+    copy = Path(folder) / "overlay"
+    shutil.copytree(overlay, copy)
+    assert check("--root", str(copy)).returncode == 0
+    target = copy / "usr/share/color-schemes/CEZBYTE.colors"
+    target.write_text(target.read_text() + "divergente\n")
+    assert check("--root", str(copy)).returncode == 1
+    target.unlink()
+    assert check("--root", str(copy)).returncode == 1
+
+tokens = json.loads((here / "theme/tokens.json").read_text(encoding="utf-8"))
+style = json.loads((overlay / "usr/share/zyos/style.json").read_text(encoding="utf-8"))
+for group in ("colors", "opacity", "radius", "spacing", "font", "motion"):
+    assert style[group] == tokens[group], group
+
+
+def channels(value):
+    return ",".join(str(int(value[i:i + 2], 16)) for i in (1, 3, 5))
+
+
+def contrast(first, second):
+    high, low = sorted((luminance(first), luminance(second)), reverse=True)
+    return (high + .05) / (low + .05)
+
+
+def over(front, back, alpha):
+    pairs = zip(front.split(","), back.split(","))
+    return ",".join(str(round(alpha * int(f) + (1 - alpha) * int(b))) for f, b in pairs)
+
+
+colors, opacity = tokens["colors"], tokens["opacity"]
+# Fundos possíveis atrás do vidro: branco, preto e amarelo da marca.
+behind = [channels(c) for c in ("#FFFFFF", "#000000", "#FACC15")]
+failures = []
+for surface, color, alpha in [("vidro", colors["glass"], opacity["glassBlur"]),
+                              ("terminal", colors["base"], opacity["terminal"])]:
+    composed = [over(channels(color), back, alpha) for back in behind]
+    for role, minimum in [("text", 4.5), ("textSecondary", 4.5), ("accent", 3)]:
+        ratio = min(contrast(channels(colors[role]), back) for back in composed)
+        print(f"{surface} · {role}: {ratio:.2f} (mínimo {minimum})")
+        if ratio < minimum:
+            failures.append(f"{surface}/{role} {ratio:.2f} < {minimum}")
+
+konsole = configparser.ConfigParser()
+konsole.read(overlay / "usr/share/konsole/CEZBYTE.colorscheme")
+assert float(konsole["General"]["Opacity"]) == opacity["terminal"]
+background = konsole["Background"]["Color"]
+# Exceções: preto e preto intenso (Color0) são a cor de fundo/atenuada do terminal.
+ansi = {f"Color{i}{suffix}": konsole[f"Color{i}{suffix}"]["Color"]
+        for i in range(8) for suffix in ("", "Intense")}
+assert len(ansi) == 16
+for label, back in [("sólido", background)] + [
+        ("composto", over(background, b, opacity["terminal"])) for b in behind]:
+    for key, value in ansi.items():
+        if not key.startswith("Color0") and contrast(value, back) < 4.5:
+            failures.append(f"ANSI {key} sobre {label} {contrast(value, back):.2f} < 4.5")
+print("ANSI menor contraste sobre o terminal sólido",
+      round(min(contrast(v, background) for k, v in ansi.items() if not k.startswith("Color0")), 2),
+      "· preto/preto intenso (exceções)",
+      " / ".join(f"{contrast(ansi[k], background):.2f}" for k in ("Color0", "Color0Intense")))
+assert not failures, "contraste insuficiente: " + "; ".join(failures)
+print("OK · janelas, ações, primeira sessão e contraste")

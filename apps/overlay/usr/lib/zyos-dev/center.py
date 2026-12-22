@@ -100,13 +100,18 @@ class Center(QMainWindow):
         self.log.setMaximumBlockCount(4000)
         self.log.setFont(QFontDatabase.systemFont(QFontDatabase.FixedFont))
         content.addWidget(self.log, 1)
+        # Cores só por palette(): seguem CEZBYTE, Noite, Dia ou um tema do usuário.
         self.setStyleSheet("""
-          QListWidget { border:none; background:transparent; }
+          QListWidget { border:2px solid transparent; border-radius:8px; background:transparent; outline:none; }
+          QListWidget:focus { border-color:palette(highlight); }
           QListWidget::item { padding:12px 8px; border-radius:7px; }
-          QListWidget::item:selected { background:#2451a0; color:white; }
+          QListWidget::item:selected { background:palette(highlight); color:palette(highlighted-text); }
           QPushButton,QComboBox,QLineEdit { min-height:30px; padding:0 6px; }
-          QPushButton:focus { border:2px solid #4f8cff; }
-          QPlainTextEdit { background:#101319; color:#f5f7fa; padding:12px; border-radius:8px; }
+          QPushButton { border:2px solid palette(mid); border-radius:8px; background:palette(button); color:palette(button-text); }
+          QPushButton:hover, QPushButton:focus { border-color:palette(highlight); }
+          QPushButton:pressed { background:palette(mid); }
+          QPlainTextEdit { background:palette(base); color:palette(text); padding:12px; border:2px solid palette(mid); border-radius:8px; selection-background-color:palette(highlight); selection-color:palette(highlighted-text); }
+          QPlainTextEdit:focus { border-color:palette(highlight); }
         """)
         self.page('Visão geral', 'Recursos do computador e versões disponíveis nesta sessão.')
         self.buttons(('Atualizar painel', lambda: self.run('zyos', 'info')),
