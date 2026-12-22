@@ -18,6 +18,16 @@ polkit.addRule(function(action, subject) {
     return polkit.Result.YES;
 });
 RULE
+# O instalador entra nos favoritos só no Live: a instalação copia a imagem
+# original, não esta alteração. O guarda evita repetição numa segunda execução.
+layout=/usr/share/plasma/look-and-feel/org.cezbyte.desktop/contents/layouts/org.kde.plasma.desktop-layout.js
+if [ -f "$layout" ] && ! grep -q '^var favorites = .*"calamares-install-debian.desktop"' "$layout"; then
+    sed -i '/^var favorites = \[/s/\];$/, "calamares-install-debian.desktop"];/' "$layout"
+fi
+kickoff=/usr/share/plasma/plasmoids/org.kde.plasma.kickoff/contents/config/main.xml
+if [ -f "$kickoff" ] && ! grep -q 'calamares-install-debian.desktop' "$kickoff"; then
+    sed -i '/<entry name="favorites"/,/<\/entry>/s|</default>|,calamares-install-debian.desktop</default>|' "$kickoff"
+fi
 if grep -qw zyos.install /proc/cmdline; then
     cp /usr/share/applications/calamares-install-debian.desktop /etc/xdg/autostart/
 fi

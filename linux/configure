@@ -11,6 +11,25 @@ if test -f assets/cezbyte-logo.png; then
     install -m644 assets/cezbyte-logo.png /usr/share/plymouth/themes/zyos/
 fi
 sh desktop/activate.sh
+chmod 0755 /usr/local/bin/zyos-visual
+# Sem os arquivos do tema o Plasma cairia no padrão sem avisar: melhor falhar aqui.
+for f in color-schemes/CEZBYTE.colors konsole/CEZBYTE.colorscheme konsole/CEZBYTE.profile \
+    plasma/desktoptheme/cezbyte/metadata.json plasma/desktoptheme/cezbyte/widgets/panel-background.svg \
+    plasma/look-and-feel/org.cezbyte.desktop/metadata.json \
+    plasma/look-and-feel/org.cezbyte.desktop/contents/defaults \
+    plasma/look-and-feel/org.cezbyte.desktop/contents/layouts/org.kde.plasma.desktop-layout.js \
+    wallpapers/ZyOS/CEZBYTE.png zyos/style.json; do
+    test -s "/usr/share/$f" || { echo "Arquivo do tema ausente: /usr/share/$f"; exit 1; }
+done
+# 9998-zyos acrescenta o instalador a esta linha na sessão Live.
+layout=/usr/share/plasma/look-and-feel/org.cezbyte.desktop/contents/layouts/org.kde.plasma.desktop-layout.js
+grep -q '^var favorites = \[.*\];$' "$layout"
+# O Kickoff grava os favoritos padrão antes de o layout configurá-lo. O arquivo
+# do pacote recebe a mesma lista, sem substituir o restante do esquema.
+kickoff=/usr/share/plasma/plasmoids/org.kde.plasma.kickoff/contents/config/main.xml
+favorites=$(sed -n 's/^var favorites = \[\(.*\)\];$/\1/p' "$layout" | tr -d '" ')
+sed -i "/<entry name=\"favorites\"/,/<\/entry>/s|<default>.*</default>|<default>$favorites</default>|" "$kickoff"
+grep -qF "<default>$favorites</default>" "$kickoff"
 test -f /usr/share/xsessions/plasmax11.desktop
 version=$(cat VERSION)
 rm -f /etc/os-release
@@ -39,7 +58,25 @@ sed -i -E '/^  - (sources-media|sources-media-unmount|sources-final|bootloader-c
 sed -i 's/minLength: -1/minLength: 10/' /etc/calamares/modules/users.conf
 sed -i '/^Name\[/d;s/^Name=.*/Name=Instalar ZyOS/;s/^Icon=.*/Icon=drive-harddisk/' /usr/share/applications/calamares-install-debian.desktop
 sed -i '/^sudo mv/d;s|^pkexec calamares$|pkexec /usr/bin/calamares|' /usr/bin/calamares-install-debian
-sed -i -E "s/Debian GNU.Linux/ZyOS • CEZBYTE/;s/Debian 13/ZyOS $version/g;s/: +Debian$/: ZyOS/;s/: +13$/: $version/;s/#26475b/#101319/;s/#265370/#4F8CFF/;/^slideshow:/d" /etc/calamares/branding/debian/branding.desc
+sed -i -E "s/Debian GNU.Linux/ZyOS • CEZBYTE/;s/Debian 13/ZyOS $version/g;s/: +Debian$/: ZyOS/;s/: +13$/: $version/;/^slideshow:/d" /etc/calamares/branding/debian/branding.desc
+# Cores do instalador vindas da mesma fonte do tema.
+python3 -I - <<'PY'
+import json
+import re
+with open('/stage/desktop/theme/tokens.json', encoding='utf-8') as source:
+    colors = json.load(source)['colors']
+path = '/etc/calamares/branding/debian/branding.desc'
+with open(path, encoding='utf-8') as source:
+    text = source.read()
+style = ''.join(f'   {key}: "{colors[token]}"\n' for key, token in (
+    ('SidebarBackground', 'base'), ('SidebarText', 'text'),
+    ('SidebarTextCurrent', 'onAccent'), ('SidebarBackgroundCurrent', 'accent')))
+# O bloco inteiro é substituído: os nomes e cores originais variam entre versões.
+text, found = re.subn(r'(?m)^style:[ \t]*\n(?:[ \t]+.*\n|[ \t]*\n)*', lambda _: 'style:\n' + style + '\n', text)
+assert found == 1, 'bloco style ausente em branding.desc'
+with open(path, 'w', encoding='utf-8') as target:
+    target.write(text)
+PY
 if ! test -e /etc/default/grub; then cp /usr/share/grub/default/grub /etc/default/grub; fi
 mkdir -p /etc/default/grub.d
 printf 'GRUB_DISTRIBUTOR=ZyOS\nGRUB_CMDLINE_LINUX_DEFAULT="quiet splash"\n' >/etc/default/grub.d/zyos.cfg
