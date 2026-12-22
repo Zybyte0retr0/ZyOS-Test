@@ -1,5 +1,10 @@
 # Alterações do ZyOS
 
+## 0.4.3 · ISO híbrida
+
+- Boot por CD e USB virtual com BIOS Legacy e UEFI x86-64. O MBR próprio reutiliza o carregador BIOS e a ESP compartilha o executável com a árvore ISO.
+- [Medições](docs/evidencias/0.4.3/release.md) e [pré-release automática](docs/PUBLICACAO.md) com kit QEMU, Web e SHA-256.
+
 ## 0.4.2 · CEZBYTE
 
 - Recuperação do Core 0.4.1 do conjunto local de 47 arquivos, com igualdade binária comprovada. Boot observável em COM1, validação de memória, falhas de CPU e inspeção do catálogo e dos binários.

@@ -25,3 +25,9 @@ O HTML chegou à branch em `7aca159`. O teste de redimensionamento inicialmente 
 A e E entregaram aplicativos e documentos, D integrou o HTML autônomo, B validou boot, memória e diagnóstico, C preparou build e jobs, F conferiu a compilação 0.4.1 e as referências. A integração preservou as implementações de cada frente após a interrupção. A ISO é a do clone de 01dbcd5 e consta no manifesto. O guia do kit foi atualizado após o teste sem alterar os binários.
 
 A automação de 3bfc4c6 recebeu diagnóstico por etapa em b86feff. O kernel e o PE coincidiram, mas a FAT variou entre runners Ubuntu. Em d9fc4c8, o relógio de mtools ficou fixo e o teste da imagem pessoal passou a comparar pixels decodificados, dimensões, ajuste e filtros sem capturar a camada de atalhos. O teste específico passou no Chromium. Acompanhe o resultado remoto em Actions, separado dos testes locais. Para retomar confira git status, git log e gh run list antes de repetir testes.
+
+## 0.4.3 · Boot híbrido e publicação
+
+O MBR e o carregador BIOS estão em zyos-core/boot. O empacotamento em tools/hybrid.py compartilha o PE e a ESP. Consulte [build](../BUILD.md#iso-híbrida) e [evidências](evidencias/0.4.3/). A validação de extração em FAT32 simula o modo ISO UEFI. A interface do Rufus e hardware real permanecem sem teste.
+
+Regra permanente de entrega em [PUBLICACAO.md](PUBLICACAO.md). A cada alteração finalizada, incremente a versão, gere Web e ISO, atualize as medições, faça commit e push. Acompanhe a CI até confirmar a pré-release da main, os quatro downloads e seus hashes. Preserve tags anteriores.

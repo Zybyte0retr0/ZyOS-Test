@@ -166,17 +166,18 @@ jobs:
           FIRMWARE: ${{ matrix.firmware }}
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends nasm inkscape python3-pil qemu-system-x86 ovmf seabios
+          sudo apt-get install -y --no-install-recommends xorriso mtools nasm inkscape python3-pil qemu-system-x86 ovmf seabios
           export PATH="/usr/bin:$PATH"
           (cd dist && sha256sum -c SHA256SUMS.txt)
           make -C zyos-core build/ola.exe build/horizonte.png
           iso="$GITHUB_WORKSPACE/dist/ZyOS-Core-$(make -s version)-x86_64.iso"
           qemu-system-x86_64 --version
           trap 'echo "::error::Falha no firmware $FIRMWARE na linha $LINENO. Último evento $(tail -1 dist/*.log 2>/dev/null | tail -1)"' ERR
+          python3 -u tests/hybrid.py --firmware "$FIRMWARE" --iso "$iso" | tee dist/usb.log
           python3 -u tests/core-session.py --firmware "$FIRMWARE" --iso "$iso" | tee dist/session.log
           (cd zyos-core && python3 -u tools/test.py --firmware "$FIRMWARE" --iso "$iso") | tee dist/integration.log
           (cd dist && sha256sum -c SHA256SUMS.txt)
-      - name: Preservar somente logs e telas sintéticas
+      - name: Preservar logs, telas sintéticas e exemplos do kit
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -189,6 +190,7 @@ jobs:
             dist/testes/**/*.debug.txt
             dist/testes/**/*.png
             dist/testes/**/*.txt
+            zyos-core/build/ola.exe
             zyos-core/build/*.png
             zyos-core/build/*.log
 
@@ -205,6 +207,19 @@ jobs:
         with:
           name: iso-candidata-${{ needs.core.outputs.version }}-${{ github.sha }}
           path: dist
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: diagnostico-BIOS-${{ needs.core.outputs.version }}-${{ github.sha }}
+          path: ${{ runner.temp }}/firmware/BIOS
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: diagnostico-UEFI-${{ needs.core.outputs.version }}-${{ github.sha }}
+          path: ${{ runner.temp }}/firmware/UEFI
+      - name: Conferir os dois firmwares e empacotar a ISO testada no kit
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends python3-pil
+          /usr/bin/python3 scripts/ci-kit.py
       - name: Conferir revisão e fechar a lista de hashes
         run: |
           cp ZyOS.html dist/
@@ -212,9 +227,29 @@ jobs:
           sha256sum -c SHA256SUMS.txt
           test "$(jq -r .revision.sha build.json)" = "$GITHUB_SHA"
           test "$(jq -r .revision.core_modified build.json)" = false
-          echo "QEMU BIOS e UEFI, compilação limpa e Web em Chromium aprovados em $GITHUB_SHA" > relatorio.txt
+          version=$(jq -r .version build.json)
+          download="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/v$version"
+          cat > relatorio.txt <<EOF
+          **[Baixar ISO híbrida x86-64]($download/ZyOS-Core-$version-x86_64.iso)** · [Kit QEMU]($download/ZyOS-Core-$version-QEMU.zip) · [Web]($download/ZyOS.html) · [SHA-256]($download/SHA256SUMS.txt)
+
+          ZyOS Core $version · CEZBYTE · Prévia experimental · ISO de $(stat -c %s ./*.iso) bytes
+
+          ### Pendrive com Rufus
+          1. Confira o SHA-256 da ISO. Faça backup do pendrive e confira a unidade de destino. **A gravação apaga os dados da unidade selecionada.**
+          2. Selecione a ISO e prefira o **modo DD** para manter BIOS Legacy e UEFI x86-64. Se o Rufus oferecer o **modo ISO**, use FAT32 apenas para UEFI x86-64. A extração de arquivos perde o código de boot Legacy do MBR.
+          3. Inicialize pelo menu de boot. O carregador requer Secure Boot desativado.
+
+          Testes em QEMU com CD e USB virtual. A execução no Rufus e em hardware físico ainda precisa de confirmação. Para salvar arquivos na VM, extraia o kit para uma pasta nova e execute iniciar.cmd ou iniciar.sh com o QEMU instalado.
+
+          EOF
+          notes="../docs/evidencias/$version/release.md"
+          if [[ -f "$notes" ]]; then
+            cat "$notes" >> relatorio.txt
+            echo >> relatorio.txt
+          fi
+          echo "QEMU BIOS e UEFI, compilação limpa e Web em Chromium aprovados em $GITHUB_SHA" >> relatorio.txt
           echo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >> relatorio.txt
-          sha256sum ZyOS.html build.json ElTorito.txt setup.txt unit.txt relatorio.txt >> SHA256SUMS.txt
+          sha256sum ./*-QEMU.zip ZyOS.html build.json ElTorito.txt setup.txt unit.txt relatorio.txt >> SHA256SUMS.txt
           sha256sum -c SHA256SUMS.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -224,12 +259,15 @@ jobs:
           path: dist/
 
   publicar:
-    name: Pré-lançamento por tag de versão
+    name: Pré-lançamento da main ou tag de versão
     needs: [core, pacote]
     if: >-
-      github.event_name == 'push' && github.ref_type == 'tag' &&
-      github.repository == 'Zybyte0retr0/ZyOS-Test' &&
-      github.ref_name == format('v{0}', needs.core.outputs.version)
+      github.event_name == 'push' && github.repository == 'Zybyte0retr0/ZyOS-Test' &&
+      (github.ref == 'refs/heads/main' ||
+       (github.ref_type == 'tag' && github.ref_name == format('v{0}', needs.core.outputs.version)))
+    concurrency:
+      group: release-${{ needs.core.outputs.version }}
+      cancel-in-progress: false
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -239,12 +277,30 @@ jobs:
         with:
           name: ZyOS-${{ needs.core.outputs.version }}-${{ github.sha }}
           path: dist
-      - name: Distribuir o pacote testado sem criar tag
+      - name: Publicar a versão validada sem mover tags existentes
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: v${{ needs.core.outputs.version }}
         working-directory: dist
         run: |
           sha256sum -c SHA256SUMS.txt
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease \
-            --title "ZyOS $GITHUB_REF_NAME" --notes-file relatorio.txt \
-            ./*.iso SHA256SUMS.txt ZyOS.html build.json ElTorito.txt setup.txt unit.txt relatorio.txt
+          test "$(jq -r .revision.sha build.json)" = "$GITHUB_SHA"
+          test "v$(jq -r .version build.json)" = "$TAG"
+          repo="$GITHUB_REPOSITORY"
+          refs=$(gh api "repos/$repo/git/matching-refs/tags/$TAG")
+          if jq -e --arg ref "refs/tags/$TAG" 'any(.[]; .ref == $ref)' <<<"$refs" >/dev/null; then
+            commit=$(gh api "repos/$repo/commits/tags/$TAG" --jq .sha)
+            if [[ "$commit" != "$GITHUB_SHA" ]]; then
+              echo "::warning::Tag $TAG já aponta para $commit. Incremente a versão para publicar."
+              exit 0
+            fi
+            if gh release view "$TAG" --repo "$repo" --json isDraft --jq .isDraft | grep -qx false; then
+              echo "Pré-release $TAG já publicada para esta revisão."
+              exit 0
+            fi
+          else
+            gh api --method POST "repos/$repo/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA"
+          fi
+          gh release create "$TAG" --repo "$repo" --verify-tag --prerelease \
+            --title "ZyOS Core $TAG · ISO híbrida x86-64 | BIOS e UEFI" --notes-file relatorio.txt \
+            ./*.iso ./*-QEMU.zip SHA256SUMS.txt ZyOS.html build.json ElTorito.txt setup.txt unit.txt relatorio.txt

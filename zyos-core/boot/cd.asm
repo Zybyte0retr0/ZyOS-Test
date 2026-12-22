@@ -2,6 +2,7 @@
 bits 16
 org 0x7c00
     jmp 0:start
+disk_boot: db 0             ; +5, alterado só na RAM pelo MBR
     times 12-($-$$) db 0
 boot_lba: dd 0
     times 64-($-$$) db 0
@@ -68,15 +69,24 @@ start:
     je mem_error
     mov eax,[boot_lba]
     inc eax
+    mov bp,16                 ; 32 KiB em blocos de CD ou disco USB
+    cmp byte [disk_boot],0
+    je .ready
+    shl eax,2
+    mov bp,64
+.ready:
     mov [lba],eax
 .read:
-    mov word [dap+2],16      ; 32 KiB por transferência
+    mov [dap+2],bp
     mov si,dap
     mov dl,[drive]
     mov ah,0x42
+    push bp
     int 0x13
+    pop bp
     jc error
-    add dword [lba],16
+    movzx eax,bp
+    add [lba],eax
     add word [segmento],0x800
     cmp word [segmento],0x1000 + ((payload_end-payload)/16)
     jb .read

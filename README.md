@@ -1,8 +1,8 @@
-# ZyOS 0.4.2 · CEZBYTE
+# ZyOS 0.4.3 · CEZBYTE
 
 O ZyOS é um sistema operacional experimental para programação, desenvolvido pela **CEZBYTE**, com autoria de **Zybyte_retr0**. O **Core** usa kernel, carregadores, drivers e aplicativos próprios em x86-64. O **Web** simula o desktop no navegador com arquivos e configurações independentes da máquina virtual.
 
-**[Kit para QEMU](distribuicao/0.4.2/ZyOS-Core-0.4.2-QEMU.zip)** · [ISO BIOS e UEFI](distribuicao/0.4.2/ZyOS-Core-0.4.2-x86_64.iso) · [SHA-256](distribuicao/0.4.2/SHA256SUMS.txt) · [ZyOS.html](ZyOS.html) · [Compilar](BUILD.md)
+**[Kit para QEMU](https://github.com/Zybyte0retr0/ZyOS-Test/releases/download/v0.4.3/ZyOS-Core-0.4.3-QEMU.zip)** · [ISO BIOS e UEFI](https://github.com/Zybyte0retr0/ZyOS-Test/releases/download/v0.4.3/ZyOS-Core-0.4.3-x86_64.iso) · [SHA-256](https://github.com/Zybyte0retr0/ZyOS-Test/releases/download/v0.4.3/SHA256SUMS.txt) · [ZyOS.html](ZyOS.html) · [Compilar](BUILD.md)
 
 [![Menu Iniciar do ZyOS Web em Oceano](docs/galeria/0.4.2/web-chromium-1024x768-oceano-iniciar.png)](docs/galeria/0.4.2/)
 
@@ -10,13 +10,15 @@ O ZyOS é um sistema operacional experimental para programação, desenvolvido p
 
 ## Experimente
 
-- **Core**. Baixe o ZIP com Download raw file. Confira o SHA-256, extraia em uma pasta nova e execute `iniciar.cmd` ou `sh iniciar.sh` com QEMU instalado. Use F3 para escrever, Ctrl+S para salvar e F10 seguido de Enter para desligar. Abra novamente o mesmo kit para recuperar a nota. A ISO avulsa sem o disco de dados abre em RAM.
+- **USB experimental**. [Rufus e validação](BUILD.md#iso-híbrida). Prefira o modo DD para BIOS e UEFI. A gravação apaga o pendrive. O modo ISO com FAT32 destina-se apenas a UEFI.
+
+- **Core**. Baixe o ZIP do kit na Release. Confira o SHA-256, extraia em uma pasta nova e execute `iniciar.cmd` ou `sh iniciar.sh` com QEMU instalado. Use F3 para escrever, Ctrl+S para salvar e F10 seguido de Enter para desligar. Abra novamente o mesmo kit para recuperar a nota. A ISO avulsa sem o disco de dados abre em RAM.
 - **Web**. Baixe o HTML original pelo botão de download do GitHub e abra o arquivo local offline. Clique no átomo, escolha Notas, escreva e salve. Feche e reabra no mesmo perfil, caminho e navegador. O IndexedDB depende da origem. Uma sessão privada pode perder tudo ao fechar mesmo que a gravação tenha funcionado. Se o armazenamento estiver bloqueado, use Exportar TXT antes de sair.
 - **Programação**. No Core, F8 abre o editor e F11 executa o exemplo em Zy. No Web, use Arquivos, Código, Notas e Terminal sobre o mesmo volume virtual. O simulador não controla o computador nem executa o kernel da ISO.
 
 ## Resultados e limites
 
-A [ISO testada](docs/evidencias/0.4.2/build.json) ocupa 400 KiB. Em QEMU/TCG, o desktop abriu com 5 MiB em BIOS e 48 MiB em UEFI. Os lançadores usam 64 MiB. Os [testes](docs/TESTES.md) distinguem medições, capturas e interação. O kit usa apenas dados sintéticos. A pasta distribuicao registra esse pequeno candidato para download sem depender da retenção de artefatos da CI. Não há tag de versão estável.
+A [ISO híbrida](docs/evidencias/0.4.3/release.md) ocupa 504 KiB. Em QEMU/TCG, o desktop abriu com 5 MiB em BIOS e 48 MiB em UEFI. Os lançadores usam 64 MiB. Os [testes](docs/TESTES.md) distinguem medições, capturas e interação. O kit usa apenas dados sintéticos. A pasta distribuicao preserva a versão 0.4.2. Não há tag de versão estável.
 
 O Core usa framebuffer de CPU em 1024 × 768, janelas com encaixe, cinco temas, fundo pessoal, vidro opcional e o jogo Circuito. A multitarefa é cooperativa e sem isolamento. A rede experimental funciona por HTTP e IP numérico. Faltam TLS, DNS, áudio, Wi-Fi, aceleração 3D e instalador. O carregador PE aceita um subconjunto de programas de console. [Jogos comerciais](zyos-core/GAMES.md) e aplicativos gráficos Windows não são suportados. Use apenas máquinas virtuais e programas confiáveis.
 

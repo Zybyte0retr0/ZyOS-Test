@@ -1,0 +1,18 @@
+dist/ZyOS-Core-0.4.3-x86_64.iso: ISO 9660 CD-ROM filesystem data (DOS/MBR boot sector) 'ZYOS_CORE' (bootable)
+El Torito catalog  : 33  1
+El Torito cat path : /boot.catalog
+El Torito images   :   N  Pltf  B   Emul  Ld_seg  Hdpt  Ldsiz         LBA
+El Torito boot img :   1  BIOS  y   none  0x0000  0x00      4          34
+El Torito boot img :   2  UEFI  y   none  0x0000  0x00    544         115
+El Torito img path :   1  /bios.img
+El Torito img opts :   1  boot-info-table
+El Torito img path :   2  /efi.img
+System area options: 0x00000a00
+System area summary: MBR cyl-align-off
+ISO image size/512 : 1008
+Partition offset   : 0
+MBR heads per cyl  : 0
+MBR secs per head  : 0
+MBR partition table:   N Status  Type        Start       Blocks
+MBR partition      :   1   0x80  0xef          460          544
+MBR partition path :   1  /efi.img

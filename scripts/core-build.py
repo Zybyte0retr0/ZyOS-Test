@@ -88,11 +88,18 @@ def inspect(image):
     """Valida os bytes apontados pelo catálogo, não apenas nomes no ISO 9660."""
     raw = image.read_bytes()
     require(0 < len(raw) <= 530432, 'Tamanho da imagem fora do orçamento de 518 KiB.')
-    catalog = output('xorriso', '-indev', image, '-report_el_torito', 'plain')
+    catalog = output('xorriso', '-indev', image, '-report_el_torito', 'plain', '-report_system_area', 'plain')
     rows = re.findall(r'^El Torito boot img\s*:\s+(\d+)\s+(BIOS|UEFI)\s+y\s+none\s+'
                       r'\S+\s+\S+\s+(\d+)\s+(\d+)\s*$', catalog, re.M)
     require(len(rows) == 2 and [row[1] for row in rows] == ['BIOS', 'UEFI'],
             'O catálogo deve ter duas entradas iniciáveis, BIOS e UEFI, sem emulação.')
+    require(raw[510:512] == bytes.fromhex('55aa') and any(raw[:440])
+            and raw[446] == 0x80 and raw[450] == 0xef and not any(raw[462:510]),
+            'MBR inválido ou partição EFI inativa.')
+    start, count = struct.unpack_from('<II', raw, 454)
+    require((start, count) == (4 * int(rows[1][3]), int(rows[1][2]))
+            and start + count <= len(raw) // 512 and len(raw) >= 16 * 63 * 512,
+            'Partição EFI divergente ou geometria USB insuficiente.')
     bios = (BUILD / 'cd/bios.img').read_bytes()
     efi = (BUILD / 'cd/efi.img').read_bytes()
     for (num, fw, size, lba), expected in zip(rows, ('bios.img', 'efi.img')):
@@ -115,6 +122,10 @@ def inspect(image):
                 extracted = Path(tmp) / 'BOOTX64.EFI'
                 output('mcopy', '-i', BUILD / 'cd/efi.img', '::/EFI/BOOT/BOOTX64.EFI', extracted)
                 loader = extracted.read_bytes()
+                visible = Path(tmp) / 'visible.efi'
+                output('xorriso', '-osirrox', 'on', '-indev', image, '-extract',
+                       '/EFI/BOOT/BOOTX64.EFI', visible)
+                require(visible.read_bytes() == loader, 'Aplicativo EFI extraído divergente.')
             require(loader == (BUILD / 'BOOTX64.EFI').read_bytes() and loader[:2] == b'MZ',
                     'Aplicativo UEFI divergente.')
             pe = struct.unpack_from('<I', loader, 60)[0]

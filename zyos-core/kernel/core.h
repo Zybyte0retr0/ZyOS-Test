@@ -1,7 +1,7 @@
 #pragma once
 #define WIDTH 1024
 #define HEIGHT 768
-#define VERSION "0.4.2"
+#define VERSION "0.4.3"
 void kernel(unsigned *fb, unsigned stride, int uefi) __attribute__((noreturn));
 typedef unsigned char uint8_t;
 typedef unsigned short uint16_t;

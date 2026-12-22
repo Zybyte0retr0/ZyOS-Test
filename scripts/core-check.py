@@ -35,6 +35,11 @@ def exercise(wd):
     check(wd)
     catalog = (wd / 'dist/ElTorito.txt').read_text()
     iso = wd / 'dist' / info['image']
+    for offset, error in [(510, 'MBR inválido'), (454, 'Partição EFI divergente')]:
+        data = bytearray((ROOT / 'dist' / iso.name).read_bytes())
+        data[offset] ^= 1
+        iso.write_bytes(data)
+        check(wd, error)
     for fw, offset, error in [('BIOS', 2048, 'conteúdo BIOS'), ('UEFI', 2048, 'Volume UEFI')]:
         line = next(row for row in catalog.splitlines() if row.startswith('El Torito boot img') and fw in row)
         lba = int(line.split()[-1])

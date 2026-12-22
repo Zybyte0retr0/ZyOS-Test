@@ -1,4 +1,4 @@
-# ZyOS Core 0.4.2 · CEZBYTE
+# ZyOS Core 0.4.3 · CEZBYTE
 
 Sistema operacional experimental x86-64 desenvolvido pela CEZBYTE para programar em uma VM.
 O kernel, os carregadores BIOS e UEFI, os drivers, o sistema de arquivos, as fontes
@@ -21,7 +21,7 @@ concluídas e não estimam tempo restante. A tela avança sem pausa artificial.
 Para experimentar só a ISO sem persistência, use o comando abaixo.
 
 ```sh
-qemu-system-x86_64 -accel tcg -m 64 -vga std -nic none -boot d -cdrom ZyOS-Core-0.4.2-x86_64.iso
+qemu-system-x86_64 -accel tcg -m 64 -vga std -nic none -boot d -cdrom ZyOS-Core-0.4.3-x86_64.iso
 ```
 
 O CD El Torito virtual também inicia via OVMF x64 sem Secure Boot. Para uma VM UEFI,
@@ -32,12 +32,12 @@ dois arquivos OVMF de 4 MiB em /usr/share/OVMF e disco do kit no diretório atua
 qemu-system-x86_64 -accel tcg -m 64 -vga std -nic none -boot d \
   -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
   -drive if=pflash,format=raw,snapshot=on,file=/usr/share/OVMF/OVMF_VARS_4M.fd \
-  -cdrom ZyOS-Core-0.4.2-x86_64.iso \
-  -drive file=ZyOS-Core-0.4.2.img,format=raw,if=ide,index=0
+  -cdrom ZyOS-Core-0.4.3-x86_64.iso \
+  -drive file=ZyOS-Core-0.4.3.img,format=raw,if=ide,index=0
 ```
 
 Use só arquivos de disco virtual. A versão destina-se à máquina PC i440FX do QEMU
-com VGA padrão e PS/2. Não inclui instalador, suporte a USB ou validação física.
+com VGA padrão e PS/2. O firmware pode iniciar de USB. O kernel ainda não dispõe de driver USB próprio ou instalador. Hardware físico não validado.
 A área de trabalho é 1024 × 768 BGRX de 32 bits. Entrada de texto com layout
 americano. A interface inclui caracteres acentuados em português. O relógio usa o RTC.
 
@@ -158,7 +158,7 @@ Pillow 9.1 ou superior no computador que executa o QEMU. O importador aceita
 PNG, JPEG e WebP estáticos de até 4 MiB e 16 milhões de pixels. No Windows, use `py` se for o nome do Python no PATH.
 
 ```sh
-python3 tools/disk.py pessoal.img --base ZyOS-Core-0.4.2.img --wallpaper "foto.jpg"
+python3 tools/disk.py pessoal.img --base ZyOS-Core-0.4.3.img --wallpaper "foto.jpg"
 ```
 
 Abra **iniciar-pessoal.cmd** no Windows ou execute **sh iniciar-pessoal.sh**.
@@ -198,7 +198,7 @@ Terminal e Arquivos. Nomes são únicos no volume inteiro. O volume pode ser
 exportado um texto de cada vez, com a VM desligada. Exemplo no kit extraído
 
 ```sh
-python3 tools/export.py ZyOS-Core-0.4.2.img versão.txt saida.txt
+python3 tools/export.py ZyOS-Core-0.4.3.img versão.txt saida.txt
 ```
 
 O utilitário exige um destino novo. Para um volume antigo, faça uma cópia

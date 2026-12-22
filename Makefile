@@ -28,6 +28,8 @@ test: test-core test-web
 test-package: iso
 	python3 scripts/core-check.py
 test-core: test-package
+	python3 tests/hybrid.py --firmware BIOS --iso "$(ISO)"
+	python3 tests/hybrid.py --firmware UEFI --iso "$(ISO)"
 	$(MAKE) -C $(CORE) verify
 	$(DRIVER) inspect
 	python3 tests/core-session.py --firmware BIOS --iso "$(ISO)"
