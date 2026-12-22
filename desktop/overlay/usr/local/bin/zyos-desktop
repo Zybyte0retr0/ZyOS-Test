@@ -1,0 +1,140 @@
+#!/usr/bin/python3 -I
+"""Primeira sessão e atalhos para os módulos nativos do Plasma."""
+import argparse
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+from PySide6.QtCore import Qt, QProcess
+from PySide6.QtGui import QIcon
+from PySide6.QtWidgets import (QApplication, QGridLayout, QLabel, QMessageBox,
+                             QPushButton, QScrollArea, QVBoxLayout, QWidget)
+
+WALL = "/usr/share/wallpapers/ZyOS/Horizonte.svg"
+PAGES = [
+    ("Idioma e região", "preferences-desktop-locale", "kcm_regionandlang"),
+    ("Data e fuso horário", "preferences-system-time", "kcm_clock"),
+    ("Teclado", "input-keyboard", "kcm_keyboard"),
+    ("Monitores e escala", "video-display", "kcm_kscreen"),
+    ("Rede", "network-wireless", "kcm_networkmanagement"),
+    ("Privacidade e histórico", "document-open-recent", "kcm_recentFiles"),
+    ("Mouse", "input-mouse", "kcm_mouse"),
+    ("Touchpad", "input-touchpad", "kcm_touchpad"),
+    ("Bluetooth", "preferences-system-bluetooth", "kcm_bluetooth"),
+    ("Áudio", "audio-volume-high", "kcm_pulseaudio"),
+    ("Energia", "battery", "kcm_powerdevilprofilesconfig"),
+    ("Usuários", "system-users", "kcm_users"),
+    ("Aplicativos padrão", "preferences-desktop-default-applications", "kcm_componentchooser"),
+    ("Movimento", "preferences-desktop-effects", "kcm_workspace"),
+    ("Acessibilidade", "preferences-desktop-accessibility", "kcm_access"),
+    ("Aparência", "preferences-desktop-theme", "kcm_lookandfeel"),
+]
+
+
+def initialize(root):
+    # A cópia em skel é por usuário. Não substituir o fundo de sessões existentes.
+    flag = root / "primeira-sessao"
+    if not flag.exists():
+        return False
+    flag.unlink()
+    for cmd in (["plasma-apply-colorscheme", "ZyOSNoite"],
+                ["plasma-apply-wallpaperimage", WALL]):
+        try:
+            subprocess.run(cmd, check=True, timeout=10)
+        except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+            print("Não foi possível aplicar o padrão", exc, file=sys.stderr)
+    return True
+
+
+class Central(QScrollArea):
+    def __init__(self, control):
+        super().__init__()
+        self.setWindowTitle("ZyOS Control Center" if control else "ZyOS Welcome")
+        self.setWidgetResizable(True)
+        content = QWidget()
+        self.setWidget(content)
+        layout = QVBoxLayout(content)
+        layout.setContentsMargins(32, 26, 32, 24)
+        layout.setSpacing(16)
+        tag = QLabel("CEZBYTE    /    ZYOS DESKTOP")
+        tag.setObjectName("tag")
+        layout.addWidget(tag)
+        heading = QLabel("Central de controle" if control else "Boas-vindas ao ZyOS")
+        heading.setObjectName("heading")
+        heading.setWordWrap(True)
+        layout.addWidget(heading)
+        intro = QLabel("Ajuste o ambiente ou abra um diagnóstico." if control else
+                       "Escolha sua aparência e configure o essencial. Você pode voltar pelo menu de aplicativos.")
+        intro.setWordWrap(True)
+        layout.addWidget(intro)
+        grid = QGridLayout()
+        grid.setSpacing(10)
+        layout.addLayout(grid)
+        area = QApplication.primaryScreen().availableGeometry()
+        columns = 1 if area.width() < 620 else 2
+        self.resize(min(770, area.width()), min(675 if control else 540, area.height()))
+
+        def tile(name, icon, *args):
+            button = QPushButton(QIcon.fromTheme(icon), name)
+            button.clicked.connect(lambda: self.launch(args))
+            index = grid.count()
+            grid.addWidget(button, index // columns, index % columns)
+
+        tile("Noite", "weather-clear-night", "plasma-apply-colorscheme", "ZyOSNoite")
+        tile("Dia", "weather-clear", "plasma-apply-colorscheme", "ZyOSDia")
+        for text, icon, module in PAGES if control else PAGES[:6]:
+            tile(text, icon, "systemsettings", module)
+        if control:
+            tile("Armazenamento", "drive-harddisk", "partitionmanager")
+            tile("Atualizações", "system-software-update", "plasma-discover", "--mode", "update")
+            tile("Drivers", "computer", "konsole", "--hold", "-e", "zyos", "drivers")
+            tile("Diagnóstico", "utilities-system-monitor", "konsole", "--hold", "-e", "zyos", "doctor")
+            tile("Papel de parede ZyOS", "preferences-desktop-wallpaper", "plasma-apply-wallpaperimage", WALL)
+            tile("Todos os ajustes", "preferences-system", "systemsettings")
+        else:
+            tile("Desenvolvimento e IA", "applications-development", "zyos-developer")
+            tile("Central de controle", "preferences-system", "/usr/local/bin/zyos-desktop", "--control")
+        layout.addStretch()
+        done = QPushButton("Fechar" if control else "Ir para o desktop")
+        done.setObjectName("done")
+        done.clicked.connect(self.close)
+        layout.addWidget(done, alignment=Qt.AlignmentFlag.AlignRight)
+        self.setStyleSheet("""
+            QScrollArea { border: none; }
+            QLabel#heading { font-size: 26pt; font-weight: 600; }
+            QLabel#tag { font-size: 9pt; font-weight: 700; letter-spacing: 2px; }
+            QPushButton { text-align: left; padding: 11px 16px; border-radius: 8px;
+                          border: 2px solid palette(midlight); background: palette(button); }
+            QPushButton:hover, QPushButton:focus { border-color: palette(highlight); }
+            QPushButton:pressed { background: palette(mid); }
+            QPushButton#done { color: palette(highlighted-text); background: palette(highlight); }
+            QPushButton#done:focus { border-color: palette(text); }
+        """)
+
+    def launch(self, args):
+        exe = shutil.which(args[0])
+        if not exe or not QProcess.startDetached(exe, list(args[1:]))[0]:
+            QMessageBox.warning(self, "ZyOS", f"Falha ao iniciar {args[0]}.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--control", action="store_true")
+    parser.add_argument("--first", action="store_true")
+    options = parser.parse_args()
+    if options.first:
+        config = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+        if not initialize(config / "zyos"):
+            return 0
+        if Path("/run/live/medium").is_dir():
+            return 0
+    app = QApplication(sys.argv[:1])
+    window = Central(options.control)
+    window.show()
+    return app.exec()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

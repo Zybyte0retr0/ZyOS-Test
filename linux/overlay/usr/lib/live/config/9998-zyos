@@ -1,0 +1,27 @@
+#!/bin/sh
+set -eu
+# Live only. No password shared with an installed account.
+passwd -l zyos
+session=plasma.desktop
+if grep -qw zyos.safe /proc/cmdline; then
+    session=plasmax11.desktop
+    echo 'LIBGL_ALWAYS_SOFTWARE=1' >> /etc/environment
+fi
+printf '[Autologin]\nUser=zyos\nSession=%s\n' "$session" >/etc/sddm.conf
+# Grant only the fixed graphical installer to a local active console.
+cat >/etc/polkit-1/rules.d/49-zyos-live.rules <<'RULE'
+polkit.addRule(function(action, subject) {
+  if (subject.active && subject.local && subject.user === "zyos" &&
+      action.lookup("program") === "/usr/bin/calamares" &&
+      action.lookup("command_line") === "/usr/bin/calamares")
+    return polkit.Result.YES;
+});
+RULE
+if grep -qw zyos.install /proc/cmdline; then
+    cp /usr/share/applications/calamares-install-debian.desktop /etc/xdg/autostart/
+fi
+if [ "$(cat /sys/class/dmi/id/product_name 2>/dev/null)" = ZyOS-QA ] && [ -c /dev/ttyS0 ]; then
+    chgrp dialout /dev/ttyS0
+    usermod -aG dialout zyos
+    printf '[Desktop Entry]\nType=Application\nName=ZyOS QA\nExec=/usr/local/lib/zyos/qa\n' >/etc/xdg/autostart/zyos-qa.desktop
+fi

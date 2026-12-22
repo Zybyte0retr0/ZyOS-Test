@@ -1,0 +1,77 @@
+name: ZyOS Linux
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, next/linux]
+  pull_request:
+    paths: ['linux/**','apps/**','boot/**','desktop/**','tests/next/**','.github/workflows/linux.yml']
+permissions:
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Preparar ferramentas e aceleração da VM
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends acl grub-common grub-pc-bin grub-efi-amd64-bin xorriso mtools squashfs-tools qemu-system-x86 ovmf seabios
+          if test -e /dev/kvm; then sudo setfacl -m "u:$USER:rw" /dev/kvm; fi
+          df -h .
+      - name: Gerar o sistema Live e verificar o catálogo
+        shell: bash
+        run: |
+          trap 'echo "::error::$(tail -12 build.log | tr "\n" " " | cut -c1-1600)"' ERR
+          make iso 2>&1 | tee build.log
+          make checksums
+      - name: Executar CD e USB em BIOS e UEFI
+        shell: bash
+        run: |
+          trap 'echo "::error::$(tail -8 vm.log | tr "\n" " " | cut -c1-1200)"' ERR
+          make test 2>&1 | tee vm.log
+      - name: Preservar evidências
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: evidencias-${{ github.sha }}
+          retention-days: 7
+          path: |
+            build.log
+            vm.log
+            out/next/*.txt
+            out/next/*.png
+      - name: Preparar publicação
+        run: bash linux/release
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: live-${{ github.sha }}
+          path: out/next/release/
+          compression-level: 0
+          retention-days: 2
+          if-no-files-found: error
+  publish:
+    needs: live
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push' && github.repository == 'Zybyte0retr0/ZyOS-Test'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: live-${{ github.sha }}
+          path: release
+      - working-directory: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum -c SHA256SUMS.txt
+          tag="v$(cat VERSION)"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::notice::Versão já publicada. Tags anteriores são imutáveis."
+            exit 0
+          fi
+          gh api --method POST "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$tag" -f sha="$GITHUB_SHA"
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease --title "ZyOS $tag · CEZBYTE · Linux x86-64" --notes-file RELEASE-NOTES.md ./*

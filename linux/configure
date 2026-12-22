@@ -1,0 +1,64 @@
+#!/bin/bash
+set -euo pipefail
+umask 022
+cd /stage
+for d in desktop apps linux; do
+  chmod -R a+rX "$d/overlay"
+  cp -a "$d/overlay/." /
+done
+if test -f assets/cezbyte-logo.png; then
+    install -m644 assets/cezbyte-logo.png /usr/share/plymouth/themes/zyos/
+fi
+sh desktop/activate.sh
+test -f /usr/share/xsessions/plasmax11.desktop
+version=$(cat VERSION)
+rm -f /etc/os-release
+cat >/etc/os-release <<META
+NAME="ZyOS"
+PRETTY_NAME="ZyOS $version • CEZBYTE"
+ID=zyos
+ID_LIKE=debian
+VERSION_ID="$version"
+VERSION_CODENAME=trixie
+DEBIAN_CODENAME=trixie
+VENDOR_NAME=CEZBYTE
+HOME_URL="https://github.com/Zybyte0retr0/ZyOS-Test"
+SUPPORT_URL="https://github.com/Zybyte0retr0/ZyOS-Test/issues"
+META
+echo "ZyOS $version • CEZBYTE" | tee /etc/issue >/etc/issue.net
+printf 'pt_BR.UTF-8 UTF-8\nen_US.UTF-8 UTF-8\n' >/etc/locale.gen
+locale-gen
+update-locale LANG=pt_BR.UTF-8
+echo /usr/bin/sddm >/etc/X11/default-display-manager
+ln -sf /lib/systemd/system/sddm.service /etc/systemd/system/display-manager.service
+systemctl set-default graphical.target
+systemctl enable NetworkManager
+# GRUB binaries for both platforms are already installed, no unsigned local APT source.
+sed -i -E '/^  - (sources-media|sources-media-unmount|sources-final|bootloader-config)$/d' /etc/calamares/settings.conf
+sed -i 's/minLength: -1/minLength: 10/' /etc/calamares/modules/users.conf
+sed -i '/^Name\[/d;s/^Name=.*/Name=Instalar ZyOS/;s/^Icon=.*/Icon=drive-harddisk/' /usr/share/applications/calamares-install-debian.desktop
+sed -i '/^sudo mv/d' /usr/bin/calamares-install-debian
+sed -i -E "s/Debian GNU.Linux/ZyOS • CEZBYTE/;s/Debian 13/ZyOS $version/g;s/: +Debian$/: ZyOS/;s/: +13$/: $version/;s/#26475b/#101319/;s/#265370/#4F8CFF/;/^slideshow:/d" /etc/calamares/branding/debian/branding.desc
+mkdir -p /etc/default/grub.d
+printf 'GRUB_DISTRIBUTOR=ZyOS\nGRUB_CMDLINE_LINUX_DEFAULT="quiet splash"\n' >/etc/default/grub.d/zyos.cfg
+touch /etc/fstab
+printf 'MODULES=most\nCOMPRESS=zstd\n' >/etc/initramfs-tools/conf.d/zyos
+update-initramfs -u -k all
+lsinitramfs /boot/initrd.img-* >/tmp/init.list
+grep -q 'scripts/live$' /tmp/init.list
+grep -q 'themes/zyos/' /tmp/init.list
+test -x /usr/bin/chromium
+test -u /usr/lib/chromium/chrome-sandbox
+test -x /usr/bin/zyos
+for f in /etc/ssh/ssh_host_* /root/.bash_history /root/.ssh /root/.config/chromium /home/*; do
+    if test -e "$f"; then echo "Conteúdo privado ou inesperado em $f"; exit 1; fi
+done
+apt-get check
+dpkg --audit > /tmp/audit
+test ! -s /tmp/audit
+apt-get clean
+rm -f /usr/sbin/policy-rc.d /etc/apt/apt.conf.d/docker* /var/lib/dbus/machine-id /var/lib/systemd/random-seed
+rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
+find /var/log -type f -exec truncate -s0 {} +
+truncate -s0 /etc/machine-id
+ln -s /etc/machine-id /var/lib/dbus/machine-id

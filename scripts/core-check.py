@@ -26,7 +26,7 @@ def exercise(wd):
     version = subprocess.check_output([sys.executable, DRIVER, 'version'], cwd=ROOT, text=True).strip()
     if info['image'] != f'ZyOS-Core-{version}-x86_64.iso':
         raise RuntimeError('Nome de imagem inesperado.')
-    files = ['Makefile', DRIVER, 'zyos-core/kernel/core.h', 'zyos-core/Makefile',
+    files = ['Makefile.legacy', DRIVER, 'zyos-core/kernel/core.h', 'zyos-core/Makefile',
              'dist/' + info['image'], 'dist/build.json', 'dist/ElTorito.txt', 'dist/SHA256SUMS.txt']
     files += ['zyos-core/build/' + name for name in ('cd/bios.img', 'cd/efi.img', 'kernel.bin', 'BOOTX64.EFI')]
     for item in files:
@@ -64,7 +64,7 @@ def exercise(wd):
         (wd / item).parent.mkdir(parents=True, exist_ok=True)
         (wd / item).write_bytes(b'preservar')
     before = {item: (wd / item).read_bytes() for item in personal}
-    subprocess.run(['make', '-s', 'clean'], cwd=wd, check=True)
+    subprocess.run(['make', '-f', 'Makefile.legacy', '-s', 'clean'], cwd=wd, check=True)
     if iso.exists() or any((wd / item).read_bytes() != data for item, data in before.items()):
         raise RuntimeError('Limpeza incompleta ou alteração fora da lista de saídas.')
     print('Limpeza preservou volumes, fontes e dados não gerados.')

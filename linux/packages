@@ -1,0 +1,11 @@
+linux-image-amd64 initramfs-tools systemd-sysv systemd-timesyncd udev dbus-user-session dbus-x11 libpam-systemd live-boot live-boot-initramfs-tools live-config live-config-systemd live-tools user-setup sudo locales keyboard-configuration console-setup kbd
+calamares calamares-settings-debian grub2-common grub-pc-bin grub-efi-amd64-bin efibootmgr os-prober cryptsetup-initramfs btrfs-progs exfatprogs ntfs-3g dosfstools e2fsprogs squashfs-tools parted
+apparmor apparmor-utils ufw polkitd pkexec xdg-user-dirs xdg-utils shared-mime-info kde-config-gtk-style kwin-x11 plasma-workspace-data plasma-widgets-addons kio-fuse udisks2 upower udisks2-btrfs
+network-manager network-manager-openvpn wpasupplicant wireless-regdb rfkill bluez modemmanager usbutils pciutils acpid dmidecode lm-sensors ethtool
+pipewire-audio wireplumber pipewire-alsa pipewire-pulse libspa-0.2-bluetooth alsa-utils pulseaudio-utils pipewire-v4l2 xdg-desktop-portal
+libgl1-mesa-dri mesa-vulkan-drivers mesa-va-drivers mesa-utils vulkan-tools vainfo libva2 switcheroo-control chromium chromium-sandbox
+bash bash-completion coreutils findutils grep sed gawk less man-db sudo git git-lfs curl wget openssh-client rsync nano neovim tmux htop tree jq ripgrep fd-find unzip zip tar gzip xz-utils zstd file lsof iproute2 dnsutils ca-certificates iputils-ping
+python3 python3-venv python3-pip pipx nodejs npm build-essential cmake pkg-config gdb libc6-dev python3-dev
+x11-xserver-utils sddm-theme-breeze xserver-xorg-video-all kde-style-breeze fonts-dejavu-core
+firmware-amd-graphics firmware-intel-graphics firmware-iwlwifi firmware-realtek firmware-atheros firmware-mediatek firmware-misc-nonfree
+linux-base dbus libpam-kwallet5 khelpcenter vim-tiny kde-config-updates xdg-desktop-portal-gtk

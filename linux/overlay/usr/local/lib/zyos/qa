@@ -1,0 +1,46 @@
+#!/bin/bash
+# Only started for the explicit QEMU test profile. Runs as the live user.
+set -euo pipefail
+[[ $(cat /sys/class/dmi/id/product_name) == ZyOS-QA && $(id -u) != 0 ]]
+if [[ $# == 0 ]]; then
+    echo "ZYOS_SESSION $XDG_SESSION_TYPE" >/dev/ttyS0
+    exec konsole --separate -e "$0" terminal
+fi
+[[ -t 0 ]]
+exec > >(tee /dev/ttyS0) 2>&1
+trap 'echo "ZYOS_ERROR $LINENO"' ERR
+echo ZYOS_TERMINAL
+uname -a; cat /etc/os-release; whoami; pwd; ls -la; df -h /; free -h
+kscreen-doctor -o
+zyos --version
+for t in git python3 node npm gcc make curl; do "$t" --version; done
+tmp=$(mktemp -d)
+cd "$tmp"
+echo 'int main(void){return 0;}' >main.c
+gcc main.c -o c && ./c || exit 11
+g++ main.c -o cpp && ./cpp || exit 12
+python3 -m venv env
+env/bin/python -c 'print("PY OK")'
+node -e 'console.log("NODE OK")'
+git init demo
+cp main.c demo/
+git -C demo add main.c
+git -C demo -c user.name=QA -c user.email=qa@example.invalid commit -m teste
+git clone demo clone
+cmp main.c clone/main.c
+echo ZYOS_DEV_OK
+ip route
+nmcli general status
+echo '<script>document.write(137*13)</script>' >index.html
+python3 -m http.server 8091 --bind 127.0.0.1 &
+server=$!
+trap 'kill "$server"' EXIT
+curl --retry 6 --retry-connrefused -fsS http://127.0.0.1:8091/ > fetched
+cmp index.html fetched
+timeout 150 chromium --headless --no-first-run --user-data-dir="$tmp/profile" --dump-dom http://127.0.0.1:8091/ >dom
+grep 1781 dom
+echo ZYOS_BROWSER_OK
+dolphin "$tmp/clone" &
+sleep 5
+pgrep -x dolphin
+echo ZYOS_PASS

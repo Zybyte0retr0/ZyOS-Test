@@ -1,0 +1,27 @@
+#!/bin/bash
+set -euo pipefail
+umask 022
+out=${OUT:-out/next}
+sys=${SYS:-/usr}
+iso="$out/ZyOS-$(cat VERSION)-x86_64.iso"
+tree="$out/tree"
+mkdir -p "$tree"/{boot/grub,EFI/BOOT,live}
+cp VERSION "$tree/live/zyos.id"
+cp boot/grub.cfg "$tree/boot/grub/"
+grub-script-check boot/grub.cfg
+for arch in i386-pc x86_64-efi; do
+    grub-mkstandalone -d "$sys/lib/grub/$arch" -O "$arch" -o "$out/$arch" --fonts="" --locales="" --themes="" \
+      --install-modules="normal linux configfile search search_fs_file iso9660 part_gpt part_msdos fat test echo reboot halt" \
+      --modules="normal linux configfile search search_fs_file iso9660 part_gpt part_msdos fat" boot/grub/grub.cfg=boot/search.cfg
+done
+cat "$sys/lib/grub/i386-pc/cdboot.img" "$out/i386-pc" >"$tree/boot/grub/bios.img"
+cp "$out/x86_64-efi" "$tree/EFI/BOOT/BOOTX64.EFI"
+mformat -i "$out/esp.img" -C -T 16384 ::
+mmd -i "$out/esp.img" ::EFI ::EFI/BOOT
+mcopy -i "$out/esp.img" "$tree/EFI/BOOT/BOOTX64.EFI" ::EFI/BOOT/
+xorriso -as mkisofs -r -V ZYOS_LIVE -o "$iso" --grub2-mbr "$sys/lib/grub/i386-pc/boot_hybrid.img" \
+ -partition_offset 16 -append_partition 2 0xef "$out/esp.img" -appended_part_as_gpt \
+ -c boot/grub/boot.cat -b boot/grub/bios.img -no-emul-boot -boot-load-size 4 --boot-info-table --grub2-boot-info \
+ -eltorito-alt-boot -e '--interval:appended_partition_2:all::' -no-emul-boot "$tree"
+xorriso -indev "$iso" -report_el_torito plain -report_system_area plain > "$out/structure.txt"
+for pattern in 'BIOS  y' 'UEFI  y' 'GPT partition' 'MBR'; do grep -F "$pattern" "$out/structure.txt"; done
