@@ -100,12 +100,15 @@ def shot(p, name):
 
 
 def front(p, selector):
-    assert p.locator(selector).evaluate("""e=>{
+    # O evento resize chega no próximo quadro em alguns runners headless.
+    p.wait_for_function("""selector=>{
+      const e=document.querySelector(selector);
+      if(!e) return false;
       let r=e.getBoundingClientRect();
       return r.width>0 && r.height>0 && r.top>=0 && r.left>=0 &&
              r.bottom<=innerHeight+1 && r.right<=innerWidth+1 &&
              e.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))
-    }"""), f'Controle inacessível ou coberto: {selector}'
+    }""",arg=selector,timeout=3000)
 
 
 def visual(p):
