@@ -19,7 +19,7 @@ for fw in bios uefi; do
 done
 echo "Build $(git rev-parse HEAD)" >>"$dest/TEST-REPORT.md"
 if [[ -f vm.log ]]; then
-  printf "\nTempos em segundos desde o início de cada VM, incluindo a rotina de teste após o login\n\n```text\n" >>"$dest/TEST-REPORT.md"
+  printf '\nTempos em segundos desde o início de cada VM, incluindo a rotina de teste após o login\n\n```text\n' >>"$dest/TEST-REPORT.md"
   grep -E "^(bios|uefi)-(cd|usb) (kvm|tcg)$|^ZYOS_[A-Z_]+ [0-9]+ s$" vm.log >>"$dest/TEST-REPORT.md"
   echo '```' >>"$dest/TEST-REPORT.md"
 fi
