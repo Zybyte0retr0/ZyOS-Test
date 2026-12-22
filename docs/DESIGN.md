@@ -6,6 +6,12 @@ O KWin administra os dispositivos de vídeo via DRM/KMS na sessão Wayland. Não
 
 ## Identidade e acessibilidade
 
+O tema padrão dos perfis novos é **CEZBYTE**. A fonte única é `desktop/theme/tokens.json`. `make theme` regenera o esquema KDE, o tema do Plasma, o perfil do Konsole e `zyos/style.json`. `make theme-check` acusa divergência e roda também em `desktop/test.py`. Não edite os arquivos gerados. O papel de parede tem fonte em `CEZBYTE.svg` e exportação por `desktop/theme/wallpaper.py`.
+
+O vidro usa 88% de opacidade e o terminal 94%. Com 85% e 92%, o texto secundário e o vermelho do terminal ficaram abaixo de 4,5:1 sobre fundo claro. `zyos-visual` lê o renderizador informado pelo KWin a cada login. Em renderização por software, resultado indeterminado ou gráficos seguros, desliga desfoque e animações e usa superfícies opacas. `zyos-visual --status` mostra a decisão e `--mode auto|leve|vidro` fixa a escolha. Valores alterados pelo usuário não são regravados.
+
+Para voltar ao tema anterior, use **Noite** ou **Dia** na Central, que trocam as cores, ou `plasma-apply-lookandfeel -a org.kde.breezedark.desktop` para o tema global. Painel e menus mantêm o tema Plasma CEZBYTE ao trocar só as cores.
+
 Os esquemas KDE em `desktop/overlay/usr/share/color-schemes` definem as cores. As cores de seleção definem o foco. As cores de texto sobre seleção são específicas para cada esquema.
 
 | Token | Noite | Dia |
@@ -25,10 +31,12 @@ Noto Sans 10 pt para texto e JetBrains Mono 10 pt para código. Na Central de co
 
 ## Sessão e inicialização
 
-A entrada de autostart aplica uma única vez o esquema Noite e o papel vetorial Horizonte se a conta recebeu o marcador em `/etc/skel/.config/zyos`. Não modifica perfis antigos. A janela de boas-vindas abre na primeira sessão instalada e permanece acessível pelo menu. Se a API do Plasma ainda estiver indisponível durante o login, use os atalhos **Noite** e **Papel de parede ZyOS** na Central. Os botões abrem os módulos reais do sistema no contexto do usuário.
+A entrada de autostart aplica uma única vez o esquema CEZBYTE e o papel de parede CEZBYTE se a conta recebeu o marcador em `/etc/skel/.config/zyos`. Não modifica perfis antigos. A janela de boas-vindas abre na primeira sessão instalada e permanece acessível pelo menu. Se a API do Plasma ainda estiver indisponível durante o login, use os atalhos **CEZBYTE** e **Papel de parede ZyOS** na Central. Os botões abrem os módulos reais do sistema no contexto do usuário.
 
-O SDDM reutiliza os controles de autenticação Breeze com o fundo Horizonte. O Plymouth utiliza texto centralizado e assinatura CEZBYTE tipográfica. Não há PNG oficial no histórico Git consultado. Para incluir a marca oficial, copie `assets/cezbyte-logo.png` para `/usr/share/plymouth/themes/zyos/cezbyte-logo.png` na imagem antes de executar `desktop/activate.sh` no chroot. A opção preserva proporções e não acrescenta pausa ao boot. Regenere o initramfs após ativar.
+O SDDM reutiliza os controles de autenticação Breeze com o fundo CEZBYTE. O Plymouth utiliza texto centralizado e assinatura CEZBYTE tipográfica. Não há PNG oficial no histórico Git consultado. Para incluir a marca oficial, copie `assets/cezbyte-logo.png` para `/usr/share/plymouth/themes/zyos/cezbyte-logo.png` na imagem antes de executar `desktop/activate.sh` no chroot. A opção preserva proporções e não acrescenta pausa ao boot. Regenere o initramfs após ativar.
 
 ## Evidências e limites
 
 Execute `python3 desktop/test.py` com PySide6. Em ambiente local Qt offscreen, as duas janelas abriram, as ações foram encaminhadas para o despachante de teste, o marcador foi consumido uma só vez e o contraste nominal mínimo para texto normal em cinco grupos foi 6,12:1 em Noite e 6,62:1 em Dia. A seleção do tema retornou zyos em cópia isolada do Plymouth Debian. O SVG foi rasterizado com Inkscape. Essas verificações não validam renderização do initramfs, autenticação do SDDM, execução de cada módulo, cursor em hardware, HiDPI, múltiplos monitores ou taxa de quadros.
+
+Em sessão Plasma 6.3.4 (Ubuntu 25.04, 1280×800, composição por software) foram vistos painel, menu, busca, Dolphin e Konsole encaixados, Sobre o Sistema e Central. A troca para Noite permaneceu após reabrir o perfil, com um só painel e favoritos sem repetição. O desfoque com GPU, 1920×1080 e escala de 125% não foram verificados.

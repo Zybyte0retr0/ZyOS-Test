@@ -16,14 +16,16 @@
 - [x] Perfil leve automático, rodado na mesma sessão; repetir não altera o estado — `desktop/overlay/usr/local/bin/zyos-visual`
 - [x] Central e Developer Center com os tokens; testes de contraste, divergência e perfil visual — `zyos-desktop`, `center.py`, `desktop/test.py`
 - [x] Corrigida a fonte da Alpha 1: o formato curto virava peso 900 no Qt 6 — `desktop/overlay/etc/skel/.config/kdeglobals`
+- [x] Vistos em sessão: Dolphin e Konsole encaixados, seleção, menu com "Instalar ZyOS", Sobre com o crédito e persistência de Noite após reabrir — nenhum arquivo alterado
 
 ## Em andamento / Alterações parciais
 - [ ] Build e matriz QEMU desta branch em Actions: resultado ainda não conferido.
-- [ ] Falta ver em sessão: Dolphin, Konsole, menu com Calamares e "Sobre o Sistema" (`desktop/overlay/etc/xdg/kcm-about-distrorc`).
+- [ ] Revisão de código por subagente Haiku em curso.
+- [ ] "Sobre o Sistema" mostra ZyOS e o crédito, mas o logotipo exibido no laboratório era o do Ubuntu. Conferir qual aparece na ISO.
 
 ## Próximos passos (em ordem)
 1. Conferir a execução do Actions desta branch e corrigir falhas do build Debian.
-2. Concluir as conferências visuais acima e atualizar `docs/DESIGN.md`.
+2. Tratar os achados da revisão e verificar 1920×1080 e escala de 125%.
 3. Estender `linux/overlay/usr/local/lib/zyos/qa`, `tests/next/boot.py` e `linux/release` com `01-desktop.png` a `05-fallback.png`, e medir RAM e tempo contra a Alpha 1 (§5).
 4. Separar validação e promoção do artefato em `linux.yml`, atualizar `VERSION`, README e docs, revisar as capturas e publicar (§6), com autorização do proprietário.
 
