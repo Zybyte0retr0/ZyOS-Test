@@ -13,10 +13,16 @@ for fw in bios uefi; do
   for media in cd usb; do
     grep -q "ZYOS_PASS" "out/next/$fw-$media.txt"
     cp "out/next/$fw-$media-ZYOS_PASS.png" "$dest/"
+    cp "out/next/$fw-$media-early.png" "$dest/"
     sed -E 's/\x1B\[[0-9;]*m//g' "out/next/$fw-$media.txt" | grep -E 'Modes:|^default via|ZYOS_|^Chromium |^git version|^Python |^v[0-9]+\.|^gcc |^Output:' >>"$dest/$fw-$media.log"
   done
 done
 echo "Build $(git rev-parse HEAD)" >>"$dest/TEST-REPORT.md"
+if [[ -f vm.log ]]; then
+  printf "\nTempos em segundos desde o início de cada VM, incluindo a rotina de teste após o login\n\n```text\n" >>"$dest/TEST-REPORT.md"
+  grep -E "^(bios|uefi)-(cd|usb) (kvm|tcg)$|^ZYOS_[A-Z_]+ [0-9]+ s$" vm.log >>"$dest/TEST-REPORT.md"
+  echo '```' >>"$dest/TEST-REPORT.md"
+fi
 cd "$dest"
 (cd ..; sha256sum "$image") >ISO-SHA256.txt
 if (( $(stat -c %s "../$image") >= 2147483648 )); then
