@@ -1,0 +1,225 @@
+name: ZyOS Core e Web
+on:
+  pull_request:
+  workflow_dispatch:
+  push:
+    branches: [main, 'engenharia/**']
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  web:
+    name: Web autônomo e estático
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - id: meta
+        run: echo "version=$(make -s version)" >> "$GITHUB_OUTPUT"
+      - name: Conferir o gerador sem dependências de terceiros
+        run: |
+          /usr/bin/python3.12 -IS web/build.py --check
+          make web
+          cmp ZyOS.html dist/pages/index.html
+      - name: Preparar ambiente de testes Web
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3.12-venv
+          /usr/bin/python3.12 -m venv "$RUNNER_TEMP/web"
+          "$RUNNER_TEMP/web/bin/python" -m pip install playwright==1.56.0
+          "$RUNNER_TEMP/web/bin/python" -m playwright install --with-deps chromium
+          echo "$RUNNER_TEMP/web/bin" >> "$GITHUB_PATH"
+      - name: Comparar HTML da revisão e testar em Chromium
+        run: |
+          make test-web BROWSER=chromium
+          git diff --exit-code -- ZyOS.html
+      - name: Diagnósticos Web
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: diagnostico-web-${{ steps.meta.outputs.version }}-${{ github.sha }}
+          retention-days: 7
+          path: |
+            dist/web-tests/**/*.json
+            dist/web-tests/**/*.png
+            dist/web-tests/**/*.log
+
+  core:
+    name: Kernel, carregadores e testes unitários
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - id: meta
+        run: echo "version=$(make -s version)" >> "$GITHUB_OUTPUT"
+      - name: Compilar a partir da revisão
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential gcc-13 nasm inkscape python3-pil mtools xorriso qemu-system-x86 ovmf seabios
+          export PATH="/usr/bin:$PATH" CC=gcc-13
+          mkdir -p zyos-core/build
+          make setup | tee zyos-core/build/setup.txt
+          make -j2
+          (cd zyos-core && sh tools/unit.sh) | tee zyos-core/build/unit.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: binarios-${{ steps.meta.outputs.version }}-${{ github.sha }}
+          if-no-files-found: error
+          retention-days: 3
+          path: |
+            zyos-core/build/cd/*.img
+            zyos-core/build/kernel.bin
+            zyos-core/build/BOOTX64.EFI
+            zyos-core/build/setup.txt
+            zyos-core/build/unit.txt
+
+  iso:
+    name: Empacotar, inspecionar e comparar duas compilações
+    needs: core
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: binarios-${{ needs.core.outputs.version }}-${{ github.sha }}
+          path: zyos-core/build
+      - name: Usar os dois meios de boot recebidos e reproduzir a ISO em outra pasta
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential gcc-13 nasm inkscape python3-pil mtools xorriso
+          export PATH="/usr/bin:$PATH" CC=gcc-13
+          make -C zyos-core -o build/cd/bios.img -o build/cd/efi.img all
+          python3 scripts/core-build.py iso
+          make inspect
+          python3 scripts/core-check.py
+          cp zyos-core/build/{setup,unit}.txt dist/
+          mkdir "$RUNNER_TEMP/rebuild"
+          git archive HEAD | tar -xC "$RUNNER_TEMP/rebuild"
+          make -C "$RUNNER_TEMP/rebuild" -j2 iso
+          cmp dist/*.iso "$RUNNER_TEMP"/rebuild/dist/*.iso
+          (cd dist && sha256sum -c SHA256SUMS.txt)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: iso-candidata-${{ needs.core.outputs.version }}-${{ github.sha }}
+          if-no-files-found: error
+          retention-days: 7
+          path: dist/
+
+  firmware:
+    name: QEMU · ${{ matrix.firmware }}
+    needs: [core, iso]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        firmware: [BIOS, UEFI]
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: iso-candidata-${{ needs.core.outputs.version }}-${{ github.sha }}
+          path: dist
+      - name: Testar a ISO sem reconstruir o kernel
+        env:
+          FIRMWARE: ${{ matrix.firmware }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends nasm inkscape python3-pil qemu-system-x86 ovmf seabios
+          export PATH="/usr/bin:$PATH"
+          (cd dist && sha256sum -c SHA256SUMS.txt)
+          make -C zyos-core build/ola.exe build/horizonte.png
+          iso="$GITHUB_WORKSPACE/dist/ZyOS-Core-$(make -s version)-x86_64.iso"
+          qemu-system-x86_64 --version
+          python3 -u tests/core-session.py --firmware "$FIRMWARE" --iso "$iso" | tee dist/session.log
+          (cd zyos-core && python3 -u tools/test.py --firmware "$FIRMWARE" --iso "$iso") | tee dist/integration.log
+          (cd dist && sha256sum -c SHA256SUMS.txt)
+      - name: Preservar somente logs e telas sintéticas
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: diagnostico-${{ matrix.firmware }}-${{ needs.core.outputs.version }}-${{ github.sha }}
+          retention-days: 7
+          path: |
+            dist/*.log
+            dist/testes/**/*.json
+            dist/testes/**/*.serial.txt
+            dist/testes/**/*.debug.txt
+            dist/testes/**/*.png
+            dist/testes/**/*.txt
+            zyos-core/build/*.png
+            zyos-core/build/*.log
+
+  pacote:
+    name: Distribuição para teste
+    needs: [web, core, iso, firmware]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: iso-candidata-${{ needs.core.outputs.version }}-${{ github.sha }}
+          path: dist
+      - name: Conferir revisão e fechar a lista de hashes
+        run: |
+          cp ZyOS.html dist/
+          cd dist
+          sha256sum -c SHA256SUMS.txt
+          test "$(jq -r .revision.sha build.json)" = "$GITHUB_SHA"
+          test "$(jq -r .revision.core_modified build.json)" = false
+          echo "QEMU BIOS e UEFI, compilação limpa e Web em Chromium aprovados em $GITHUB_SHA" > relatorio.txt
+          echo "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >> relatorio.txt
+          sha256sum ZyOS.html build.json ElTorito.txt setup.txt unit.txt relatorio.txt >> SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ZyOS-${{ needs.core.outputs.version }}-${{ github.sha }}
+          retention-days: 30
+          if-no-files-found: error
+          path: dist/
+
+  publicar:
+    name: Pré-lançamento por tag de versão
+    needs: [core, pacote]
+    if: >-
+      github.event_name == 'push' && github.ref_type == 'tag' &&
+      github.repository == 'Zybyte0retr0/ZyOS-Test' &&
+      github.ref_name == format('v{0}', needs.core.outputs.version)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ZyOS-${{ needs.core.outputs.version }}-${{ github.sha }}
+          path: dist
+      - name: Distribuir o pacote testado sem criar tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: dist
+        run: |
+          sha256sum -c SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease \
+            --title "ZyOS $GITHUB_REF_NAME" --notes-file relatorio.txt \
+            ./*.iso SHA256SUMS.txt ZyOS.html build.json ElTorito.txt setup.txt unit.txt relatorio.txt
