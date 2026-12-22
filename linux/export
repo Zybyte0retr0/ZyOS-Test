@@ -10,7 +10,7 @@ for name in vmlinuz initrd.img; do
     docker cp "$box:$path" "$dest/$name"
 done
 rm -f "$dest/filesystem.squashfs"
-docker export "$box" | sqfstar -no-progress -comp zstd -Xcompression-level 12 -b 1M "$dest/filesystem.squashfs" stage .dockerenv etc/hostname etc/resolv.conf etc/hosts
+docker export "$box" | sqfstar -no-progress -comp zstd -Xcompression-level 8 -b 1M "$dest/filesystem.squashfs" stage .dockerenv etc/hostname etc/resolv.conf etc/hosts
 unsquashfs -cat "$dest/filesystem.squashfs" etc/os-release | grep '^ID=zyos'
 bash linux/image
 (cd "$out"; sha256sum ZyOS-*.iso PACKAGE-MANIFEST.txt structure.txt > SHA256SUMS.txt)

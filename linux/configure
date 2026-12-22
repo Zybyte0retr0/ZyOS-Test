@@ -1,5 +1,6 @@
 #!/bin/bash
 set -euo pipefail
+test -f /.dockerenv && test -f /stage/VERSION || exit 1
 umask 022
 cd /stage
 for d in desktop apps linux; do
@@ -37,8 +38,9 @@ systemctl enable NetworkManager
 sed -i -E '/^  - (sources-media|sources-media-unmount|sources-final|bootloader-config)$/d' /etc/calamares/settings.conf
 sed -i 's/minLength: -1/minLength: 10/' /etc/calamares/modules/users.conf
 sed -i '/^Name\[/d;s/^Name=.*/Name=Instalar ZyOS/;s/^Icon=.*/Icon=drive-harddisk/' /usr/share/applications/calamares-install-debian.desktop
-sed -i '/^sudo mv/d' /usr/bin/calamares-install-debian
+sed -i '/^sudo mv/d;s|^pkexec calamares$|pkexec /usr/bin/calamares|' /usr/bin/calamares-install-debian
 sed -i -E "s/Debian GNU.Linux/ZyOS • CEZBYTE/;s/Debian 13/ZyOS $version/g;s/: +Debian$/: ZyOS/;s/: +13$/: $version/;s/#26475b/#101319/;s/#265370/#4F8CFF/;/^slideshow:/d" /etc/calamares/branding/debian/branding.desc
+if ! test -e /etc/default/grub; then cp /usr/share/grub/default/grub /etc/default/grub; fi
 mkdir -p /etc/default/grub.d
 printf 'GRUB_DISTRIBUTOR=ZyOS\nGRUB_CMDLINE_LINUX_DEFAULT="quiet splash"\n' >/etc/default/grub.d/zyos.cfg
 touch /etc/fstab
@@ -50,6 +52,8 @@ grep -q 'themes/zyos/' /tmp/init.list
 test -x /usr/bin/chromium
 test -u /usr/lib/chromium/chrome-sandbox
 test -x /usr/bin/zyos
+if test -d /root/.ssh; then rmdir /root/.ssh; fi
+rm -rf /root/.npm
 for f in /etc/ssh/ssh_host_* /root/.bash_history /root/.ssh /root/.config/chromium /home/*; do
     if test -e "$f"; then echo "Conteúdo privado ou inesperado em $f"; exit 1; fi
 done
@@ -57,8 +61,9 @@ apt-get check
 dpkg --audit > /tmp/audit
 test ! -s /tmp/audit
 apt-get clean
-rm -f /usr/sbin/policy-rc.d /etc/apt/apt.conf.d/docker* /var/lib/dbus/machine-id /var/lib/systemd/random-seed
+rm -f /etc/dpkg/dpkg.cfg.d/docker* /usr/sbin/policy-rc.d /etc/apt/apt.conf.d/docker* /var/lib/dbus/machine-id /var/lib/systemd/random-seed
 rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
 find /var/log -type f -exec truncate -s0 {} +
 truncate -s0 /etc/machine-id
+mkdir -p /var/lib/dbus
 ln -s /etc/machine-id /var/lib/dbus/machine-id
