@@ -1,0 +1,20 @@
+{
+  "html_sha256": "1d9bec3ce7a565e8c95ccf1969e968445a6f39e9b95826465cb6d474d1f2f27b",
+  "capturas": [
+    "web-firefox-1024x768-boot.png",
+    "web-firefox-1024x768-tactical-desktop.png",
+    "web-firefox-1024x768-tactical-iniciar.png",
+    "web-firefox-1024x768-tactical-arquivos.png",
+    "web-firefox-1366x768-tactical-desktop.png",
+    "web-firefox-1366x768-tactical-iniciar.png",
+    "web-firefox-1366x768-tactical-arquivos.png",
+    "web-firefox-1920x1080-tactical-desktop.png",
+    "web-firefox-1920x1080-tactical-iniciar.png",
+    "web-firefox-1920x1080-tactical-arquivos.png",
+    "web-firefox-1920x1080-oceano-desktop.png",
+    "web-firefox-1920x1080-oceano-notas-reabertas.png"
+  ],
+  "erros": [],
+  "resultado": "APROVADO",
+  "versao": "153.5.1"
+}

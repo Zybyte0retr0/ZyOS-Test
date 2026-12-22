@@ -1,0 +1,72 @@
+{
+  "navegador": "chromium",
+  "playwright": "1.62.0",
+  "casos": {
+    "WEB-05 UI-03": "APROVADO",
+    "MON-01": "APROVADO",
+    "UI-02": "APROVADO",
+    "APP-02": "APROVADO",
+    "WEB-03": "APROVADO",
+    "WEB-04": "APROVADO",
+    "WEB-02": "APROVADO",
+    "WEB-07": "APROVADO"
+  },
+  "capturas": [
+    "web-chromium-1024x768-boot.png",
+    "web-chromium-1024x768-500-focos.png",
+    "web-chromium-1024x768-monitor-sem-apis.png",
+    "web-chromium-1024x768-monitor-sem-apis.png",
+    "web-chromium-1024x768-oceano-desktop.png",
+    "web-chromium-1024x768-oceano-iniciar.png",
+    "web-chromium-1024x768-oceano-arquivos.png",
+    "web-chromium-1366x768-oceano-desktop.png",
+    "web-chromium-1366x768-oceano-iniciar.png",
+    "web-chromium-1366x768-oceano-arquivos.png",
+    "web-chromium-1920x1080-oceano-desktop.png",
+    "web-chromium-1920x1080-oceano-iniciar.png",
+    "web-chromium-1920x1080-oceano-arquivos.png",
+    "web-chromium-1024x768-oceano-papel.png",
+    "web-chromium-1024x768-tactical-pessoal-iniciar.png",
+    "web-chromium-1024x768-arquivo-renomeado.png",
+    "web-chromium-1024x768-terminal-documento.png",
+    "web-chromium-1024x768-reabertura-notas.png",
+    "web-chromium-1024x768-temporario-notas.png",
+    "web-chromium-1024x768-subdiretorio.png"
+  ],
+  "erros": [],
+  "html_sha256": "a9b665740a66b0cc8be44c43c9c73f201993777ded26a40422e0d63333c40ace",
+  "versao": "143.0.7499.0",
+  "monitor": [
+    [
+      "00:00:05",
+      "5 processadores lógicos",
+      "Indisponível",
+      "8 GiB",
+      "6.693 B",
+      "40.551.921.254 B",
+      "4 arquivos · 417 B UTF-8 · IndexedDB",
+      "1"
+    ],
+    [
+      "00:00:06",
+      "Indisponível",
+      "Indisponível",
+      "Indisponível",
+      "Indisponível",
+      "Indisponível",
+      "4 arquivos · 417 B UTF-8 · IndexedDB",
+      "1"
+    ],
+    [
+      "00:00:06",
+      "Indisponível",
+      "Indisponível",
+      "Indisponível",
+      "Indisponível",
+      "Indisponível",
+      "4 arquivos · 417 B UTF-8 · IndexedDB",
+      "1"
+    ]
+  ],
+  "resultado": "APROVADO"
+}

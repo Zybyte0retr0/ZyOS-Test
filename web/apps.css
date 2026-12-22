@@ -1,0 +1,60 @@
+.ax-app { padding:16px 18px; gap:12px; container-type:inline-size }
+.ax-app > * { flex-shrink:0 }
+.ax-row { display:flex; gap:8px; align-items:center; flex-wrap:wrap }
+.ax-row input:not([type=file]) { flex:1 1 100px }
+.ax-btn { padding:6px 12px; overflow-wrap:anywhere }
+a.ax-btn { display:inline-block; border:1px solid var(--line-accent); border-radius:6px }
+.ax-app .ax-btn[aria-pressed=true] {
+  background:var(--mark); border-color:var(--line-accent); color:var(--accent);
+  box-shadow:inset 0 -2px var(--accent)
+}
+.ax-end { margin-left:auto }
+.ax-panel,.ax-screen { flex:1; min-height:150px; overflow:auto; overflow-wrap:anywhere }
+.ax-panel { padding:0 12px }
+.ax-panel p { max-width:70ch }
+.ax-panel .ax-row { padding:10px 0; border-bottom:1px solid var(--line) }
+.ax-screen { padding:18px 22px; background:#040608; border-radius:9px }
+.ax-screen pre,.ax-terminal { font:14px/1.52 ui-monospace,Consolas,monospace; white-space:pre-wrap }
+.ax-screen h1,.ax-screen h2 { font-size:24px; color:var(--accent); margin:0 0 12px }
+.ax-screen h2:not(:first-child) { margin-top:22px }
+.ax-screen input[type=file] { display:block }
+.ax-screen output { display:block; margin:14px 0; font-size:24px; font-variant-numeric:tabular-nums }
+.ax-screen .ax-hex { white-space:pre; overflow:auto; padding-bottom:14px; color:#d5f2df }
+.ax-highlight { color:#73efae }
+.ax-terminal { white-space:normal }
+.ax-terminal .ax-btn { text-align:left; padding:4px 12px; min-width:84px }
+.ax-terminal .ax-screen { padding:14px }
+.ax-terminal .ax-row span { color:var(--accent); max-width:45%; text-overflow:ellipsis; white-space:nowrap; overflow:hidden }
+#termout { margin:0 }
+#termin { background:none; padding:0; border:0; min-width:5ch; border-radius:0; caret-color:var(--accent) }
+#termin:focus-visible { outline:none; box-shadow:0 1px var(--line-accent) }
+.ax-metrics {
+  display:grid; grid-template-columns:minmax(125px,34%) minmax(0,1fr); margin:0;
+  font-size:14px; font-variant-numeric:tabular-nums
+}
+.ax-metrics :is(dt,dd) { padding:11px 0; margin:0; border-bottom:1px solid var(--line) }
+.ax-metrics dt { color:var(--muted); padding-right:12px }
+.ax-web > .ax-row select { flex:1 }
+.ax-web > .ax-row .ax-btn { color:var(--accent); border-color:var(--line-accent) }
+.ax-web .ax-circuit { justify-content:space-between; min-height:100%; gap:16px }
+.ax-circuit p { max-width:28ch }
+.ax-circuit > div { flex:1 1 190px }
+.ax-circuit h2 { color:var(--fg) }
+.ax-grid { display:grid; gap:8px; grid-template-columns:repeat(3,1fr); max-width:258px; margin-inline:auto }
+.ax-grid button.ax-btn { width:100%; aspect-ratio:1; border-radius:10px; font-size:18px; padding:0 }
+.ax-grid button.ax-btn[aria-pressed=true] { background:var(--accent); color:var(--button-text); font-weight:700 }
+.ax-grid button.ax-btn[aria-pressed=true]:hover { filter:brightness(1.1) }
+.ax-month { display:grid; grid-template-columns:repeat(7,1fr); text-align:center; max-width:500px; margin-top:10px }
+.ax-month > * { padding:4px 0; font-variant-numeric:tabular-nums }
+.ax-month [aria-current=date] { border-radius:6px; background:var(--mark); color:var(--accent) }
+.ax-media { margin-top:12px; text-align:center }
+.ax-media > * { max-width:100%; max-height:50vh; border-radius:8px }
+@container (max-width:490px) {
+  .ax-app .ax-btn { padding:5px 8px }
+  .ax-screen { padding:12px }
+  .ax-terminal .ax-btn { min-width:0 }
+  .ax-circuit > div { flex-basis:100% }
+  .ax-metrics { grid-template-columns:40% 1fr; font-size:13px }
+  .ax-panel { padding:0 }
+  .ax-web > .ax-row:first-child { gap:5px }
+}

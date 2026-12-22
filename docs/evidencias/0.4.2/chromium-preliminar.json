@@ -1,0 +1,132 @@
+{
+  "navegador": "chromium",
+  "playwright": "1.56.0",
+  "casos": {
+    "WEB-01 UI-01": "APROVADO",
+    "APP-01": "APROVADO",
+    "REM-01 REM-02": "APROVADO",
+    "WEB-05 UI-03": "FALHOU"
+  },
+  "capturas": [
+    "web-chromium-1024x768-boot.png",
+    "web-chromium-1024x768-tactical-desktop.png",
+    "web-chromium-1024x768-tactical-iniciar.png",
+    "web-chromium-1024x768-tactical-arquivos.png",
+    "web-chromium-1366x768-tactical-desktop.png",
+    "web-chromium-1366x768-tactical-iniciar.png",
+    "web-chromium-1366x768-tactical-arquivos.png",
+    "web-chromium-1920x1080-tactical-desktop.png",
+    "web-chromium-1920x1080-tactical-iniciar.png",
+    "web-chromium-1920x1080-tactical-arquivos.png",
+    "web-chromium-1024x768-tactical-files.png",
+    "web-chromium-1024x768-tactical-web.png",
+    "web-chromium-1024x768-tactical-term.png",
+    "web-chromium-1024x768-tactical-code.png",
+    "web-chromium-1024x768-tactical-notes.png",
+    "web-chromium-1024x768-tactical-settings.png",
+    "web-chromium-1024x768-tactical-system.png",
+    "web-chromium-1024x768-tactical-tools.png",
+    "web-chromium-1024x768-tactical-security.png",
+    "web-chromium-1024x768-falha-WEB-05.png"
+  ],
+  "erros": [],
+  "html_sha256": "1d9bec3ce7a565e8c95ccf1969e968445a6f39e9b95826465cb6d474d1f2f27b",
+  "versao": "143.0.7499.0",
+  "geometria": [
+    {
+      "tela": [
+        1024,
+        768
+      ],
+      "iniciar": {
+        "x": 230,
+        "y": 146,
+        "width": 564,
+        "height": 552
+      },
+      "barra": {
+        "x": 0,
+        "y": 712,
+        "width": 1024,
+        "height": 56
+      }
+    },
+    {
+      "tela": [
+        1366,
+        768
+      ],
+      "iniciar": {
+        "x": 401,
+        "y": 146,
+        "width": 564,
+        "height": 552
+      },
+      "barra": {
+        "x": 0,
+        "y": 712,
+        "width": 1366,
+        "height": 56
+      }
+    },
+    {
+      "tela": [
+        1920,
+        1080
+      ],
+      "iniciar": {
+        "x": 678,
+        "y": 458,
+        "width": 564,
+        "height": 552
+      },
+      "barra": {
+        "x": 0,
+        "y": 1024,
+        "width": 1920,
+        "height": 56
+      }
+    }
+  ],
+  "apps": {
+    "files": [
+      "grade",
+      "busca por teclado"
+    ],
+    "web": [
+      "grade",
+      "busca por teclado"
+    ],
+    "term": [
+      "grade",
+      "busca por teclado"
+    ],
+    "code": [
+      "grade",
+      "busca por teclado"
+    ],
+    "notes": [
+      "grade",
+      "busca por teclado"
+    ],
+    "settings": [
+      "grade",
+      "busca por teclado"
+    ],
+    "system": [
+      "grade",
+      "busca por teclado"
+    ],
+    "tools": [
+      "grade",
+      "busca por teclado"
+    ],
+    "security": [
+      "grade",
+      "busca por teclado"
+    ]
+  },
+  "falha": "AssertionError: ",
+  "tela": "Arquivos\nNavegador\nCódigo\nTerminal\nNotas\nTerminal\nAba 1\nAba 2\nAba 3\n↑ ↓ Histórico\nZyOS Web 0.4.2 · Terminal\nDigite help para listar comandos.\n\n/ ›\nZyOS Web\nLocal\n19:15:00",
+  "resultado": "FALHOU"
+}

@@ -1,0 +1,107 @@
+#!/usr/bin/env bash
+# Utilitário opcional do hospedeiro Linux. Nunca é executado pela ISO.
+set -euo pipefail
+usage() {
+  cat <<'HELP'
+zyos-play status
+zyos-play plan amd|intel|nvidia
+zyos-play install amd|intel|nvidia
+zyos-play [--hud] [--gamemode] steam|heroic|lutris|browser [URL HTTPS]
+Somente install instala pacotes. Exige Arch Linux com multilib ativo.
+HELP
+}
+fail() { printf '%s\n' "$*" >&2; exit 1; }
+has() { command -v "$1" >/dev/null 2>&1; }
+multilib() { has pacman-conf && pacman-conf --repo-list | grep -Fx multilib >/dev/null; }
+gpu_check() {
+  if has "$1"; then
+    if "$@" >/dev/null 2>&1; then printf '%s OK\n' "$1"
+    else printf '%s indisponível na sessão atual\n' "$1"; fi
+  fi
+}
+status() {
+  printf 'Hospedeiro Linux · nenhuma mudança será feita\n'
+  if multilib; then echo 'multilib ativo'; else echo 'multilib não detectado'; fi
+  for cmd in vulkaninfo vainfo mangohud gamemoderun steam heroic lutris flatpak chromium google-chrome firefox; do
+    if has "$cmd"; then printf '%-16s %s\n' "$cmd" "$(command -v "$cmd")"
+    else printf '%-16s ausente\n' "$cmd"; fi
+  done
+  for file in /usr/lib/libvulkan.so.1 /usr/lib32/libvulkan.so.1; do
+    if [[ -e $file ]]; then echo "$file presente"; else echo "$file ausente"; fi
+  done
+  gpu_check vulkaninfo --summary
+  gpu_check vainfo
+  if has flatpak && flatpak info com.heroicgameslauncher.hgl >/dev/null 2>&1; then
+    echo "Heroic disponível via Flatpak"
+  fi
+}
+packages() {
+  local -a deps=(mesa lib32-mesa vulkan-icd-loader lib32-vulkan-icd-loader vulkan-tools
+    libva-utils steam gamemode lib32-gamemode mangohud lib32-mangohud lutris
+    wine wine-mono winetricks flatpak chromium)
+  case "$2" in
+    amd)
+      deps+=(vulkan-radeon lib32-vulkan-radeon)
+      # Algumas versões do Mesa separam o backend VA-API.
+      if has pacman && pacman -Si libva-mesa-driver >/dev/null 2>&1; then deps+=(libva-mesa-driver); fi ;;
+    intel) deps+=(vulkan-intel lib32-vulkan-intel intel-media-driver) ;;
+    nvidia) deps+=(nvidia-utils lib32-nvidia-utils) ;;
+    *) fail 'Escolha amd, intel ou nvidia.' ;;
+  esac
+  local -a install=(sudo pacman -Syu --needed "${deps[@]}")
+  printf '%q ' "${install[@]}"; printf '\n'
+  echo 'Heroic opcional com Flathub configurado: flatpak install --user flathub com.heroicgameslauncher.hgl'
+  if [[ $1 == install ]]; then
+    [[ -f /etc/arch-release ]] || fail 'Instalação disponível somente no Arch Linux.'
+    multilib || fail 'Ative multilib pelo procedimento oficial do Arch antes de instalar.'
+    [[ $EUID != 0 ]] || fail 'Execute como usuário normal com sudo.'
+    pacman -Si "${deps[@]}" >/dev/null || fail 'Confira os pacotes e as bases locais do Arch. Instalação cancelada.'
+    exec "${install[@]}"
+  fi
+}
+hud=0
+mode=0
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --hud) hud=1 ;;
+    --gamemode) mode=1 ;;
+    *) break ;;
+  esac
+  shift
+done
+case "${1:-help}" in
+  help|--help|-h) usage; exit 0 ;;
+  status) status; exit 0 ;;
+  plan|install) packages "$1" "${2:-}"; exit 0 ;;
+  steam|lutris) launcher=("$1") ;;
+  heroic)
+    if has heroic; then launcher=(heroic)
+    elif has flatpak && flatpak info com.heroicgameslauncher.hgl >/dev/null 2>&1; then
+      launcher=(flatpak run com.heroicgameslauncher.hgl)
+      if ((hud || mode)); then
+        fail 'Para o Heroic Flatpak, configure a sobreposição e o GameMode no próprio sandbox.'
+      fi
+    else fail 'Instale Heroic ou o Flatpak com.heroicgameslauncher.hgl.'; fi ;;
+  browser)
+    url=${2:-https://webgpu.github.io/webgpu-samples/}
+    [[ $url == https://* ]] || fail 'Use um endereço HTTPS.'
+    if has chromium; then launcher=(chromium)
+    elif has google-chrome; then launcher=(google-chrome)
+    elif has firefox; then launcher=(firefox)
+    else fail 'Instale Chromium, Chrome ou Firefox.'; fi
+    if [[ ${launcher[0]} != firefox ]]; then
+      launcher+=(--enable-gpu-rasterization --enable-features=AcceleratedVideoDecodeLinuxGL)
+    fi
+    launcher+=("$url") ;;
+  *) usage >&2; exit 2 ;;
+esac
+has "${launcher[0]}" || fail "Aplicativo ausente: ${launcher[0]}"
+if ((hud)); then
+  has mangohud || fail 'MangoHud ausente.'
+  launcher=(mangohud "${launcher[@]}")
+fi
+if ((mode)); then
+  has gamemoderun || fail 'GameMode ausente.'
+  launcher=(gamemoderun "${launcher[@]}")
+fi
+exec "${launcher[@]}"
