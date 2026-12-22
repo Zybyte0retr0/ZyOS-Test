@@ -13,7 +13,7 @@ for fw in bios uefi; do
   for media in cd usb; do
     grep -q "ZYOS_PASS" "out/next/$fw-$media.txt"
     cp "out/next/$fw-$media-ZYOS_PASS.png" "$dest/"
-    grep -E 'ZYOS_|^Chromium |^git version|^Python |^v[0-9]+\.|^gcc |^Output:' "out/next/$fw-$media.txt" >>"$dest/$fw-$media.log"
+    sed -E 's/\x1B\[[0-9;]*m//g' "out/next/$fw-$media.txt" | grep -E 'Modes:|^default via|ZYOS_|^Chromium |^git version|^Python |^v[0-9]+\.|^gcc |^Output:' >>"$dest/$fw-$media.log"
   done
 done
 echo "Build $(git rev-parse HEAD)" >>"$dest/TEST-REPORT.md"

@@ -41,7 +41,12 @@ server=$!
 trap 'kill "$server"' EXIT
 curl --retry 6 --retry-connrefused -fsS http://127.0.0.1:8091/ > fetched
 cmp index.html fetched
-timeout 360 chromium --headless --no-first-run --user-data-dir="$tmp/profile" --dump-dom http://127.0.0.1:8091/ >dom
+# Disposable test profile only. Avoid KWallet prompts and model downloads
+# on a fresh Live desktop. Keep Chromium's sandbox and normal user defaults.
+timeout -k 5 90 chromium --headless --no-first-run --user-data-dir="$tmp/profile" \
+    --password-store=basic --disable-background-networking --disable-gpu \
+    --disable-features=OptimizationGuideModelDownloading,MediaRouter \
+    --no-proxy-server --dump-dom http://127.0.0.1:8091/ >dom
 grep 1781 dom
 echo ZYOS_BROWSER_OK
 dolphin "$tmp/clone" &
