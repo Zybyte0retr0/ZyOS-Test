@@ -1,0 +1,107 @@
+/* A área dos documentos se adapta à janela, mesmo quando encaixada. */
+.doc-view {
+  display:flex; flex-direction:column; flex:1; min-height:255px; min-width:0;
+  gap:10px; padding:16px 18px 10px; container-type:inline-size;
+}
+.doc-toolbar,.doc-options,.doc-status,.doc-find,.file-trail {
+  display:flex; align-items:center; gap:8px; min-width:0;
+}
+.doc-toolbar { flex-wrap:wrap }
+.doc-toolbar select { width:112px }
+.doc-toolbar input { flex:1 1 100px; color:var(--accent) }
+.doc-command { color:var(--accent); border-color:var(--line-accent); padding-inline:14px }
+.doc-view .doc-command:hover { background:var(--accent); color:var(--button-text) }
+.doc-menu { position:relative }
+.doc-menu summary { cursor:pointer; list-style:none; padding:7px; color:var(--muted); border-radius:6px }
+.doc-menu[open] summary { background:var(--mark); color:var(--fg) }
+.doc-menu div {
+  position:absolute; z-index:2; right:0; top:100%; display:grid; gap:2px; width:178px;
+  border:1px solid var(--line); border-radius:8px; padding:5px; background:var(--panel); box-shadow:0 4px 20px #0008;
+}
+.doc-menu button { background:transparent; border-color:transparent; text-align:left }
+.doc-main { display:flex; flex:1; min-height:115px; gap:14px }
+.doc-browser,.doc-pane { display:flex; flex-direction:column; min-width:0; gap:8px }
+.doc-browser { width:24%; max-width:220px; border-right:1px solid var(--line); padding-right:10px }
+.doc-browser input,.doc-find input,.doc-find button { font-size:14px; padding:5px 8px }
+.doc-list,#files-list { flex:1; overflow:auto; padding:3px }
+.doc-list { display:flex; flex-direction:column; gap:3px }
+.doc-list button,.file-row {
+  flex-shrink:0; position:relative; background:transparent; border-color:transparent;
+  text-align:left; padding:9px 10px; color:var(--muted);
+}
+.doc-list button[aria-pressed=true],.file-row[aria-pressed=true] { background:var(--mark); color:var(--fg) }
+.doc-list button[aria-pressed=true]::before {
+  content:""; position:absolute; top:20%; bottom:20%; width:4px; left:0; background:var(--accent); border-radius:3px;
+}
+.doc-item > *,.file-row > *,.file-trail span,.doc-status span {
+  display:block; text-overflow:ellipsis; overflow:hidden; white-space:nowrap;
+}
+.doc-item { font-weight:500 }
+.doc-item small { font-weight:400; color:var(--muted); font-size:12px }
+.doc-pane { flex:1 }
+.doc-find input { flex:1; width:88px }
+.doc-sheet { flex:1; position:relative; border-radius:10px; background:#040509; min-height:82px }
+.doc-sheet pre,.doc-sheet textarea {
+  padding:12px; margin:0; resize:none; color:#f0f1fa; font:15px/1.5 ui-monospace,Consolas,monospace;
+  font-variant-ligatures:none; tab-size:4; background:transparent; border:0;
+  position:absolute; width:100%; height:100%; inset:0;
+}
+.doc-source pre { overflow:hidden; pointer-events:none; white-space:pre }
+.doc-source textarea,.doc-source .doc-paint { padding-left:5.8em; white-space:pre }
+.doc-source textarea { color:transparent; caret-color:var(--accent); scrollbar-gutter:stable }
+.doc-source .doc-paint { scrollbar-gutter:stable; overflow:auto }
+.doc-source .doc-lines { width:5em; color:var(--muted); border-right:1px solid #292c35; text-align:right; z-index:1; background:#040509; border-radius:10px 0 0 10px }
+.doc-sheet:focus-within { box-shadow:inset 0 0 0 1px var(--line-accent) }
+.doc-sheet textarea:focus-visible { outline:1px solid var(--line-accent) }
+.doc-source textarea::selection { color:transparent; background:color-mix(in srgb,var(--accent) 28%,transparent) }
+.syntax-string { color:#72f6ab }
+.syntax-comment { color:#a3b1c7 }
+.syntax-word { color:var(--accent) }
+.syntax-number { color:#75d7fc }
+.doc-options { gap:4px; flex-wrap:wrap; font-size:13px }
+.doc-options label { display:flex; align-items:center; gap:5px; margin-right:auto; color:var(--muted) }
+.doc-options button,.doc-conflict button { padding:5px 8px; background:transparent }
+.doc-status { justify-content:space-between; color:var(--muted); font-size:13px; border-top:1px solid var(--line); padding:7px 4px 0 }
+.doc-status .doc-error { color:#ffbabb; white-space:normal }
+.doc-count { white-space:nowrap }
+.doc-empty { padding:10px; color:var(--muted) }
+.file-trail {
+  background:var(--card); border-radius:7px; padding:0 12px 0 4px; gap:12px;
+  flex:1 1 126px; color:var(--muted); min-height:38px;
+}
+.file-trail button { padding:0; width:28px; flex-shrink:0; font-size:20px; border-color:transparent }
+.file-trail span:first-of-type { flex-shrink:0 }
+.file-trail span:last-child { color:var(--fg) }
+.file-head,.file-row { display:grid; grid-template-columns:minmax(0,1fr) 25% 23%; width:100%; align-items:center }
+.file-head { padding:0 11px 4px; color:var(--muted); border-bottom:1px solid var(--line) }
+.file-row { font-size:14px; padding:3px 8px }
+.file-row span:first-child { font-family:ui-monospace,Consolas,monospace; color:var(--fg); padding-right:5px }
+.file-row span:first-child::before {
+  content:""; display:inline-block; width:12px; height:14px; border-radius:2px; vertical-align:-2px; margin-right:10px;
+  background:linear-gradient(#12162299,#12162299) 3px 5px/6px 1px no-repeat,linear-gradient(#12162299,#12162299) 3px 8px/5px 1px no-repeat,#60d1ff;
+}
+.file-row .file-folder:first-child::before { background:#ffbf23; height:10px; box-shadow:-2px -4px 0 -2px #ffe49a }
+.file-row .file-program:first-child::before { background-color:#ffc93e }
+@container (max-width:570px) {
+  .doc-main { gap:6px }
+  .doc-browser { width:25%; padding-right:5px }
+  .doc-toolbar,.doc-options,.doc-find { gap:4px }
+  .doc-toolbar select { width:78px }
+  .doc-view button,.doc-view input,.doc-view select { font-size:13px; padding:5px }
+  .doc-find { flex-wrap:wrap }
+  .doc-find input { flex-basis:60px }
+  .doc-item { text-indent:3px }
+  .file-head,.file-row { font-size:13px; grid-template-columns:minmax(0,1fr) 27% 22% }
+  .file-trail { gap:6px }
+  .doc-count { display:none }
+}
+@container (max-width:400px) {
+  .doc-toolbar { gap:3px }
+  .doc-toolbar input { flex-basis:58px }
+  .doc-browser { width:28% }
+  .doc-menu summary { padding:3px }
+  .file-head,.file-row { grid-template-columns:minmax(0,1fr) 30% }
+  .file-head span:nth-child(2),.file-row span:nth-child(2) { display:none }
+  .doc-find { display:grid; grid-template-columns:1fr auto }
+  .doc-find input { width:100% }
+}
