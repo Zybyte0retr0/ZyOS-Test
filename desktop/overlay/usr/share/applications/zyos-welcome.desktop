@@ -3,5 +3,5 @@ Type=Application
 Name=ZyOS Welcome
 Name[pt_BR]=Boas-vindas ao ZyOS
 Exec=/usr/local/bin/zyos-desktop
-Icon=help-contents
+Icon=zyos
 Categories=Utility;

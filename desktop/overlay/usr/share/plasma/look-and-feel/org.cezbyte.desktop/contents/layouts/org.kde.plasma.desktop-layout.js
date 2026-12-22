@@ -19,6 +19,7 @@ panel.addWidget("org.kde.plasma.panelspacer");
 var kickoff = panel.addWidget("org.kde.plasma.kickoff");
 kickoff.currentConfigGroup = ["General"];
 kickoff.writeConfig("favorites", favorites);
+kickoff.writeConfig("icon", "zyos");
 kickoff.globalShortcut = "Alt+F1";
 
 var tasks = panel.addWidget("org.kde.plasma.icontasks");
