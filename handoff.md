@@ -6,7 +6,7 @@
   - Especificação: `ZyOS-Alpha-2-Prompt-Codex.md`, em posse do proprietário. **Não está no repositório.** Os "§" abaixo se referem a ela.
   - Branch de trabalho: `claude/nifty-volta-0xuzb6`. Base: `fcb2ecbe3d9818a1b30b2618e4eba73d97d0311b`, que é a ponta de `next/linux` e a tag `v1.0.0-alpha.1`.
   - `docs/DESIGN.md`, `docs/TEST-REPORT.md`, `docs/KNOWN-ISSUES.md`, `docs/BUILD.md`, `docs/IMPLEMENTATION-STATUS.md`.
-- **Atualizado em:** 2026-12-22 18:18 UTC
+- **Atualizado em:** 2026-12-22 19:02 UTC
 
 ## Concluído e validado
 - [x] Base conferida: `next/linux` não avançou além da referência, e a Alpha 1 está publicada como pré-release — nenhum arquivo alterado
@@ -17,16 +17,19 @@
 - [x] Central e Developer Center com os tokens; testes de contraste, divergência e perfil visual — `zyos-desktop`, `center.py`, `desktop/test.py`
 - [x] Corrigida a fonte da Alpha 1: o formato curto virava peso 900 no Qt 6 — `desktop/overlay/etc/skel/.config/kdeglobals`
 - [x] Vistos em sessão: Dolphin e Konsole encaixados, seleção, menu com "Instalar ZyOS", Sobre com o crédito e persistência de Noite após reabrir — nenhum arquivo alterado
+- [x] ISO de `cad0275` gerada e aprovada nos quatro cenários (execução 51134177561, 29 a 33 s até `ZYOS_PASS`); capturas inspecionadas
+- [x] Instalador: lista de remoção só com pacotes instalados e simulação no build; `resume=`/`nomodeset` preservados; os-prober ligado — `linux/configure`. Trechos executados em chroot, sem instalação real em disco
+- [x] Sessão Live não bloqueia a tela: controle bloqueia, com a correção nem `Lock` por D-Bus nem Meta+L bloqueiam — `9998-zyos`
+- [x] `zyos update` com kernel novo, versão lida de `os-release`, exportação, ícones das janelas, `visual.json` corrompido, contraste de erro — `backend.py`, `center.py`, `zyos-desktop`, `zyos-visual`, `desktop/theme/`
+- [x] Logo oficial recebida e integrada, vista no menu, na Central e no Sobre — `assets/`, `desktop/activate.sh`, `desktop/overlay/usr/share/icons/hicolor/`
 
 ## Em andamento / Alterações parciais
-- [ ] Build e matriz QEMU desta branch em Actions: resultado ainda não conferido.
-- [ ] Revisão de código por subagente Haiku em curso.
-- [ ] "Sobre o Sistema" mostra ZyOS e o crédito, mas o logotipo exibido no laboratório era o do Ubuntu. Conferir qual aparece na ISO.
+- [ ] Segunda ISO, com estas correções, em Actions: resultado ainda não conferido. Conferir boot com a logo, `ZYOS_THEME_OK` e tamanho da ISO com os firmwares novos.
 
 ## Próximos passos (em ordem)
-1. Conferir a execução do Actions desta branch e corrigir falhas do build Debian.
-2. Tratar os achados da revisão e verificar 1920×1080 e escala de 125%.
-3. Estender `linux/overlay/usr/local/lib/zyos/qa`, `tests/next/boot.py` e `linux/release` com `01-desktop.png` a `05-fallback.png`, e medir RAM e tempo contra a Alpha 1 (§5).
+1. Conferir a execução do Actions desta branch, inspecionar as capturas e corrigir falhas.
+2. Testar uma instalação completa em disco virtual descartável, com reinício, e tratar os pacotes do GRUB (`docs/KNOWN-ISSUES.md`).
+3. Estender `qa`, `tests/next/boot.py` e `linux/release` com `01-desktop.png` a `05-fallback.png`, medir RAM e tempo contra a Alpha 1 (§5) e verificar 1920×1080 e escala de 125%.
 4. Separar validação e promoção do artefato em `linux.yml`, atualizar `VERSION`, README e docs, revisar as capturas e publicar (§6), com autorização do proprietário.
 
 ## Decisões técnicas e restrições importantes
@@ -41,9 +44,11 @@
 - Favoritos: a lista fica só em `org.kde.plasma.desktop-layout.js`; `linux/configure` a copia para o `main.xml` do Kickoff e `9998-zyos` acrescenta o Calamares no Live.
 - `panel.opacity` por script não tem efeito no Plasma 6.3.4. Sem desfoque, o Plasma usa os SVGs sólidos do tema.
 
+- `/usr/lib/os-release` e o `main.xml` do Kickoff usam `dpkg-divert`; os originais ficam em `/usr/share/zyos/debian`.
+- Evidências da CI: o ambiente Claude `zyos-test` libera `productionresultssa8.blob.core.windows.net`.
+
 ## Erros, bloqueios e verificação
 - **Problemas conhecidos:**
-  - `assets/cezbyte-logo.png` não existe no repositório. Mantenha a assinatura tipográfica até o proprietário fornecer o arquivo.
   - Contêiner Claude: sem `/dev/kvm`, Docker parado e `deb.debian.org` recusado. `make iso` e `make test` dependem da CI.
   - Desfoque acelerado não comprovado: laboratório e CI renderizam por software.
 - **Comandos de validação:**

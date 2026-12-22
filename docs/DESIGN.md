@@ -33,7 +33,7 @@ Noto Sans 10 pt para texto e JetBrains Mono 10 pt para código. Na Central de co
 
 A entrada de autostart aplica uma única vez o esquema CEZBYTE e o papel de parede CEZBYTE se a conta recebeu o marcador em `/etc/skel/.config/zyos`. Não modifica perfis antigos. A janela de boas-vindas abre na primeira sessão instalada e permanece acessível pelo menu. Se a API do Plasma ainda estiver indisponível durante o login, use os atalhos **CEZBYTE** e **Papel de parede ZyOS** na Central. Os botões abrem os módulos reais do sistema no contexto do usuário.
 
-O SDDM reutiliza os controles de autenticação Breeze com o fundo CEZBYTE. O Plymouth utiliza texto centralizado e assinatura CEZBYTE tipográfica. Não há PNG oficial no histórico Git consultado. Para incluir a marca oficial, copie `assets/cezbyte-logo.png` para `/usr/share/plymouth/themes/zyos/cezbyte-logo.png` na imagem antes de executar `desktop/activate.sh` no chroot. A opção preserva proporções e não acrescenta pausa ao boot. Regenere o initramfs após ativar.
+O SDDM reutiliza os controles de autenticação Breeze com o fundo CEZBYTE. O Plymouth utiliza texto centralizado e assinatura CEZBYTE tipográfica. A logo oficial, fornecida pelo proprietário, está em `assets/cezbyte-logo-original.webp`. `assets/prepare-logo.py` recorta o fundo preto e gera `assets/cezbyte-logo.png`, exibida no boot acima de ZyOS, e os ícones `zyos` usados no menu, na Central, no instalador e em Sobre o Sistema. Sem o PNG, o boot mantém só a assinatura tipográfica. Regenere o initramfs após ativar.
 
 ## Evidências e limites
 
