@@ -76,8 +76,9 @@ jobs:
       - name: Compilar a partir da revisão
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends build-essential gcc-13 nasm inkscape python3-pil mtools xorriso qemu-system-x86 ovmf seabios
+          sudo apt-get install -y --no-install-recommends build-essential gcc-13 faketime nasm inkscape python3-pil mtools xorriso qemu-system-x86 ovmf seabios
           export PATH="/usr/bin:$PATH" CC=gcc-13
+          source scripts/core-fat-clock.sh
           mkdir -p zyos-core/build
           make setup | tee zyos-core/build/setup.txt
           make -j2
@@ -110,8 +111,9 @@ jobs:
       - name: Usar os dois meios de boot recebidos e reproduzir a ISO em outra pasta
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends build-essential gcc-13 nasm inkscape python3-pil mtools xorriso
+          sudo apt-get install -y --no-install-recommends build-essential gcc-13 faketime nasm inkscape python3-pil mtools xorriso
           export PATH="/usr/bin:$PATH" CC=gcc-13
+          source scripts/core-fat-clock.sh
           trap 'echo "::error::Etapa da imagem falhou na linha $LINENO ($BASH_COMMAND)"' ERR
           make -C zyos-core -o build/cd/bios.img -o build/cd/efi.img all
           python3 scripts/core-build.py iso

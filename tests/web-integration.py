@@ -302,13 +302,25 @@ def theme(p):
     expect(p.locator('#landscape')).to_be_visible()
     shot(p,'oceano-papel')
     close(p,'settings')
-    before = p.locator('#landscape').screenshot()
+    def personal():
+        # Compare a camada da imagem, sem misturar atalhos ou foco da janela.
+        image=p.locator('#landscape')
+        expect(image).to_be_visible()
+        return image.evaluate("""async el=>{
+            await el.decode();
+            const c=document.createElement('canvas'), s=getComputedStyle(el);
+            c.width=el.naturalWidth; c.height=el.naturalHeight;
+            c.getContext('2d').drawImage(el,0,0);
+            return [c.toDataURL(),s.width,s.height,s.objectFit,s.objectPosition,
+                    s.filter,s.opacity,s.mixBlendMode,s.transform];
+        }""")
+    before = personal()
     choose('tactical')
     assert accent()=='#ffce32'
-    assert p.locator('#landscape').screenshot()==before
+    assert personal()==before
     p.reload()
     ready(p)
-    assert p.locator('#landscape').screenshot()==before and accent()=='#ffce32'
+    assert personal()==before and accent()=='#ffce32'
     p.click('#start')
     shot(p,'tactical-pessoal-iniciar')
     p.keyboard.press('Escape')
@@ -443,7 +455,7 @@ def stage(label, action, p):
         action(p)
     except Exception as exc:
         report['casos'][label] = 'FALHOU'
-        report['falha'] = f'{type(exc).__name__}: {exc}'
+        report['falha'] = f'{traceback.extract_tb(exc.__traceback__)[-1].line} · {type(exc).__name__}: {exc}'
         report['tela'] = p.locator('body').inner_text()[:1500]
         shot(p, 'falha-'+label.split()[0])
         raise
