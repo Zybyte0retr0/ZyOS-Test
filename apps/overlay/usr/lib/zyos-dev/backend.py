@@ -29,13 +29,21 @@ PROFILES = {
 TOOLS = 'git python3 node npm gcc g++ cmake gdb make go rustc java ruby php podman'.split()
 
 
-def probe(command, *, timeout=6):
+def version():
+    try:
+        release = platform.freedesktop_os_release()
+    except OSError:
+        release = {}
+    return 'ZyOS ' + (release.get('VERSION_ID') if release.get('ID') == 'zyos' else 'versão não identificada')
+
+
+def probe(command, *, timeout=6, empty='sem ocorrências'):
     try:
         result = sp.run(command.split(), text=True, errors='replace', stdout=sp.PIPE,
                         stderr=sp.DEVNULL, timeout=timeout, stdin=sp.DEVNULL)
     except (OSError, sp.TimeoutExpired):
         return 'indisponível'
-    return result.stdout.strip() or ('sem ocorrências' if not result.returncode else 'indisponível')
+    return result.stdout.strip() or (empty if not result.returncode else 'indisponível')
 
 
 def installed(package):
@@ -66,7 +74,8 @@ def report(section):
     for name, commands in groups.items():
         if section in (name, 'doctor'):
             for command in commands:
-                print('\n' + command + '\n' + probe(command)[:3500], flush=True)
+                empty = 'nenhuma rota padrão' if command.startswith('ip route') else 'sem ocorrências'
+                print('\n' + command + '\n' + probe(command, empty=empty)[:3500], flush=True)
     if section in ('doctor', 'hardware'):
         for t in Path('/sys/class/thermal').glob('thermal_zone*/temp'):
             try:
@@ -75,7 +84,7 @@ def report(section):
                 continue
     if section in ('dev', 'info', 'doctor'):
         for tool in TOOLS:
-            print(tool.ljust(12), probe(tool + ' --version').splitlines()[0], flush=True)
+            print(tool.ljust(12), probe(tool + (' version' if tool == 'go' else ' --version')).splitlines()[0], flush=True)
     if section in ('ai', 'doctor'):
         for tool in ['ollama', 'codex', 'llama-cli']:
             print(tool, shutil.which(tool) or 'ausente no PATH')
@@ -121,7 +130,7 @@ def profile(name, action):
 
 def main():
     parser = argparse.ArgumentParser(prog='zyos', description='ZyOS · CEZBYTE')
-    parser.add_argument('--version', action='version', version='ZyOS 1.0.0-alpha.1')
+    parser.add_argument('--version', action='version', version=version())
     commands = parser.add_subparsers(dest='command', required=True)
     for name, description in [('help', 'Mostrar comandos'), ('info', 'Sistema e ferramentas'),
                               ('doctor', 'Diagnóstico de leitura, inclui consulta DNS Debian'),
@@ -151,8 +160,9 @@ def main():
         sp.run(['ollama', 'ls'], check=True, timeout=15,
                env={**os.environ, 'OLLAMA_HOST': '127.0.0.1:11434'})
     elif args.command == 'update':
-        for operation in ('update', 'upgrade'):
-            sp.run(['sudo', 'apt-get', operation], check=True)
+        # Cada kernel do Debian é um pacote novo; upgrade sozinho o deixaria retido.
+        for operation in (['update'], ['upgrade', '--with-new-pkgs']):
+            sp.run(['sudo', 'apt-get', *operation], check=True)
     else:
         report(args.command)
 

@@ -163,12 +163,24 @@ def write_text(path, text):
     temporary.replace(path)
 
 
-def light_values(style):
+def motion_factor(style, name, fallback):
     motion = style.get("motion")
-    factor = motion.get("reducedFactor") if isinstance(motion, dict) else None
-    if not isinstance(factor, (int, float)) or factor < 0:
-        factor = 0
-    return {"blur": "false", "contrast": "false", "animation": f"{factor:g}"}
+    factor = motion.get(name) if isinstance(motion, dict) else None
+    return f"{factor if type(factor) in (int, float) and factor >= 0 else fallback:g}"
+
+
+def light_values(style):
+    return {"blur": "false", "contrast": "false",
+            "animation": motion_factor(style, "reducedFactor", 0)}
+
+
+def registered(state):
+    """Registro do que foi aplicado; entradas malformadas são ignoradas."""
+    applied = state.get("applied")
+    return {key: entry for key, entry in applied.items()
+            if (key in CONFIG or key == "konsole")
+            and isinstance(entry, dict) and {"before", "set"} <= entry.keys()
+            } if isinstance(applied, dict) else {}
 
 
 class Session:
@@ -226,15 +238,22 @@ def run(session, requested=None, attempts=10):
     mode = requested or state.get("mode")
     if mode not in MODES:
         mode = "auto"
-    applied = {key: entry for key, entry in (state.get("applied") or {}).items()
-               if isinstance(entry, dict) and {"before", "set"} <= entry.keys()}
+    applied = registered(state)
     safe = safe_boot()
     kind, name = renderer(attempts)
     profile = decide(mode, safe, kind)
     current = session.read()
     if requested:
         applied = release_changed(current, applied)
-    writes, updated = plan(profile, current, applied, session.light())
+    light = session.light()
+    if requested and profile == "vidro":
+        # Pedido explícito sem registro (arquivo perdido): desfaz os valores leves.
+        before = {"blur": "true",
+                  "animation": motion_factor(read_json(STYLE), "factor", 0.65)}
+        for key, value in light.items():
+            if key not in applied and current.get(key) == value:
+                applied[key] = {"before": before.get(key), "set": value}
+    writes, updated = plan(profile, current, applied, light)
     failed = []
     for key, value in writes.items():
         if not session.write(key, value):
@@ -262,7 +281,7 @@ def status(session):
     print("renderizador:", name or "indeterminado", f"({kind})")
     print("perfil esperado:", decide(mode, safe_boot(), kind))
     print("perfil aplicado:", state.get("profile", "nenhum"))
-    print("valores sob controle:", ", ".join(sorted(state.get("applied") or {})) or "nenhum")
+    print("valores sob controle:", ", ".join(sorted(registered(state))) or "nenhum")
 
 
 def main(argv=None):

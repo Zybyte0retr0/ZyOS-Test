@@ -12,7 +12,7 @@ import sys
 
 from PySide6.QtCore import QEvent, QProcess, Qt, QTimer
 from PySide6.QtGui import QIcon
-from PySide6.QtWidgets import (QApplication, QGridLayout, QLabel, QMessageBox,
+from PySide6.QtWidgets import (QApplication, QGridLayout, QHBoxLayout, QLabel, QMessageBox,
                              QPushButton, QScrollArea, QVBoxLayout, QWidget)
 
 WALL = "/usr/share/wallpapers/ZyOS/CEZBYTE.png"
@@ -182,7 +182,13 @@ class Central(QScrollArea):
         about = QLabel(f"{version_label()}\nDesenvolvido por: CEZBYTE")
         about.setObjectName("about")
         about.setWordWrap(True)
-        layout.addWidget(about)
+        logo = QLabel()
+        logo.setPixmap(QIcon.fromTheme("zyos").pixmap(48, 48))
+        credit = QHBoxLayout()
+        credit.setSpacing(12)
+        credit.addWidget(logo)
+        credit.addWidget(about, 1)
+        layout.addLayout(credit)
         done = QPushButton("Fechar" if control else "Ir para o desktop")
         done.setObjectName("done")
         done.clicked.connect(self.close)
@@ -221,6 +227,7 @@ def main():
         if Path("/run/live/medium").is_dir():
             return 0
     app = QApplication(sys.argv[:1])
+    app.setDesktopFileName("zyos-control" if options.control else "zyos-welcome")
     window = Central(options.control)
     window.show()
     return app.exec()

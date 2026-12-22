@@ -50,7 +50,7 @@ ForegroundNegative=239,100,100
 
 [Colors:Selection]
 BackgroundNormal=79,140,255
-BackgroundAlternate=23,27,35
+BackgroundAlternate=131,186,255
 ForegroundNormal=9,11,15
 ForegroundInactive=9,11,15
 ForegroundLink=9,11,15

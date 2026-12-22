@@ -12,6 +12,7 @@
     "accentStrong": "#F5C400",
     "onAccent": "#0A0A0B",
     "danger": "#EF4444",
+    "dangerText": "#F87171",
     "dangerStrong": "#DC2626",
     "onDanger": "#FFFFFF",
     "success": "#4ADE80",

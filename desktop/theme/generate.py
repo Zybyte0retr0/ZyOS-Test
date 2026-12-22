@@ -46,7 +46,7 @@ def color_scheme():
         return [("BackgroundNormal", rgb(background)), ("BackgroundAlternate", rgb(alternate)),
                 ("ForegroundNormal", rgb(c["text"])), ("ForegroundInactive", rgb(c["textSecondary"])),
                 ("ForegroundActive", rgb(c["accent"])), ("ForegroundLink", rgb(c["link"])),
-                ("ForegroundVisited", rgb(c["accentStrong"])), ("ForegroundNegative", rgb(c["danger"])),
+                ("ForegroundVisited", rgb(c["accentStrong"])), ("ForegroundNegative", rgb(c["dangerText"])),
                 ("ForegroundNeutral", rgb(c["warning"])), ("ForegroundPositive", rgb(c["success"])),
                 ("DecorationFocus", rgb(c["accent"])), ("DecorationHover", rgb(c["accentStrong"]))]
 

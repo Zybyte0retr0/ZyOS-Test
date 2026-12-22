@@ -308,17 +308,19 @@ class Center(QMainWindow):
         name, _ = QFileDialog.getSaveFileName(self, 'Salvar conteúdo do painel', 'zyos.txt')
         if name:
             try:
-                with open(name, 'x', encoding='utf-8') as report:
+                # O diálogo já pediu confirmação para substituir.
+                with open(name, 'w', encoding='utf-8') as report:
                     os.fchmod(report.fileno(), 0o600)
                     report.write(self.log.toPlainText())
             except OSError as error:
-                self.log.setPlainText(str(error))
+                QMessageBox.warning(self, 'Exportar', str(error))
 
 
 if __name__ == '__main__':
     if os.geteuid() == 0:
         sys.exit('Execute o Developer Center em uma sessão de usuário comum.')
     app = QApplication(sys.argv)
+    app.setDesktopFileName('zyos-developer')
     window = Center()
     window.show()
     sys.exit(app.exec())

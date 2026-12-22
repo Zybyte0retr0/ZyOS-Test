@@ -189,6 +189,17 @@ with tempfile.TemporaryDirectory() as folder:
         with patch.dict(run_globals, {"safe_boot": lambda: True}):
             assert run(session, "vidro")["profile"] == "leve"
             assert json.loads(session.state.read_text())["mode"] == "vidro"
+    # Registro corrompido não derruba o ajuste; pedido explícito desfaz valores leves sem registro.
+    for broken in ({"applied": [1]}, {"applied": {"blur": 3, "x": {"before": 1, "set": 2}}}, {"mode": 7}):
+        assert visual["registered"](broken) == {}
+        session.state.write_text(json.dumps(broken))
+        with patch.dict(run_globals, {"SYSTEM_SCHEME": str(scheme), "STYLE": str(Path(folder) / "none"),
+                                      "safe_boot": lambda: False,
+                                      "renderer": lambda attempts: ("software", "simulado")}):
+            assert visual["run"](session)["profile"] == "leve"
+            session.state.unlink()
+            assert visual["run"](session, "vidro")["profile"] == "vidro"
+            assert session.read() == {"blur": "true", "contrast": None, "animation": "0.65", "konsole": None}
 print("OK · perfil visual: software, hardware, indeterminado e escolha manual")
 
 
@@ -196,6 +207,11 @@ def luminance(value):
     levels = [int(n) / 255 for n in value.split(",")]
     linear = [x / 12.92 if x <= .04045 else ((x + .055) / 1.055)**2.4 for x in levels]
     return sum(x * w for x, w in zip(linear, [.2126, .7152, .0722]))
+
+
+def contrast(first, second):
+    high, low = sorted((luminance(first), luminance(second)), reverse=True)
+    return (high + .05) / (low + .05)
 
 
 for name in ["CEZBYTE", "ZyOSNoite", "ZyOSDia"]:
@@ -206,7 +222,10 @@ for name in ["CEZBYTE", "ZyOSNoite", "ZyOSDia"]:
         palette = theme["Colors:" + group]
         values = [luminance(palette[key]) for key in ("ForegroundNormal", "BackgroundNormal")]
         ratios.append((max(values)+.05) / (min(values)+.05))
-    assert min(ratios) >= 4.5
+        # Estados de erro e linhas alternadas também precisam ser legíveis.
+        ratios += [contrast(palette[text], palette[back]) for text in ("ForegroundNormal", "ForegroundNegative")
+                   for back in ("BackgroundNormal", "BackgroundAlternate")]
+    assert min(ratios) >= 4.5, (name, min(ratios))
     print(name, "menor contraste nominal", round(min(ratios), 2))
 
 # Os arquivos versionados precisam bater com tokens.json; uma cópia alterada precisa falhar.
@@ -238,11 +257,6 @@ for group in ("colors", "opacity", "radius", "spacing", "font", "motion"):
 
 def channels(value):
     return ",".join(str(int(value[i:i + 2], 16)) for i in (1, 3, 5))
-
-
-def contrast(first, second):
-    high, low = sorted((luminance(first), luminance(second)), reverse=True)
-    return (high + .05) / (low + .05)
 
 
 def over(front, back, alpha):

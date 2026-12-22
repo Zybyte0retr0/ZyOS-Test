@@ -5,6 +5,7 @@ import subprocess as sp
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.dont_write_bytecode = True
 SRC = Path(__file__).resolve().parents[1] / 'overlay/usr/lib/zyos-dev'
@@ -20,7 +21,15 @@ class Developer(unittest.TestCase):
     def test_cli(self):
         self.assertIn('ZyOS', self.cli('--version').stdout)
         self.assertIn('rustc', self.cli('dev', 'list').stdout)
-        self.assertIn('python3', self.cli('dev', 'status').stdout)
+        self.assertRegex(self.cli('dev', 'status').stdout, r'(?m)^python3 +Python 3\.')
+        for release, expected in [({'ID': 'zyos', 'VERSION_ID': '9.8'}, 'ZyOS 9.8'),
+                                  ({'ID': 'debian', 'VERSION_ID': '13'}, 'ZyOS versão não identificada')]:
+            with patch('platform.freedesktop_os_release', return_value=release):
+                self.assertEqual(backend.version(), expected)
+        with patch('subprocess.run') as run, patch.object(sys, 'argv', ['zyos', 'update']):
+            backend.main()
+        self.assertEqual([call.args[0] for call in run.call_args_list],
+                         [['sudo', 'apt-get', 'update'], ['sudo', 'apt-get', 'upgrade', '--with-new-pkgs']])
         self.assertNotEqual(self.cli('dev', 'install', '--allow-unauthenticated').returncode, 0)
         self.assertNotEqual(self.cli('dev', 'remove', 'python;echo').returncode, 0)
         self.assertNotEqual(self.cli('dev', 'install').returncode, 0)
@@ -44,6 +53,17 @@ class Developer(unittest.TestCase):
             for index in range(5):
                 window.nav.setCurrentRow(index)
                 self.assertEqual(window.pages.currentIndex(), index)
+            target = tmp / 'relatorio.txt'
+            target.write_text('anterior')
+            with patch('center.QFileDialog.getSaveFileName', return_value=(str(target), '')):
+                window.export()
+            self.assertIn('CEZBYTE', target.read_text())
+            with patch('center.QFileDialog.getSaveFileName', return_value=(str(tmp / 'sem/x.txt'), '')), \
+                    patch('center.QMessageBox.warning') as warning:
+                window.export()
+            self.assertEqual(warning.call_count, 1)
+            self.assertIn('CEZBYTE', window.log.toPlainText())
+            target.unlink()
             path = tmp / 'package.json'
             path.write_text('{"dependencies":{"example":"https://secret"}}')
             (tmp / 'app.py').touch()
