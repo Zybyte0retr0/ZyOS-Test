@@ -10,7 +10,7 @@ permissions:
 jobs:
   live:
     runs-on: ubuntu-24.04
-    timeout-minutes: 65
+    timeout-minutes: 140
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -28,11 +28,26 @@ jobs:
           make iso 2>&1 | tee build.log
           make checksums
           echo "::notice::$(head -1 out/next/SHA256SUMS.txt) · $(stat -c %s out/next/*.iso) bytes"
-      - name: Executar CD e USB em BIOS e UEFI
+      - name: QEMU UEFI · USB
         shell: bash
         run: |
           trap 'echo "::error::$(tail -18 vm.log | tr "\n" " " | cut -c1-1200)"' ERR
-          make test 2>&1 | tee vm.log
+          python3 tests/next/boot.py uefi usb 2>&1 | tee -a vm.log
+      - name: QEMU BIOS · CD
+        shell: bash
+        run: |
+          trap 'echo "::error::$(tail -18 vm.log | tr "\n" " " | cut -c1-1200)"' ERR
+          python3 tests/next/boot.py bios cd 2>&1 | tee -a vm.log
+      - name: QEMU UEFI · CD
+        shell: bash
+        run: |
+          trap 'echo "::error::$(tail -18 vm.log | tr "\n" " " | cut -c1-1200)"' ERR
+          python3 tests/next/boot.py uefi cd 2>&1 | tee -a vm.log
+      - name: QEMU BIOS · USB
+        shell: bash
+        run: |
+          trap 'echo "::error::$(tail -18 vm.log | tr "\n" " " | cut -c1-1200)"' ERR
+          python3 tests/next/boot.py bios usb 2>&1 | tee -a vm.log
       - name: Preservar evidências
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

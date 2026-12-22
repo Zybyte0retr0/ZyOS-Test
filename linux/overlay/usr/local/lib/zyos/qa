@@ -11,7 +11,15 @@ exec > >(tee /dev/ttyS0) 2>&1
 trap 'echo "ZYOS_ERROR $LINENO" >/dev/ttyS0' ERR
 echo ZYOS_TERMINAL
 uname -a; cat /etc/os-release; whoami; pwd; ls -la; df -h /; free -h
-kscreen-doctor -o
+# KScreen can start before the Wayland output service is ready.
+for attempt in {1..5}; do
+    if screen=$(timeout -k 2 30 kscreen-doctor -o) && [[ $screen == *Modes:* && $screen == *'*'* ]]; then
+        printf '%s\n' "$screen"
+        break
+    fi
+    if (( attempt == 5 )); then echo ZYOS_ERROR_SCREEN >/dev/ttyS0; exit 1; fi
+    sleep 3
+done
 /usr/local/lib/zyos/input-test
 chromium --version
 zyos --version
