@@ -67,6 +67,11 @@ setting() { kreadconfig6 --file "$1" --group "$2" --key "$3"; }
 panels=$(dbus-send --session --print-reply=literal --dest=org.kde.plasmashell /PlasmaShell \
     org.kde.PlasmaShell.evaluateScript 'string:print("n=" + panels().length)')
 [[ $panels == *n=1* ]]
+# Pastas do usuário na lateral do Dolphin e ícone do instalador na área de trabalho.
+desktop=$(xdg-user-dir DESKTOP)
+[[ $desktop != "$HOME" && -x $desktop/calamares-install-debian.desktop ]]
+documents=$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1]))' "$(xdg-user-dir DOCUMENTS)")
+grep -F "file://$documents" ~/.local/share/user-places.xbel
 zyos-visual --status
 jq -e '.profile == "leve" and .kind == "software"' ~/.config/zyos/visual.json
 [[ $(zyos --version) == "ZyOS $(. /etc/os-release && echo "$VERSION_ID")" ]]
