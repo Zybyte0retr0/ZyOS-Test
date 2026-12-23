@@ -21,10 +21,10 @@ Prévia Linux x86-64 para teste em VM, com Debian 13 e Plasma Wayland.
 
 | Alpha 1 | Alpha 2 | Alpha 3 | Alpha 4 |
 | --- | --- | --- | --- |
-| ![Área de trabalho da Alpha 1, azul, com tema Breeze](https://raw.githubusercontent.com/Zybyte0retr0/ZyOS-Test/v1.0.0-alpha.4/docs/galeria/1.0.0/alpha.1-desktop.webp) | ![Área de trabalho da Alpha 2, com cores CEZBYTE e ícones Breeze](https://raw.githubusercontent.com/Zybyte0retr0/ZyOS-Test/v1.0.0-alpha.4/docs/galeria/1.0.0/alpha.2-desktop.webp) | ![Área de trabalho da Alpha 3, com Black Glass e ícones próprios](https://raw.githubusercontent.com/Zybyte0retr0/ZyOS-Test/v1.0.0-alpha.4/docs/galeria/1.0.0/alpha.3-desktop.webp) | ![Área de trabalho da Alpha 4, com barra de vidro](https://raw.githubusercontent.com/Zybyte0retr0/ZyOS-Test/v1.0.0-alpha.4/docs/galeria/1.0.0/alpha.4-desktop.webp) |
+| ![Área de trabalho da Alpha 1, azul, com tema Breeze](https://raw.githubusercontent.com/Zybyte0retr0/ZyOS-Test/v1.0.0-alpha.4/docs/galeria/1.0.0/alpha.1-desktop.webp) | ![Área de trabalho da Alpha 2, com cores CEZBYTE e ícones Breeze](https://raw.githubusercontent.com/Zybyte0retr0/ZyOS-Test/v1.0.0-alpha.4/docs/galeria/1.0.0/alpha.2-desktop.webp) | ![Área de trabalho da Alpha 3, com Black Glass e ícones próprios](https://raw.githubusercontent.com/Zybyte0retr0/ZyOS-Test/v1.0.0-alpha.4/docs/galeria/1.0.0/alpha.3-desktop.webp) | ![Área de trabalho da Alpha 4, com título, ferramentas e lateral em uma folha única](https://raw.githubusercontent.com/Zybyte0retr0/ZyOS-Test/v1.0.0-alpha.4/docs/galeria/1.0.0/alpha.4-desktop.webp) |
 | ![Boot da Alpha 1, só com o nome](https://raw.githubusercontent.com/Zybyte0retr0/ZyOS-Test/v1.0.0-alpha.4/docs/galeria/1.0.0/alpha.1-boot.webp) | ![Boot da Alpha 2, com a logo](https://raw.githubusercontent.com/Zybyte0retr0/ZyOS-Test/v1.0.0-alpha.4/docs/galeria/1.0.0/alpha.2-boot.webp) | ![Boot da Alpha 3, com a logo](https://raw.githubusercontent.com/Zybyte0retr0/ZyOS-Test/v1.0.0-alpha.4/docs/galeria/1.0.0/alpha.3-boot.webp) | ![Boot da Alpha 4, com a logo](https://raw.githubusercontent.com/Zybyte0retr0/ZyOS-Test/v1.0.0-alpha.4/docs/galeria/1.0.0/alpha.4-boot.webp) |
 
-Mesmo teste automático, mesma máquina virtual, sem retoques.
+Mesmo teste automático, mesma máquina virtual, sem retoques. Ela não tem placa de vídeo, por isso as superfícies aparecem sólidas.
 
 | | Alpha 1 | Alpha 2 | Alpha 3 | Alpha 4 |
 | --- | --- | --- | --- | --- |
