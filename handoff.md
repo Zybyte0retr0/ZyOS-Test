@@ -43,7 +43,7 @@
 - [ ] `bios-cd-early.png` e `bios-usb-early.png` da Release saíram pretas: a captura ocorre em 10 s fixos e pegou o modo texto. Trocar por espera pela tela gráfica em `tests/next/boot.py`.
 - [ ] Avisos nas notas das Alphas 1 e 2 não aplicados: a API recusa com 403. O texto é entregue ao proprietário.
 
-- [ ] **Alpha 4, vidro nas janelas**: estilo `desktop/glass/`, perfis em `zyos-visual`, lâmina `Glass.qml`. Visto no Dolphin em VM com desfoque; Boas-vindas e Developer Center ainda não vistos com desfoque. README e notas ainda descrevem a Alpha 3.
+- [ ] **Alpha 4, vidro nas janelas**: estilo `desktop/glass/`, perfis em `zyos-visual`, lâmina `Glass.qml`. Visto no Dolphin em VM com desfoque; Boas-vindas e Developer Center ainda não vistos com desfoque. README e notas ainda descrevem a Alpha 3. A barra fica sempre translúcida por `etc/skel/.config/plasmashellrc` (Panel 2), conferido no laboratório; falta ver na VM e na CI.
 
 ## Próximos passos (em ordem)
 1. Alpha 4: validar na CI o estilo de vidro compilado em `linux/prepare`, inspecionar as capturas e atualizar README, notas, galeria e relatório. Publicar só com autorização.

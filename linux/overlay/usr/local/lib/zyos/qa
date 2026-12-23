@@ -68,6 +68,10 @@ setting() { kreadconfig6 --file "$1" --group "$2" --key "$3"; }
 panels=$(dbus-send --session --print-reply=literal --dest=org.kde.plasmashell /PlasmaShell \
     org.kde.PlasmaShell.evaluateScript 'string:print("n=" + panels().length)')
 [[ $panels == *n=1* ]]
+# O vidro da barra e do menu não pode fechar quando uma janela encosta.
+opacity=$(dbus-send --session --print-reply=literal --dest=org.kde.plasmashell /PlasmaShell \
+    org.kde.PlasmaShell.evaluateScript 'string:print(panels()[0].opacity)')
+[[ $opacity == *translucent* ]]
 # Menu iniciar, tarefas, bandeja, central e relógio presentes no painel carregado.
 widgets=$(dbus-send --session --print-reply=literal --dest=org.kde.plasmashell /PlasmaShell \
     org.kde.PlasmaShell.evaluateScript 'string:print(panels()[0].widgets().map(function(w){return w.type}).join(" "))')

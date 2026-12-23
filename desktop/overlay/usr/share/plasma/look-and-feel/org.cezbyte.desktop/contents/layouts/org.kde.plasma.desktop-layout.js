@@ -12,6 +12,7 @@ panel.height = 52;
 panel.floating = true;
 panel.lengthMode = "fill";
 panel.hiding = "none";
+// A transparência fixa vem de etc/skel/.config/plasmashellrc: o Plasma 6.3 ignora panel.opacity aqui.
 
 // Com dois espaçadores flexíveis, o Plasma centraliza o conjunto entre eles na tela.
 panel.addWidget("org.kde.plasma.panelspacer");
