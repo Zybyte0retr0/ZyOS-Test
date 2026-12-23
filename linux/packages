@@ -1,5 +1,5 @@
 linux-image-amd64 initramfs-tools systemd-sysv systemd-timesyncd udev dbus-user-session dbus-x11 libpam-systemd live-boot live-boot-initramfs-tools live-config live-config-systemd live-tools user-setup sudo locales keyboard-configuration console-setup kbd
-calamares calamares-settings-debian grub2-common grub-pc-bin grub-efi-amd64-bin efibootmgr os-prober cryptsetup-initramfs btrfs-progs exfatprogs ntfs-3g dosfstools e2fsprogs squashfs-tools parted
+calamares calamares-settings-debian grub2-common grub-pc-bin grub-efi-amd64-bin efibootmgr os-prober cryptsetup-initramfs btrfs-progs exfatprogs ntfs-3g dosfstools e2fsprogs squashfs-tools parted cracklib-runtime
 apparmor apparmor-utils ufw polkitd pkexec xdg-user-dirs xdg-utils shared-mime-info kde-config-gtk-style kwin-x11 plasma-workspace-data plasma-widgets-addons kio-fuse udisks2 upower udisks2-btrfs
 network-manager network-manager-openvpn wpasupplicant wireless-regdb rfkill bluez modemmanager usbutils pciutils acpid dmidecode lm-sensors ethtool
 pipewire-audio wireplumber pipewire-alsa pipewire-pulse libspa-0.2-bluetooth alsa-utils pulseaudio-utils pipewire-v4l2 xdg-desktop-portal

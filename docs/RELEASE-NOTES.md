@@ -1,7 +1,7 @@
 # ZyOS 1.0.0-alpha.2 · CEZBYTE
 
 > [!WARNING]
-> **Não instale o ZyOS em um disco com dados.** A instalação completa em disco ainda não foi testada. Na Alpha 1, o instalador aborta depois de particionar o disco, o que pode causar perda de dados. A causa foi corrigida nesta versão e a etapa é simulada no build, mas nenhuma instalação real foi concluída. Use somente como sistema Live, de preferência em máquina virtual.
+> **O instalador não abre nas Alphas 1 e 2 publicadas.** Um erro de configuração o encerra antes da primeira tela, então nenhum disco é tocado. Use as duas somente como sistema Live, de preferência em máquina virtual. A correção está na branch de desenvolvimento e será publicada em uma próxima versão.
 
 Prévia Linux x86-64 para teste em VM, com Debian 13 e Plasma Wayland.
 

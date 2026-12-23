@@ -1,10 +1,14 @@
 # Alterações do ZyOS
 
+## Em desenvolvimento
+
+- Instalador: volta a abrir. Nas Alphas 1 e 2 ele encerrava antes da primeira tela. Senhas válidas são aceitas, o fuso inicial é São Paulo e os links levam ao projeto ZyOS. O build abre o instalador real e valida uma senha.
+
 ## 1.0.0-alpha.2 · Tema CEZBYTE
 
 - Tema CEZBYTE derivado de tokens para Plasma, KWin, Konsole e aplicativos próprios, com perfil leve em renderização por software. Noite e Dia continuam disponíveis.
 - Logo oficial no boot, no menu, na Central, no instalador e em Sobre o Sistema.
-- Instalador: a remoção de pacotes que abortava a instalação foi corrigida e é simulada no build. Opções de boot preservadas e detecção de outros sistemas ligada.
+- Instalador: lista de remoção de pacotes corrigida e simulada no build. O instalador, porém, não abre nesta versão. Opções de boot preservadas e detecção de outros sistemas ligada.
 - A sessão Live não bloqueia mais a tela. `zyos update` recebe kernels novos e a identidade sobrevive às atualizações da Debian.
 - Firmwares NVIDIA, Broadcom e Intel SOF, microcódigos e idiomas do Chromium.
 

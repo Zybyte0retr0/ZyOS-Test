@@ -1,0 +1,26 @@
+#!/bin/bash
+# Abre o instalador real, sem tela e sem iniciar a instalação, e exige que ele
+# carregue marca, apresentação e módulos em vez de encerrar.
+set -uo pipefail
+log=$(mktemp)
+home=$(mktemp -d)
+HOME=$home XDG_RUNTIME_DIR=$home QT_QPA_PLATFORM=offscreen \
+    timeout -k 5 "${1:-25}" dbus-run-session calamares -d >"$log" 2>&1
+code=$?
+if [ "$code" != 124 ] || grep -E 'FATAL|key not found|not found in branding' "$log" || ! grep -q 'STARTUP: Window now visible' "$log"; then
+    echo "O instalador não abriu (código $code)"
+    tail -40 "$log"
+    exit 1
+fi
+rm -rf "$log" "$home"
+# A tela de usuário recusa qualquer senha se o dicionário não existir.
+python3 -I - <<'PY' || exit 1
+import ctypes
+quality = ctypes.CDLL('libpwquality.so.1')
+quality.pwquality_default_settings.restype = ctypes.c_void_p
+quality.pwquality_check.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_void_p]
+detail = ctypes.c_void_p()
+result = quality.pwquality_check(quality.pwquality_default_settings(), b'caixa-verde-montanha-7', None, None, ctypes.byref(detail))
+assert result >= 0, f'senha válida recusada pelo instalador (código {result})'
+PY
+echo 'OK · o instalador abre'

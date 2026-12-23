@@ -104,7 +104,7 @@ grep -q '^ *- systemd-journal$' /etc/calamares/modules/users.conf
 sed -i 's/minLength: -1/minLength: 10/' /etc/calamares/modules/users.conf
 sed -i '/^Name\[/d;s/^Name=.*/Name=Instalar ZyOS/;s/^Icon=.*/Icon=drive-harddisk/' /usr/share/applications/calamares-install-debian.desktop
 sed -i '/^sudo mv/d;s|^pkexec calamares$|pkexec /usr/bin/calamares|' /usr/bin/calamares-install-debian
-sed -i -E "s/Debian GNU.Linux/ZyOS • CEZBYTE/;s/Debian 13/ZyOS $version/g;s/: +Debian$/: ZyOS/;s/: +13$/: $version/;/^slideshow:/d" /etc/calamares/branding/debian/branding.desc
+sed -i -E "s/Debian GNU.Linux/ZyOS • CEZBYTE/;s/Debian 13/ZyOS $version/g;s/: +Debian$/: ZyOS/;s/: +13$/: $version/" /etc/calamares/branding/debian/branding.desc
 install -m644 /usr/share/icons/hicolor/256x256/apps/zyos.png /etc/calamares/branding/debian/zyos-logo.png
 test -f /etc/xdg/autostart/calamares-desktop-icon.desktop
 sed -i -E 's/"(debian-logo|welcome)\.png"/"zyos-logo.png"/' /etc/calamares/branding/debian/branding.desc
@@ -118,6 +118,12 @@ with open('/stage/desktop/theme/tokens.json', encoding='utf-8') as source:
 path = '/etc/calamares/branding/debian/branding.desc'
 with open(path, encoding='utf-8') as source:
     text = source.read()
+base = 'https://github.com/Zybyte0retr0/ZyOS-Test'
+for key, link in (('productUrl', base), ('supportUrl', base + '/issues'), ('donateUrl', base),
+                  ('knownIssuesUrl', base + '/blob/main/docs/KNOWN-ISSUES.md'),
+                  ('releaseNotesUrl', base + '/releases')):
+    text, found = re.subn(rf'(?m)^( +{key}: +)\S+$', lambda hit: hit[1] + link, text)
+    assert found == 1, key
 style = ''.join(f'   {key}: "{colors[token]}"\n' for key, token in (
     ('SidebarBackground', 'base'), ('SidebarText', 'text'),
     ('SidebarTextCurrent', 'onAccent'), ('SidebarBackgroundCurrent', 'accent')))
@@ -126,7 +132,14 @@ text, found = re.subn(r'(?m)^style:[ \t]*\n(?:[ \t]+.*\n|[ \t]*\n)*', lambda _: 
 assert found == 1, 'bloco style ausente em branding.desc'
 with open(path, 'w', encoding='utf-8') as target:
     target.write(text)
+with open('/stage/linux/calamares/show.qml', encoding='utf-8') as source:
+    show = re.sub(r'@(\w+)@', lambda found: colors[found[1]], source.read())
+with open('/etc/calamares/branding/debian/show.qml', 'w', encoding='utf-8') as target:
+    target.write(show)
 PY
+install -m644 linux/calamares/locale.conf /etc/calamares/modules/locale.conf
+# Só ler a configuração não basta: o Calamares precisa abrir e montar as telas.
+bash linux/calamares/check
 if ! test -e /etc/default/grub; then cp /usr/share/grub/default/grub /etc/default/grub; fi
 mkdir -p /etc/default/grub.d
 # grub.d vale mais que /etc/default/grub: a linha do kernel fica só no arquivo
