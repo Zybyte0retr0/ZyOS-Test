@@ -38,8 +38,8 @@
 - [x] ISO de `0542b2e` instalada sem alterações em BIOS e UEFI, pela tela, com boot pelo disco e login — `docs/TEST-REPORT.md`
 
 ## Em andamento / Alterações parciais
-- [ ] **Alpha 3 pronta, sem publicar.** Candidata `23ac538`, execução 51429583188, quatro cenários em 33 a 36 s, ISO de 1.945.790.464 bytes, SHA-256 `f779a08cd18e7771c60c524736a1fd2231c1371fc25707443ffb66b75b73b364`. Para publicar, com autorização: integrar esta branch em `next/linux` com `[preview]`.
-- [ ] A página inicial do GitHub mostra a `main`, ainda com o README do Core 0.4.3. Falta uma pull request, quando o proprietário pedir.
+- [ ] **Alpha 3 em publicação**, autorizada pelo proprietário em 23/12/2026, pela `next/linux`. Última candidata testada: `23ac538`, execução 51429583188, quatro cenários em 33 a 36 s, ISO de 1.945.790.464 bytes, SHA-256 `f779a08cd18e7771c60c524736a1fd2231c1371fc25707443ffb66b75b73b364`.
+- [ ] A página inicial do GitHub mostra a `main`, ainda com o README do Core 0.4.3. A pull request para a `main` foi pedida pelo proprietário. A integração é decisão dele.
 - [ ] `bios-cd-early.png` e `bios-usb-early.png` da Release saíram pretas: a captura ocorre em 10 s fixos e pegou o modo texto. Trocar por espera pela tela gráfica em `tests/next/boot.py`.
 - [ ] Avisos nas notas das Alphas 1 e 2 não aplicados: a API recusa com 403. O texto é entregue ao proprietário.
 
@@ -49,7 +49,11 @@
 3. Medir desfoque, quadros e latência em máquina física com aceleração (`docs/design/PERFORMANCE.md`).
 4. Separar validação e promoção do artefato em `linux.yml`, para revisar as capturas antes de publicar.
 
+## Erros encontrados na auditoria
+Seção escrita pelo subagente de auditoria. Cada item traz arquivo, linha e evidência. Confirmar antes de corrigir.
+
 ## Decisões técnicas e restrições importantes
+- **Pedido do proprietário:** manter o papel de parede Black Glass. Layout de Windows 11 com acabamento de macOS e vidro nas superfícies do sistema: menu, central, arquivos e bordas.
 - A especificação exige commits em `next/linux`. A sessão Claude só pode enviar para `claude/nifty-volta-0xuzb6`, então falta integrar esta branch em `next/linux`.
 - `linux.yml` dispara por push em `main` e `next/linux`, por PR nos caminhos listados ou manualmente. As branches `claude/nifty-volta-0xuzb6` e `feature/black-glass-design` geram ISO, mas o job `publish` não roda nelas.
 - **Não use `[preview]` em commits antes do passo 7:** em `next/linux` ele publica assim que o job `live` passa, sem revisão visual.
