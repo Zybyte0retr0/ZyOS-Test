@@ -88,6 +88,10 @@ jq -e '.profile == "performance" and .kind == "software"' ~/.config/zyos/visual.
 journalctl -b -n 1 --no-pager
 # A conta Live não tem senha: pedir o bloqueio não pode bloquear a sessão.
 [[ $(setting kscreenlockerrc Daemon Autolock) == false ]]
+# Parada, a sessão Live não pode suspender durante uma instalação.
+for source in AC Battery; do
+    [[ $(kreadconfig6 --file powerdevilrc --group $source --group SuspendAndShutdown --key AutoSuspendAction) == 0 ]]
+done
 saver() { timeout 10 dbus-send --session --print-reply=literal --dest=org.freedesktop.ScreenSaver \
     /ScreenSaver "org.freedesktop.ScreenSaver.$1"; }
 saver Lock || true

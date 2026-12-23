@@ -3,7 +3,7 @@
 ## 1.0.0-alpha.3 · Black Glass
 
 - Black Glass: menu iniciar, Central de controle e Personalização próprios sobre os modelos nativos do Plasma, tema de ícones, sete papéis de parede, fonte Inter, alto contraste e três perfis visuais. Login, bloqueio e instalador seguem a mesma identidade. Veja o [sistema de design](docs/design/DESIGN_SYSTEM.md).
-- Instalador: volta a abrir. Nas Alphas 1 e 2 ele encerrava antes da primeira tela. Senhas válidas são aceitas, o fuso inicial é São Paulo e os links levam ao projeto ZyOS. O build abre o instalador real e valida uma senha. As opções de criptografia e entrada automática mostram a caixa de seleção no tema escuro.
+- Instalador: volta a abrir. Nas Alphas 1 e 2 ele encerrava antes da primeira tela. Senhas válidas são aceitas, o fuso inicial é São Paulo e os links levam ao projeto ZyOS. O build abre o instalador real e valida uma senha. As opções de criptografia e entrada automática mostram a caixa de seleção no tema escuro. A sessão Live não suspende sozinha, para não interromper uma instalação em notebook.
 
 ## 1.0.0-alpha.2 · Tema CEZBYTE
 

@@ -18,6 +18,9 @@ printf '[Daemon]\nAutolock=false\nLockOnResume=false\n' >/etc/xdg/kscreenlockerr
 if ! grep -qs '^action/lock_screen=false$' /etc/xdg/kdeglobals; then
     printf '\n[KDE Action Restrictions][$i]\naction/lock_screen=false\n' >>/etc/xdg/kdeglobals
 fi
+# O instalador roda como root e não consegue inibir a suspensão da sessão. Sem
+# isto, um notebook parado poderia suspender no meio da cópia. Bateria fraca mantém o padrão.
+printf '[AC][SuspendAndShutdown]\nAutoSuspendAction=0\n\n[Battery][SuspendAndShutdown]\nAutoSuspendAction=0\n' >/etc/xdg/powerdevilrc
 # Grant only the fixed graphical installer to a local active console.
 cat >/etc/polkit-1/rules.d/49-zyos-live.rules <<'RULE'
 polkit.addRule(function(action, subject) {
