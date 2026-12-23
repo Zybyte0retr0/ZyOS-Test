@@ -1,12 +1,12 @@
 # Handoff
 
 ## Contexto e objetivo atual
-- **Resumo:** ZyOS é uma ISO Live Linux x86-64 (Debian 13 + Plasma 6). O objetivo é produzir, testar e publicar a pré-release `v1.0.0-alpha.2` com a identidade visual CEZBYTE: vidro fumê, foco amarelo e vermelho contido. Objetivo imediato: validar o tema CEZBYTE na ISO gerada pela CI. O tema está implementado; publicação e medições ficam para depois.
+- **Resumo:** ZyOS é uma ISO Live Linux x86-64 (Debian 13 + Plasma 6). O objetivo é produzir, testar e publicar a pré-release `v1.0.0-alpha.2` com a identidade visual CEZBYTE: vidro fumê, foco amarelo e vermelho contido. A Alpha 2 está publicada. Objetivo imediato: testar uma instalação completa em disco virtual.
 - **Arquivos de referência:**
   - Especificação: `ZyOS-Alpha-2-Prompt-Codex.md`, em posse do proprietário. **Não está no repositório.** Os "§" abaixo se referem a ela.
   - Branch de trabalho: `claude/nifty-volta-0xuzb6`. Base: `fcb2ecbe3d9818a1b30b2618e4eba73d97d0311b`, que é a ponta de `next/linux` e a tag `v1.0.0-alpha.1`.
   - `docs/DESIGN.md`, `docs/TEST-REPORT.md`, `docs/KNOWN-ISSUES.md`, `docs/BUILD.md`, `docs/IMPLEMENTATION-STATUS.md`.
-- **Atualizado em:** 2026-12-23 12:12 UTC
+- **Atualizado em:** 2026-12-23 12:28 UTC
 
 ## Concluído e validado
 - [x] Base conferida: `next/linux` não avançou além da referência, e a Alpha 1 está publicada como pré-release — nenhum arquivo alterado
@@ -26,15 +26,16 @@
 - [x] Pastas do usuário criadas antes da sessão e ícone do instalador posto por `9998-zyos`; o script da Debian falha com o espaço de "Área de trabalho" (reproduzido em chroot)
 - [x] `VERSION` em `1.0.0-alpha.2`, com notas, README, CHANGELOG e relatório atualizados
 - [x] ISO `1.0.0-alpha.2` de `7a56dff` aprovada nos quatro cenários (execução 51326826553, 33 a 37 s), capturas inspecionadas. SHA-256 `c292867bca58e4b435ebd21945d7b89666c3c54741966dc2657170cfc941e4bc`
+- [x] **`v1.0.0-alpha.2` publicada como pré-release** pela execução 51329262067. Tag em `162f9d9`, 22 anexos, hashes conferidos, quatro cenários em 33 a 38 s. ISO de 1.927.428.096 bytes, SHA-256 `3a2fe10b63ceabb4e0876ecd95626f0485703a8378ae57676f001ae80872534e`. Nunca mover a tag
 
 ## Em andamento / Alterações parciais
-- [ ] Publicação de `v1.0.0-alpha.2` autorizada pelo proprietário e disparada por push em `next/linux` com `[preview]`. O fluxo recompila: conferir tag, anexos e capturas da ISO publicada.
+- [ ] `bios-cd-early.png` e `bios-usb-early.png` da Release saíram pretas: a captura ocorre em 10 s fixos e pegou o modo texto. O mesmo boot mostrou a logo nas duas execuções anteriores. Trocar o tempo fixo por espera pela tela gráfica em `tests/next/boot.py`.
 - [ ] Aviso nas notas da Alpha 1 não aplicado, pelo mesmo 403. O texto foi entregue ao proprietário.
 
 ## Próximos passos (em ordem)
 1. Testar uma instalação completa em disco virtual descartável, com reinício, e tratar os pacotes do GRUB (`docs/KNOWN-ISSUES.md`).
 3. Estender `qa`, `tests/next/boot.py` e `linux/release` com `01-desktop.png` a `05-fallback.png`, medir RAM e tempo contra a Alpha 1 (§5) e verificar 1920×1080 e escala de 125%.
-4. Separar validação e promoção do artefato em `linux.yml`, atualizar `VERSION`, README e docs, revisar as capturas e publicar (§6), com autorização do proprietário.
+4. Separar validação e promoção do artefato em `linux.yml`, para revisar as capturas antes de publicar a próxima versão.
 
 ## Decisões técnicas e restrições importantes
 - A especificação exige commits em `next/linux`. A sessão Claude só pode enviar para `claude/nifty-volta-0xuzb6`, então falta integrar esta branch em `next/linux`.
