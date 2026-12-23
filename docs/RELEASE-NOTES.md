@@ -1,52 +1,54 @@
-# ZyOS 1.0.0-alpha.3 · CEZBYTE
+# ZyOS 1.0.0-alpha.4 · CEZBYTE
 
 Prévia Linux x86-64 para teste em VM, com Debian 13 e Plasma Wayland.
 
 ## Novidades
 
-- **O instalador volta a abrir.** Nas Alphas 1 e 2, um erro de configuração o encerrava antes da primeira tela. Senhas válidas passam a ser aceitas e o fuso inicial é São Paulo.
-- **Menu iniciar próprio**, com busca, aplicativos fixados, recentes e energia, pelo mouse ou pelo teclado.
-- **Central de controle**, com rede, som, brilho, bateria, modo noturno e Não perturbe. Cada módulo só aparece se o recurso existe na máquina.
-- **Personalização** de papel de parede, vidro, movimento, contraste e barra.
-- Ícones, sete papéis de parede novos e fonte Inter. Login, bloqueio e instalador com a mesma identidade.
+- **Vidro de verdade no sistema:** no gerenciador de arquivos, título, ferramentas e lateral formam uma folha única de vidro, com a lista sólida para ler bem. Personalização, Ajustes, Boas-vindas e Developer Center seguem o mesmo desenho.
+- **Menu iniciar, barra e Central mais transparentes**, com luz na borda superior. O vidro continua quando uma janela encosta na barra.
+- **Central pronta no primeiro clique**, já no tamanho certo.
+- **Correções da auditoria:** acentos no Developer Center, avisos da Personalização e reconstrução da ISO no Windows.
 
-| Menu iniciar | Central de controle e notificações |
+| Menu iniciar | Arquivos |
 | --- | --- |
-| ![Menu iniciar com aplicativos fixados e recentes](https://raw.githubusercontent.com/Zybyte0retr0/ZyOS-Test/v1.0.0-alpha.3/docs/design/screenshots/17-menu-ultra.webp) | ![Central com rede e brilho ao lado de duas notificações](https://raw.githubusercontent.com/Zybyte0retr0/ZyOS-Test/v1.0.0-alpha.3/docs/design/screenshots/05-notificacoes-ultra.webp) |
-| **Personalização** | **Visão geral** |
-| ![Página de personalização com papéis de parede](https://raw.githubusercontent.com/Zybyte0retr0/ZyOS-Test/v1.0.0-alpha.3/docs/design/screenshots/12-personalizacao.webp) | ![Visão geral das janelas](https://raw.githubusercontent.com/Zybyte0retr0/ZyOS-Test/v1.0.0-alpha.3/docs/design/screenshots/18-visao-geral-ultra.webp) |
-| **Arquivos** | **Login** |
-| ![Gerenciador de arquivos com pastas amarelas](https://raw.githubusercontent.com/Zybyte0retr0/ZyOS-Test/v1.0.0-alpha.3/docs/design/screenshots/07-arquivos.webp) | ![Tela de login escura com foco amarelo](https://raw.githubusercontent.com/Zybyte0retr0/ZyOS-Test/v1.0.0-alpha.3/docs/design/screenshots/19-login.webp) |
+| ![Menu iniciar de vidro sobre o papel de parede](https://raw.githubusercontent.com/Zybyte0retr0/ZyOS-Test/v1.0.0-alpha.4/docs/design/screenshots/20-menu-vidro.webp) | ![Gerenciador de arquivos com lateral de vidro](https://raw.githubusercontent.com/Zybyte0retr0/ZyOS-Test/v1.0.0-alpha.4/docs/design/screenshots/22-arquivos-vidro.webp) |
+| **Central de controle** | **Personalização** |
+| ![Central de controle de vidro com rede e brilho](https://raw.githubusercontent.com/Zybyte0retr0/ZyOS-Test/v1.0.0-alpha.4/docs/design/screenshots/21-central-vidro.webp) | ![Personalização com papéis de parede sobre vidro](https://raw.githubusercontent.com/Zybyte0retr0/ZyOS-Test/v1.0.0-alpha.4/docs/design/screenshots/23-personalizacao-vidro.webp) |
+| **Developer Center** | **Login** |
+| ![Developer Center com fundo de vidro](https://raw.githubusercontent.com/Zybyte0retr0/ZyOS-Test/v1.0.0-alpha.4/docs/design/screenshots/24-developer-center-vidro.webp) | ![Tela de login escura com foco amarelo](https://raw.githubusercontent.com/Zybyte0retr0/ZyOS-Test/v1.0.0-alpha.4/docs/design/screenshots/19-login.webp) |
 
 ## Comparação com as versões anteriores
 
-| Alpha 1 | Alpha 2 | Alpha 3 |
-| --- | --- | --- |
-| ![Área de trabalho da Alpha 1, azul, com tema Breeze](https://raw.githubusercontent.com/Zybyte0retr0/ZyOS-Test/v1.0.0-alpha.3/docs/galeria/1.0.0/alpha.1-desktop.webp) | ![Área de trabalho da Alpha 2, com cores CEZBYTE e ícones Breeze](https://raw.githubusercontent.com/Zybyte0retr0/ZyOS-Test/v1.0.0-alpha.3/docs/galeria/1.0.0/alpha.2-desktop.webp) | ![Área de trabalho da Alpha 3, com Black Glass e ícones próprios](https://raw.githubusercontent.com/Zybyte0retr0/ZyOS-Test/v1.0.0-alpha.3/docs/galeria/1.0.0/alpha.3-desktop.webp) |
-| ![Boot da Alpha 1, só com o nome](https://raw.githubusercontent.com/Zybyte0retr0/ZyOS-Test/v1.0.0-alpha.3/docs/galeria/1.0.0/alpha.1-boot.webp) | ![Boot da Alpha 2, com a logo](https://raw.githubusercontent.com/Zybyte0retr0/ZyOS-Test/v1.0.0-alpha.3/docs/galeria/1.0.0/alpha.2-boot.webp) | ![Boot da Alpha 3, com a logo](https://raw.githubusercontent.com/Zybyte0retr0/ZyOS-Test/v1.0.0-alpha.3/docs/galeria/1.0.0/alpha.3-boot.webp) |
+| Alpha 1 | Alpha 2 | Alpha 3 | Alpha 4 |
+| --- | --- | --- | --- |
+| ![Área de trabalho da Alpha 1, azul, com tema Breeze](https://raw.githubusercontent.com/Zybyte0retr0/ZyOS-Test/v1.0.0-alpha.4/docs/galeria/1.0.0/alpha.1-desktop.webp) | ![Área de trabalho da Alpha 2, com cores CEZBYTE e ícones Breeze](https://raw.githubusercontent.com/Zybyte0retr0/ZyOS-Test/v1.0.0-alpha.4/docs/galeria/1.0.0/alpha.2-desktop.webp) | ![Área de trabalho da Alpha 3, com Black Glass e ícones próprios](https://raw.githubusercontent.com/Zybyte0retr0/ZyOS-Test/v1.0.0-alpha.4/docs/galeria/1.0.0/alpha.3-desktop.webp) | ![Área de trabalho da Alpha 4, com barra de vidro](https://raw.githubusercontent.com/Zybyte0retr0/ZyOS-Test/v1.0.0-alpha.4/docs/galeria/1.0.0/alpha.4-desktop.webp) |
+| ![Boot da Alpha 1, só com o nome](https://raw.githubusercontent.com/Zybyte0retr0/ZyOS-Test/v1.0.0-alpha.4/docs/galeria/1.0.0/alpha.1-boot.webp) | ![Boot da Alpha 2, com a logo](https://raw.githubusercontent.com/Zybyte0retr0/ZyOS-Test/v1.0.0-alpha.4/docs/galeria/1.0.0/alpha.2-boot.webp) | ![Boot da Alpha 3, com a logo](https://raw.githubusercontent.com/Zybyte0retr0/ZyOS-Test/v1.0.0-alpha.4/docs/galeria/1.0.0/alpha.3-boot.webp) | ![Boot da Alpha 4, com a logo](https://raw.githubusercontent.com/Zybyte0retr0/ZyOS-Test/v1.0.0-alpha.4/docs/galeria/1.0.0/alpha.4-boot.webp) |
 
 Mesmo teste automático, mesma máquina virtual, sem retoques.
 
-| | Alpha 1 | Alpha 2 | Alpha 3 |
-| --- | --- | --- | --- |
-| Instalador | Não abre | Não abre | Abre, com senhas válidas aceitas |
-| Bloqueio da sessão Live | Trava após 5 minutos | Corrigido | Corrigido |
-| Menu iniciar | Kickoff | Kickoff | Próprio, com busca e fixados |
-| Central de controle rápida | Não | Não | Rede, som, brilho, bateria e Não perturbe |
-| Ícones | Breeze | Breeze | CEZBYTE, com Breeze nos demais |
-| Papéis de parede próprios | 0 | 1 | 8 |
-| Perfis visuais | Não | Automático leve | Ultra, Balanceado e Performance |
-| Alto contraste e movimento reduzido em um clique | Não | Não | Sim |
-| Atualização do kernel por `zyos update` | Não | Sim | Sim |
-| Tamanho da ISO | 1,72 GB | 1,93 GB | 1,95 GB |
+| | Alpha 1 | Alpha 2 | Alpha 3 | Alpha 4 |
+| --- | --- | --- | --- | --- |
+| Instalador | Não abre | Não abre | Abre, com senhas válidas aceitas | Abre, com senhas válidas aceitas |
+| Bloqueio da sessão Live | Trava após 5 minutos | Corrigido | Corrigido | Corrigido |
+| Menu iniciar | Kickoff | Kickoff | Próprio, com busca e fixados | Próprio, com busca e fixados |
+| Central de controle rápida | Não | Não | Rede, som, brilho, bateria e Não perturbe | Rede, som, brilho, bateria e Não perturbe |
+| Ícones | Breeze | Breeze | CEZBYTE, com Breeze nos demais | CEZBYTE, com Breeze nos demais |
+| Papéis de parede próprios | 0 | 1 | 8 | 8 |
+| Perfis visuais | Não | Automático leve | Ultra, Balanceado e Performance | Ultra, Balanceado e Performance |
+| Alto contraste e movimento reduzido em um clique | Não | Não | Sim | Sim |
+| Atualização do kernel por `zyos update` | Não | Sim | Sim | Sim |
+| Tamanho da ISO | 1,72 GB | 1,93 GB | 1,95 GB | 1,95 GB |
+| Vidro nas janelas do sistema | Não | Não | Só barra, menus e terminal | Também em Arquivos e nos aplicativos ZyOS |
 
-Em laboratório, a memória em repouso ficou em 642 MiB, contra 645,5 MiB na Alpha 2. Abrir o menu e a central uma vez acrescenta cerca de 79 MiB.
+Memória medida em laboratório na Alpha 3: 642 MiB em repouso, contra 645,5 MiB na Alpha 2. A Alpha 4 ainda não foi medida; ela carrega a Central no início da sessão e tende a usar mais. 
 
 ## Como testar
 
 Baixe a ISO e confira ISO-SHA256.txt antes de iniciar. Se a imagem estiver dividida, siga INSTALLATION.md. Use 4 GiB de memória como ponto de partida. No Rufus, prefira o modo DD após backup: a gravação apaga a unidade. Pressione Esc nos primeiros quatro segundos do GRUB para ver o menu. Tente Gráficos seguros em caso de tela preta.
 
 ## Ainda sem validação
+
+A instalação completa foi testada com uma ISO da Alpha 3 e não foi repetida nesta versão. O vidro foi visto em máquina virtual, sem placa de vídeo real; em vídeo por software, o padrão automático usa superfícies sólidas.
 
 Máquina física, Secure Boot, Rufus, aceleração por GPU, criptografia, dual boot, Wi-Fi, Bluetooth, som e bateria na Central, dois monitores e leitor de tela. No sistema instalado, atualizações do GRUB não são regravadas no disco. Não instale em um computador com dados importantes.
 

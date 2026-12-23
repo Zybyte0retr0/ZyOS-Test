@@ -1,6 +1,6 @@
 # Relatório do Black Glass
 
-Situação em 23/12/2026, na branch `feature/black-glass-design`. Nada foi publicado nem integrado.
+Situação em 23/12/2026, na branch `feature/black-glass-design`. A Alpha 3 foi publicada; a Alpha 4 está em preparação.
 
 ## Antes e depois
 
@@ -17,6 +17,7 @@ O gerenciador de janelas, a barra de tarefas, a bandeja, as notificações, o Do
 | Central: Wi-Fi, Bluetooth, volume, mídia, bateria | Implementado, não testado | As VMs não têm esses dispositivos |
 | Personalização, alto contraste e perfis | Testado | Laboratório, captura 12 |
 | Vidro com desfoque (Ultra) | Testado em vídeo por software | VM com OpenGL llvmpipe, captura 17 |
+| Vidro em Arquivos, Personalização e Developer Center | Testado em vídeo por software | Capturas 22, 23 e 24, estilo `desktop/glass/` |
 | Notificações, alternador, visão geral | Testado | Capturas 05, 10 e 18 |
 | Login, bloqueio, encerramento, instalador escuro | Testado | Captura 19, laboratório e imagem extraída |
 | Resoluções de 1280×800 a 3840×2160, escalas de 100 a 200% | Parcial | Uma combinação por resolução, capturas 13 a 16 |
@@ -31,6 +32,10 @@ As capturas com `ultra` no nome vêm do sistema instalado em VM. As demais vêm 
 - A verificação do build cortava nomes de módulo com sublinhado e reprovava a ISO.
 - "Desligar" tinha ícone diferente dos vizinhos no login.
 - A rede cabeada mostrava um escudo: em 16 px, o Breeze aponta esse nome para o ícone de VPN.
+- O efeito de contraste do KWin estava desligado, então a barra e o menu não recebiam a fumaça prevista.
+- O vidro fechava quando uma janela encostava na barra.
+- O gerenciador de arquivos abria opaco e só virava vidro ao recuperar o foco.
+- A primeira correção da altura da central não bastava: na primeira abertura ela ainda aparecia com rolagem. Agora os módulos carregam no início da sessão.
 - A central ficava baixa e com rolagem quando o brilho respondia depois de ela abrir.
 
 ## Skills, agentes e decisões

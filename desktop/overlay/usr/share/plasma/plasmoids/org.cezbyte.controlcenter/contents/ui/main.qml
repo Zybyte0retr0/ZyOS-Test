@@ -15,6 +15,9 @@ PlasmoidItem {
     toolTipMainText: "Central de controle"
     toolTipSubText: "Rede, som, brilho e bateria"
     preferredRepresentation: compactRepresentation
+    // Rede e brilho respondem depois de carregar; prontos antes do primeiro clique,
+    // o popup já abre na altura certa.
+    preloadFullRepresentation: true
     fullRepresentation: Panel {
         applet: root
     }

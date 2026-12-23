@@ -3,7 +3,7 @@
 ## 1.0.0-alpha.4 · em desenvolvimento
 
 - Vidro nas janelas do sistema: em Arquivos, Boas-vindas, Personalização, Ajustes e Developer Center, título, ferramentas e lateral formam uma folha única de vidro. O conteúdo continua opaco. A barra de título é translúcida em todos os aplicativos.
-- Barra, menu iniciar e Central mais transparentes, com luz na borda superior. O efeito de contraste do KWin, que o tema supunha ativo e não estava, agora é ligado. O vidro não fecha mais quando uma janela encosta na barra.
+- Barra, menu iniciar e Central mais transparentes, com luz na borda superior. O efeito de contraste do KWin, que o tema supunha ativo e não estava, agora é ligado. O vidro não fecha mais quando uma janela encosta na barra. A Central carrega no início da sessão e abre no tamanho certo.
 - Auditoria: oito achados de gravidade baixa, cinco corrigidos e três mantidos ou descartados com motivo, em `handoff.md`.
 
 ## 1.0.0-alpha.3 · Black Glass

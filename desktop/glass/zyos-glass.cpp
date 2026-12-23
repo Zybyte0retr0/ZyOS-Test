@@ -10,11 +10,11 @@
 #include <QEvent>
 #include <QPaintEvent>
 #include <QPainter>
-#include <QPointer>
 #include <QProxyStyle>
 #include <QStyleFactory>
 #include <QStylePlugin>
 #include <QSurfaceFormat>
+#include <QTimer>
 #include <QWidget>
 #include <QWindow>
 
@@ -84,6 +84,15 @@ public:
         if (widget && widget->isWindow() && widget->property("_zyos_glass").toBool()) {
             switch (event->type()) {
             case QEvent::Show:
+                // No Wayland, o KWin só informa os efeitos algum tempo depois da
+                // primeira janela; sem repetir a consulta ela ficaria opaca.
+                for (int delay : {100, 500, 2000}) {
+                    QTimer::singleShot(delay, widget, [this, widget] {
+                        update(widget);
+                    });
+                }
+                update(widget);
+                break;
             case QEvent::WindowActivate:
             case QEvent::WindowDeactivate:
             case QEvent::PaletteChange:

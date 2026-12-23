@@ -1,6 +1,6 @@
 # ZyOS · CEZBYTE
 
-**Linux x86-64 para programação e desenvolvimento assistido por IA** · 1.0.0-alpha.3
+**Linux x86-64 para programação e desenvolvimento assistido por IA** · 1.0.0-alpha.4
 
 O ZyOS Linux usa Debian 13, Plasma 6 e ferramentas próprias da CEZBYTE. A imagem Live serve para experimentar o sistema sem instalar. Esta linha é experimental. Faça os primeiros testes em uma máquina virtual descartável.
 
@@ -8,43 +8,45 @@ O ZyOS Linux usa Debian 13, Plasma 6 e ferramentas próprias da CEZBYTE. A image
 
 ![Área de trabalho do ZyOS com o tema Black Glass](docs/design/screenshots/01-desktop.webp)
 
-## Novidades da Alpha 3
+## Novidades da Alpha 4
 
-- **O instalador volta a abrir.** Nas Alphas 1 e 2 ele encerrava antes da primeira tela.
-- **Black Glass:** menu iniciar, Central de controle, Personalização, ícones, papéis de parede, login e bloqueio com identidade própria sobre o Plasma.
-- **Três perfis visuais**, alto contraste e movimento reduzido.
+- **Vidro de verdade no sistema:** no gerenciador de arquivos, título, ferramentas e lateral formam uma folha única de vidro, com a lista sólida para ler bem. Personalização, Ajustes, Boas-vindas e Developer Center seguem o mesmo desenho.
+- **Menu iniciar, barra e Central mais transparentes**, com luz na borda superior. O vidro continua quando uma janela encosta na barra.
+- **Central pronta no primeiro clique**, já no tamanho certo.
+- **Correções da auditoria:** acentos no Developer Center, avisos da Personalização e reconstrução da ISO no Windows.
 
-| Menu iniciar | Central de controle e notificações |
+| Menu iniciar | Arquivos |
 | --- | --- |
-| ![Menu iniciar com aplicativos fixados e recentes](docs/design/screenshots/17-menu-ultra.webp) | ![Central com rede e brilho ao lado de duas notificações](docs/design/screenshots/05-notificacoes-ultra.webp) |
-| **Personalização** | **Visão geral** |
-| ![Página de personalização com papéis de parede](docs/design/screenshots/12-personalizacao.webp) | ![Visão geral das janelas](docs/design/screenshots/18-visao-geral-ultra.webp) |
-| **Arquivos** | **Login** |
-| ![Gerenciador de arquivos com pastas amarelas](docs/design/screenshots/07-arquivos.webp) | ![Tela de login escura com foco amarelo](docs/design/screenshots/19-login.webp) |
+| ![Menu iniciar de vidro sobre o papel de parede](docs/design/screenshots/20-menu-vidro.webp) | ![Gerenciador de arquivos com lateral de vidro](docs/design/screenshots/22-arquivos-vidro.webp) |
+| **Central de controle** | **Personalização** |
+| ![Central de controle de vidro com rede e brilho](docs/design/screenshots/21-central-vidro.webp) | ![Personalização com papéis de parede sobre vidro](docs/design/screenshots/23-personalizacao-vidro.webp) |
+| **Developer Center** | **Login** |
+| ![Developer Center com fundo de vidro](docs/design/screenshots/24-developer-center-vidro.webp) | ![Tela de login escura com foco amarelo](docs/design/screenshots/19-login.webp) |
 
 Capturas reais em máquina virtual e em laboratório Plasma. [Todas as capturas](docs/design/screenshots/) · [Relatório do design](docs/design/REPORT.md)
 
 ## Comparação entre versões
 
-| Alpha 1 | Alpha 2 | Alpha 3 |
-| --- | --- | --- |
-| ![Área de trabalho da Alpha 1, azul, com tema Breeze](docs/galeria/1.0.0/alpha.1-desktop.webp) | ![Área de trabalho da Alpha 2, com cores CEZBYTE e ícones Breeze](docs/galeria/1.0.0/alpha.2-desktop.webp) | ![Área de trabalho da Alpha 3, com Black Glass e ícones próprios](docs/galeria/1.0.0/alpha.3-desktop.webp) |
-| ![Boot da Alpha 1, só com o nome](docs/galeria/1.0.0/alpha.1-boot.webp) | ![Boot da Alpha 2, com a logo](docs/galeria/1.0.0/alpha.2-boot.webp) | ![Boot da Alpha 3, com a logo](docs/galeria/1.0.0/alpha.3-boot.webp) |
+| Alpha 1 | Alpha 2 | Alpha 3 | Alpha 4 |
+| --- | --- | --- | --- |
+| ![Área de trabalho da Alpha 1, azul, com tema Breeze](docs/galeria/1.0.0/alpha.1-desktop.webp) | ![Área de trabalho da Alpha 2, com cores CEZBYTE e ícones Breeze](docs/galeria/1.0.0/alpha.2-desktop.webp) | ![Área de trabalho da Alpha 3, com Black Glass e ícones próprios](docs/galeria/1.0.0/alpha.3-desktop.webp) | ![Área de trabalho da Alpha 4, com barra de vidro](docs/galeria/1.0.0/alpha.4-desktop.webp) |
+| ![Boot da Alpha 1, só com o nome](docs/galeria/1.0.0/alpha.1-boot.webp) | ![Boot da Alpha 2, com a logo](docs/galeria/1.0.0/alpha.2-boot.webp) | ![Boot da Alpha 3, com a logo](docs/galeria/1.0.0/alpha.3-boot.webp) | ![Boot da Alpha 4, com a logo](docs/galeria/1.0.0/alpha.4-boot.webp) |
 
 Mesmo teste automático, mesma máquina virtual, sem retoques.
 
-| | Alpha 1 | Alpha 2 | Alpha 3 |
-| --- | --- | --- | --- |
-| Instalador | Não abre | Não abre | Abre, com senhas válidas aceitas |
-| Bloqueio da sessão Live | Trava após 5 minutos | Corrigido | Corrigido |
-| Menu iniciar | Kickoff | Kickoff | Próprio, com busca e fixados |
-| Central de controle rápida | Não | Não | Rede, som, brilho, bateria e Não perturbe |
-| Ícones | Breeze | Breeze | CEZBYTE, com Breeze nos demais |
-| Papéis de parede próprios | 0 | 1 | 8 |
-| Perfis visuais | Não | Automático leve | Ultra, Balanceado e Performance |
-| Alto contraste e movimento reduzido em um clique | Não | Não | Sim |
-| Atualização do kernel por `zyos update` | Não | Sim | Sim |
-| Tamanho da ISO | 1,72 GB | 1,93 GB | 1,95 GB |
+| | Alpha 1 | Alpha 2 | Alpha 3 | Alpha 4 |
+| --- | --- | --- | --- | --- |
+| Instalador | Não abre | Não abre | Abre, com senhas válidas aceitas | Abre, com senhas válidas aceitas |
+| Bloqueio da sessão Live | Trava após 5 minutos | Corrigido | Corrigido | Corrigido |
+| Menu iniciar | Kickoff | Kickoff | Próprio, com busca e fixados | Próprio, com busca e fixados |
+| Central de controle rápida | Não | Não | Rede, som, brilho, bateria e Não perturbe | Rede, som, brilho, bateria e Não perturbe |
+| Ícones | Breeze | Breeze | CEZBYTE, com Breeze nos demais | CEZBYTE, com Breeze nos demais |
+| Papéis de parede próprios | 0 | 1 | 8 | 8 |
+| Perfis visuais | Não | Automático leve | Ultra, Balanceado e Performance | Ultra, Balanceado e Performance |
+| Alto contraste e movimento reduzido em um clique | Não | Não | Sim | Sim |
+| Atualização do kernel por `zyos update` | Não | Sim | Sim | Sim |
+| Tamanho da ISO | 1,72 GB | 1,93 GB | 1,95 GB | 1,95 GB |
+| Vidro nas janelas do sistema | Não | Não | Só barra, menus e terminal | Também em Arquivos e nos aplicativos ZyOS |
 
 [Histórico completo](CHANGELOG.md)
 
