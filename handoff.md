@@ -6,7 +6,7 @@
   - Especificação: `ZyOS-Alpha-2-Prompt-Codex.md`, em posse do proprietário. **Não está no repositório.** Os "§" abaixo se referem a ela.
   - Branch de trabalho: `claude/nifty-volta-0xuzb6`. Base: `fcb2ecbe3d9818a1b30b2618e4eba73d97d0311b`, que é a ponta de `next/linux` e a tag `v1.0.0-alpha.1`.
   - `docs/DESIGN.md`, `docs/TEST-REPORT.md`, `docs/KNOWN-ISSUES.md`, `docs/BUILD.md`, `docs/IMPLEMENTATION-STATUS.md`.
-- **Atualizado em:** 2026-12-23 11:59 UTC
+- **Atualizado em:** 2026-12-23 12:12 UTC
 
 ## Concluído e validado
 - [x] Base conferida: `next/linux` não avançou além da referência, e a Alpha 1 está publicada como pré-release — nenhum arquivo alterado
@@ -25,9 +25,10 @@
 - [x] ISO de `b74a103` aprovada nos quatro cenários com `ZYOS_THEME_OK` (execução 51143699122, 33 a 36 s até `ZYOS_PASS`, `publish` pulado). Boot com a logo e área de trabalho inspecionados. SHA-256 `0825ccb10101ac0ce91d36872127e721cb9e1343c88707e76c20e2a1711f92c0`
 - [x] Pastas do usuário criadas antes da sessão e ícone do instalador posto por `9998-zyos`; o script da Debian falha com o espaço de "Área de trabalho" (reproduzido em chroot)
 - [x] `VERSION` em `1.0.0-alpha.2`, com notas, README, CHANGELOG e relatório atualizados
+- [x] ISO `1.0.0-alpha.2` de `7a56dff` aprovada nos quatro cenários (execução 51326826553, 33 a 37 s), capturas inspecionadas. SHA-256 `c292867bca58e4b435ebd21945d7b89666c3c54741966dc2657170cfc941e4bc`
 
 ## Em andamento / Alterações parciais
-- [ ] ISO `1.0.0-alpha.2` em validação no Actions desta branch. O proprietário pediu a publicação da ISO na Release. A sessão Claude recebe 403 ao criar ou editar Releases; o caminho é o job `publish`, com push em `next/linux` e `[preview]`.
+- [ ] Publicação de `v1.0.0-alpha.2` autorizada pelo proprietário e disparada por push em `next/linux` com `[preview]`. O fluxo recompila: conferir tag, anexos e capturas da ISO publicada.
 - [ ] Aviso nas notas da Alpha 1 não aplicado, pelo mesmo 403. O texto foi entregue ao proprietário.
 
 ## Próximos passos (em ordem)
@@ -48,7 +49,7 @@
 - `panel.opacity` por script não tem efeito no Plasma 6.3.4. Sem desfoque, o Plasma usa os SVGs sólidos do tema.
 
 - `/usr/lib/os-release` e o `main.xml` do Kickoff usam `dpkg-divert`; os originais ficam em `/usr/share/zyos/debian`.
-- Evidências da CI: o ambiente Claude `zyos-test` libera `productionresultssa8.blob.core.windows.net`.
+- Evidências da CI: o ambiente Claude `zyos-test` libera `productionresultssa8` e `productionresultssa1.blob.core.windows.net`; o GitHub pode usar outros.
 
 ## Erros, bloqueios e verificação
 - **Problemas conhecidos:**
