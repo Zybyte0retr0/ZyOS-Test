@@ -24,7 +24,9 @@ done
 # 9998-zyos acrescenta o instalador a esta linha na sessão Live.
 layout=/usr/share/plasma/look-and-feel/org.cezbyte.desktop/contents/layouts/org.kde.plasma.desktop-layout.js
 grep -q '^var favorites = \[.*\];$' "$layout"
-# O Kickoff grava os favoritos padrão antes de o layout configurá-lo. O arquivo
+# O menu iniciar do ZyOS traz a mesma lista no pacote; desktop/test.py confere.
+# O Kickoff continua disponível para quem o preferir e recebe os mesmos favoritos.
+# Ele grava os favoritos padrão antes de o layout configurá-lo. O arquivo
 # do pacote recebe a mesma lista, sem substituir o restante do esquema.
 # Os arquivos são de pacotes Debian: o desvio impede que uma atualização os regrave.
 divert() {
@@ -102,7 +104,7 @@ PY
 sed -i 's/^\( *\)- netdev$/&\n\1- systemd-journal/' /etc/calamares/modules/users.conf
 grep -q '^ *- systemd-journal$' /etc/calamares/modules/users.conf
 sed -i 's/minLength: -1/minLength: 10/' /etc/calamares/modules/users.conf
-sed -i '/^Name\[/d;s/^Name=.*/Name=Instalar ZyOS/;s/^Icon=.*/Icon=drive-harddisk/' /usr/share/applications/calamares-install-debian.desktop
+sed -i '/^Name\[/d;s/^Name=.*/Name=Instalar ZyOS/;s/^Icon=.*/Icon=zyos-installer/' /usr/share/applications/calamares-install-debian.desktop
 sed -i '/^sudo mv/d;s|^pkexec calamares$|pkexec /usr/bin/calamares|' /usr/bin/calamares-install-debian
 sed -i -E "s/Debian GNU.Linux/ZyOS • CEZBYTE/;s/Debian 13/ZyOS $version/g;s/: +Debian$/: ZyOS/;s/: +13$/: $version/" /etc/calamares/branding/debian/branding.desc
 install -m644 /usr/share/icons/hicolor/256x256/apps/zyos.png /etc/calamares/branding/debian/zyos-logo.png
@@ -132,10 +134,11 @@ text, found = re.subn(r'(?m)^style:[ \t]*\n(?:[ \t]+.*\n|[ \t]*\n)*', lambda _: 
 assert found == 1, 'bloco style ausente em branding.desc'
 with open(path, 'w', encoding='utf-8') as target:
     target.write(text)
-with open('/stage/linux/calamares/show.qml', encoding='utf-8') as source:
-    show = re.sub(r'@(\w+)@', lambda found: colors[found[1]], source.read())
-with open('/etc/calamares/branding/debian/show.qml', 'w', encoding='utf-8') as target:
-    target.write(show)
+for name in ('show.qml', 'stylesheet.qss'):
+    with open('/stage/linux/calamares/' + name, encoding='utf-8') as source:
+        text = re.sub(r'@(\w+)@', lambda found: colors[found[1]], source.read())
+    with open('/etc/calamares/branding/debian/' + name, 'w', encoding='utf-8') as target:
+        target.write(text)
 PY
 install -m644 linux/calamares/locale.conf /etc/calamares/modules/locale.conf
 # Só ler a configuração não basta: o Calamares precisa abrir e montar as telas.

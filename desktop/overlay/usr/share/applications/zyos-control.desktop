@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=ZyOS Control Center
-Name[pt_BR]=Central de controle ZyOS
+Name=ZyOS Settings
+Name[pt_BR]=Ajustes do ZyOS
 Exec=/usr/local/bin/zyos-desktop --control
 Icon=preferences-system
 Categories=Settings;DesktopSettings;

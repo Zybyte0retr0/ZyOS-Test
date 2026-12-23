@@ -354,6 +354,22 @@ def plasma_theme():
     return {f"{THEME}/{name}": text for name, text in files.items()}
 
 
+def qml_tokens():
+    """Medidas e tempos para os plasmoides. As cores vêm do tema Plasma, por Kirigami.Theme."""
+    radius, spacing, motion = TOKENS["radius"], TOKENS["spacing"], TOKENS["motion"]
+    values = [("int", "unit", spacing["unit"]), ("int", "grid", spacing["grid"]), ("int", "group", spacing["group"]),
+              ("int", "control", radius["control"]), ("int", "card", radius["card"]),
+              ("int", "popup", radius["popup"])]
+    lines = [f"    readonly property {kind} {name}: {value}" for kind, name, value in values]
+    lines.append("    // Acompanha a velocidade de animação do sistema: 0 desliga o movimento.")
+    lines.append("    readonly property real pace: Kirigami.Units.longDuration / 200")
+    lines += [f"    readonly property int {name}: Math.round({motion[name]} * pace)"
+              for name in ("press", "hover", "enter", "exit")]
+    lines.append(f'    readonly property color danger: "{COLORS["danger"]}"')
+    return ("// Gerado por desktop/theme/generate.py. Altere tokens.json.\npragma Singleton\n\nimport QtQuick\n"
+            "import org.kde.kirigami as Kirigami\n\nQtObject {\n" + "\n".join(lines) + "\n}\n")
+
+
 def outputs():
     style = {key: TOKENS[key] for key in STYLE_KEYS}
     result = {
@@ -363,6 +379,10 @@ def outputs():
         "usr/share/konsole/CEZBYTE.profile": konsole_profile(),
         "usr/share/zyos/style.json": json.dumps(style, ensure_ascii=False, indent=2) + "\n",
     }
+    for plasmoid in ("launcher", "controlcenter"):
+        folder = f"usr/share/plasma/plasmoids/org.cezbyte.{plasmoid}/contents/ui"
+        result[f"{folder}/Zy.qml"] = qml_tokens()
+        result[f"{folder}/qmldir"] = "singleton Zy 1.0 Zy.qml\n"
     result.update(plasma_theme())
     result.update(icons.outputs())
     return result

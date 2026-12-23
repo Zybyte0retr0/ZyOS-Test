@@ -3,6 +3,7 @@ import configparser
 import json
 import os
 from pathlib import Path
+import re
 import runpy
 import shutil
 import subprocess
@@ -64,7 +65,8 @@ with tempfile.TemporaryDirectory() as folder:
             assert (window.styleSheet() == desk["BASE_QSS"]) == (scheme != "CEZBYTE")
 sheet_globals["STYLE"] = installed_style
 assert "#" not in desk["BASE_QSS"].replace("QLabel#", "").replace("QPushButton#", "")
-assert (overlay / desk["WALL"].lstrip("/")).is_file()
+wall = overlay / desk["WALL"].lstrip("/")
+assert (wall / "metadata.json").is_file() and len(list((wall / "contents/images").glob("*.jpg"))) == 4
 
 
 # Perfil visual: decisão pura e sessão simulada.
@@ -320,3 +322,62 @@ print("ANSI menor contraste sobre o terminal sólido",
       " / ".join(f"{contrast(ansi[k], background):.2f}" for k in ("Color0", "Color0Intense")))
 assert not failures, "contraste insuficiente: " + "; ".join(failures)
 print("OK · janelas, ações, primeira sessão e contraste")
+
+# Layout e plasmoides próprios: mesma lista de favoritos, módulos existentes e pacotes completos.
+plasmoids = overlay / "usr/share/plasma/plasmoids"
+layout = next((overlay / "usr/share/plasma/look-and-feel").rglob("org.kde.plasma.desktop-layout.js")).read_text()
+listed = json.loads(re.search(r"(?m)^var favorites = (\[.*\]);$", layout)[1])
+schema = (plasmoids / "org.cezbyte.launcher/contents/config/main.xml").read_text()
+assert re.search(r'name="favorites".*?<default>(.*?)</default>', schema, re.S)[1].split(",") == listed
+for name in re.findall(r'addWidget\("(org\.cezbyte\.\w+)"\)', layout):
+    package = plasmoids / name
+    assert json.loads((package / "metadata.json").read_text())["KPlugin"]["Id"] == name
+    ui = package / "contents/ui"
+    local = {path.stem for path in ui.glob("*.qml")}
+    for path in ui.glob("*.qml"):
+        text = path.read_text()
+        assert set(re.findall(r'"(\w+)\.qml"', text)) <= local, path
+        # Duração fixa ignoraria "Reduzir movimento".
+        assert not re.search(r"duration:\s*\d", text), path
+assert {"org.cezbyte.launcher", "org.cezbyte.controlcenter"} <= set(re.findall(r'addWidget\("([\w.]+)"\)', layout))
+
+# Personalização: cada controle chama a interface real e avisa quando o sistema recusa.
+person = desk["Personalize"].__init__.__globals__
+person["WALL"] = str(wall)
+with patch.dict(person, {"output": lambda *args: calls.append(args) or ""}):
+    calls = []
+    window = desk["Personalize"]()
+    assert len(window.findChildren(desk["QToolButton"])) == 8
+    for control in window.findChildren(desk["QToolButton"]) + window.findChildren(desk["QCheckBox"]):
+        assert control.accessibleName()
+        before = len(calls)
+        control.click()
+        assert len(calls) > before, control.accessibleName()
+    for control in window.findChildren(desk["QComboBox"]):
+        before = len(calls)
+        control.activated.emit(1)
+        assert len(calls) > before, control.accessibleName()
+with patch.dict(person, {"output": lambda *args: None}), patch.object(desk["QMessageBox"], "warning") as warning:
+    window = desk["Personalize"]()
+    window.findChildren(desk["QToolButton"])[0].click()
+    assert warning.call_count == 1
+
+# Ícones derivados: "folder-new" é do Breeze e "folder" continua sendo nosso.
+with tempfile.TemporaryDirectory() as folder:
+    root = Path(folder)
+    shutil.copytree(overlay / "usr/share/icons/cezbyte", root / "cezbyte")
+    base = root / "breeze-dark/actions/22"
+    base.mkdir(parents=True)
+    for name in ("folder-new", "folder", "edit-copy"):
+        (base / f"{name}.svg").write_text("<svg/>")
+    (root / "breeze-dark/index.theme").write_text(
+        "[Icon Theme]\nName=B\nDirectories=actions/22\n\n[actions/22]\nSize=22\nType=Fixed\n")
+    command = [sys.executable, "-I", str(overlay / "usr/local/lib/zyos/icons"), folder]
+    subprocess.run(command, check=True, stdout=subprocess.DEVNULL)
+    first = (root / "cezbyte/index.theme").read_text()
+    subprocess.run(command, check=True, stdout=subprocess.DEVNULL)
+    assert (root / "cezbyte/index.theme").read_text() == first
+    links = {path.name for path in (root / "cezbyte/breeze").rglob("*.svg")}
+    assert links == {"folder-new.svg"}
+    assert (root / "cezbyte/breeze/any/folder-new.svg").resolve() == (base / "folder-new.svg").resolve()
+print("OK · shell, personalização e ícones")

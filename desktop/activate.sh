@@ -16,3 +16,4 @@ test "$(plymouth-set-default-theme)" = zyos
 test -f /usr/share/wayland-sessions/plasma.desktop
 test -f /usr/share/sddm/themes/breeze/Main.qml
 chmod 0755 /usr/local/bin/zyos-desktop
+python3 -I /usr/local/lib/zyos/icons

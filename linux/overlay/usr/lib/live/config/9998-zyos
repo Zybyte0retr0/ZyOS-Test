@@ -34,10 +34,12 @@ layout=/usr/share/plasma/look-and-feel/org.cezbyte.desktop/contents/layouts/org.
 if [ -f "$layout" ] && ! grep -q '^var favorites = .*"calamares-install-debian.desktop"' "$layout"; then
     sed -i '/^var favorites = \[/s/\];$/, "calamares-install-debian.desktop"];/' "$layout"
 fi
-kickoff=/usr/share/plasma/plasmoids/org.kde.plasma.kickoff/contents/config/main.xml
-if [ -f "$kickoff" ] && ! grep -q 'calamares-install-debian.desktop' "$kickoff"; then
-    sed -i '/<entry name="favorites"/,/<\/entry>/s|</default>|,calamares-install-debian.desktop</default>|' "$kickoff"
-fi
+for menu in org.cezbyte.launcher org.kde.plasma.kickoff; do
+    menu=/usr/share/plasma/plasmoids/$menu/contents/config/main.xml
+    if [ -f "$menu" ] && ! grep -q 'calamares-install-debian.desktop' "$menu"; then
+        sed -i '/<entry name="favorites"/,/<\/entry>/s|</default>|,calamares-install-debian.desktop</default>|' "$menu"
+    fi
+done
 # As pastas do usuário precisam existir antes do Plasma e do Dolphin abrirem.
 # O script da Debian que cria o ícone do instalador não trata o espaço de
 # "Área de trabalho", então o ícone é criado aqui e ele não é executado.

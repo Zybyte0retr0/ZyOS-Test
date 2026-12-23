@@ -1,0 +1,63 @@
+#!/usr/bin/python3 -I
+"""Completa o tema de ícones CEZBYTE com os nomes derivados do Breeze Dark.
+
+O KIconLoader encurta "folder-new" até "folder" dentro de um tema antes de olhar
+o tema herdado. Sem estes links, o ícone genérico do CEZBYTE tomaria o lugar de
+todos os derivados. Pode ser executado de novo após atualizar os ícones.
+"""
+import configparser
+import os
+from pathlib import Path
+import sys
+
+root = Path(sys.argv[1] if len(sys.argv) > 1 else "/usr/share/icons")
+ours, base = root / "cezbyte", root / "breeze-dark"
+index = ours / "index.theme"
+own = {path.stem for path in ours.glob("*/scalable/*.svg")}
+marker = "\n# Derivados do Breeze Dark\n"
+text = index.read_text(encoding="utf-8").split(marker)[0]
+theme = configparser.ConfigParser(interpolation=None, strict=False)
+theme.optionxform = str
+theme.read(base / "index.theme", encoding="utf-8")
+
+
+def shadowed(name):
+    """Verdadeiro se encurtar o nome leva a um ícone nosso."""
+    if name in own:
+        return False
+    while "-" in name:
+        name = name.rsplit("-", 1)[0]
+        if name in own:
+            return True
+    return False
+
+
+for link in ours.glob("breeze/**/*"):
+    if link.is_symlink():
+        link.unlink()
+sections, largest = [], {}
+for name in theme["Icon Theme"]["Directories"].split(","):
+    files = [path for path in (base / name).glob("*.svg") if shadowed(path.stem)]
+    if not files:
+        continue
+    folder = ours / "breeze" / name
+    folder.mkdir(parents=True, exist_ok=True)
+    for path in files:
+        (folder / path.name).symlink_to(os.path.relpath(path, folder))
+        if path.stem not in largest or int(theme[name]["Size"]) > largest[path.stem][0]:
+            largest[path.stem] = (int(theme[name]["Size"]), path)
+    sections.append((f"breeze/{name}", dict(theme[name])))
+assert largest, "nenhum ícone do Breeze Dark encontrado"
+# Num tamanho que o Breeze não desenhou, o nosso ícone escalável ainda ganharia a
+# busca exata. A maior versão entra também como escalável.
+folder = ours / "breeze/any"
+folder.mkdir(parents=True, exist_ok=True)
+for name, (_, path) in largest.items():
+    (folder / path.name).symlink_to(os.path.relpath(path, folder))
+sections.append(("breeze/any", {"Size": 64, "MinSize": 8, "MaxSize": 512, "Type": "Scalable", "Context": "Applications"}))
+head, own_sections = text.split("\nDirectories=", 1)
+directories, rest = own_sections.split("\n", 1)
+directories = ",".join([d for d, _ in sections] + [d for d in directories.split(",") if not d.startswith("breeze/")])
+body = "".join(f"\n[{name}]\n" + "".join(f"{key}={value}\n" for key, value in values.items()) for name, values in sections)
+index.write_text(f"{head}\nDirectories={directories}\n{rest}{marker}{body}", encoding="utf-8")
+print(f"{len(largest)} ícones derivados ligados ao Breeze Dark")

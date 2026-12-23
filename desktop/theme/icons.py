@@ -56,7 +56,7 @@ APPS = {
         line(GEAR) + '<circle cx="32" cy="32" r="10" fill="none" stroke="%s" stroke-width="4"/>' % W
         + dot(32, 32, 3.5, Y)),
     ("zyos-control-center",): tile(line("M17 24h30M17 40h30", G) + dot(39, 24, 6, Y) + dot(25, 40, 6)),
-    ("zyos-personalization", "preferences-desktop-theme"): tile(
+    ("zyos-personalization",): tile(
         '<circle cx="32" cy="32" r="15" fill="none" stroke="%s" stroke-width="4"/>' % W
         + fill("M32 21a11 11 0 0 1 0 22z", Y)),
     ("preferences-desktop-notification", "preferences-desktop-notification-bell", "notifications"): tile(
@@ -66,7 +66,7 @@ APPS = {
     ("kate", "accessories-text-editor"): tile(line("M18 46h28", G) + line("M22 38l2-7 15-15 5 5-15 15z")
                                               + line("M35 20l5 5", Y)),
     ("zyos-installer",): tile(line("M32 16v20M23 28l9 9 9-9", Y) + line("M17 40v5a3 3 0 0 0 3 3h24a3 3 0 0 0 3-3v-5")),
-    ("system-search", "search"): tile('<circle cx="29" cy="29" r="11" fill="none" stroke="%s" stroke-width="4"/>' % W
+    ("system-search",): tile('<circle cx="29" cy="29" r="11" fill="none" stroke="%s" stroke-width="4"/>' % W
                                       + line("M38 38l9 9", Y)),
     ("system-shutdown",): tile(line("M24 22a14 14 0 1 0 16 0", R) + line("M32 16v14")),
 }
@@ -103,6 +103,27 @@ def trash(full):
                gradient("b", "#454C5B", "#20242C"))
 
 
+def symbolic(glyph):
+    """Versão de uma cor, recolorida pelo KDE conforme o texto em volta."""
+    for color in (Y, W, K, R, G):
+        glyph = glyph.replace(f'"{color}"', '"currentColor"')
+    return ('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="10 10 44 44">'
+            f'<style id="current-color-scheme" type="text/css">.ColorScheme-Text {{ color:{W}; }}</style>'
+            f'<g class="ColorScheme-Text">{glyph}</g></svg>\n')
+
+
+# O Breeze não oferece estes nomes; sem eles o ladrilho colorido apareceria na barra.
+SYMBOLIC = {
+    "utilities-terminal-symbolic": line("M14 18l14 14-14 14M34 46h16"),
+    "folder-symbolic": line("M13 21a3 3 0 0 1 3-3h9l5 5h18a3 3 0 0 1 3 3v18a3 3 0 0 1-3 3H16a3 3 0 0 1-3-3z"),
+    "system-shutdown-symbolic": line("M22 18a17 17 0 1 0 20 0M32 13v18"),
+    "notifications-symbolic": line("M17 43h30c-4-4-5-7-5-13a10 10 0 0 0-20 0c0 6-1 9-5 13zM28 50h8"),
+    "system-search-symbolic": '<circle cx="28" cy="28" r="13" fill="none" stroke="%s" stroke-width="4"/>' % W
+                              + line("M38 38l12 12"),
+}
+SYMBOLIC["search-symbolic"] = SYMBOLIC["system-search-symbolic"]
+
+
 def outputs():
     files = {}
     groups = [("apps", APPS)]
@@ -112,9 +133,11 @@ def outputs():
         for names, text in icons.items():
             for name in names:
                 files[f"{ROOT}/{context}/scalable/{name}.svg"] = text
-    sections = "".join(f"\n[{context}/scalable]\nSize=64\nMinSize=24\nMaxSize=512\nContext={title}\nType=Scalable\n"
-                       for context, title in (("apps", "Applications"), ("places", "Places")))
+    for name, glyph in SYMBOLIC.items():
+        files[f"{ROOT}/symbolic/scalable/{name}.svg"] = symbolic(glyph)
+    sections = "".join(f"\n[{context}/scalable]\nSize=64\nMinSize=8\nMaxSize=512\nContext={title}\nType=Scalable\n"
+                       for context, title in (("apps", "Applications"), ("places", "Places"), ("symbolic", "Actions")))
     files[f"{ROOT}/index.theme"] = ("[Icon Theme]\nName=CEZBYTE\nComment=Ícones Black Glass do ZyOS\n"
-                                    "Inherits=breeze-dark,hicolor\nDirectories=apps/scalable,places/scalable\n"
+                                    "Inherits=breeze-dark,hicolor\nDirectories=apps/scalable,places/scalable,symbolic/scalable\n"
                                     "KDE-Extensions=.svg\n" + sections)
     return files

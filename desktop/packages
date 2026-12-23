@@ -37,6 +37,7 @@ plasma-discover
 plymouth
 plymouth-themes
 fonts-noto-core
+fonts-inter
 fonts-jetbrains-mono
 python3-pyside6.qtwidgets
 qt6-wayland

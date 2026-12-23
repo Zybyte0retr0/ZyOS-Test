@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=ZyOS Personalization
+Name[pt_BR]=Personalização do ZyOS
+Comment[pt_BR]=Papel de parede, vidro, movimento, contraste e barra
+Exec=/usr/local/bin/zyos-desktop --personalize
+Icon=zyos-personalization
+Categories=Settings;DesktopSettings;
+Keywords[pt_BR]=aparência;tema;vidro;transparência;animações;contraste;barra;

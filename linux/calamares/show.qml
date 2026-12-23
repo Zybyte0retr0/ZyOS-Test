@@ -4,6 +4,12 @@ import QtQuick 2.15
 import calamares.slideshow 1.0
 
 Presentation {
+    // Sem este fundo, a área em volta do slide fica branca.
+    Rectangle {
+        anchors.fill: parent
+        color: "@base@"
+        z: -1
+    }
     Slide {
         Rectangle {
             anchors.fill: parent

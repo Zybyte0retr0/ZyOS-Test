@@ -67,13 +67,23 @@ setting() { kreadconfig6 --file "$1" --group "$2" --key "$3"; }
 panels=$(dbus-send --session --print-reply=literal --dest=org.kde.plasmashell /PlasmaShell \
     org.kde.PlasmaShell.evaluateScript 'string:print("n=" + panels().length)')
 [[ $panels == *n=1* ]]
+# Menu iniciar, tarefas, bandeja, central e relógio presentes no painel carregado.
+widgets=$(dbus-send --session --print-reply=literal --dest=org.kde.plasmashell /PlasmaShell \
+    org.kde.PlasmaShell.evaluateScript 'string:print(panels()[0].widgets().map(function(w){return w.type}).join(" "))')
+for widget in org.cezbyte.launcher org.kde.plasma.icontasks org.kde.plasma.systemtray \
+    org.cezbyte.controlcenter org.kde.plasma.digitalclock; do
+    [[ $widgets == *"$widget"* ]]
+done
+[[ $(setting kdeglobals Icons Theme) == cezbyte ]]
+# O shell e os plasmoides próprios precisam carregar sem erro de QML.
+! journalctl -b --user --no-pager 2>/dev/null | grep -E 'org\.cezbyte\..*(is not a type|not installed|TypeError|ReferenceError|Cannot assign)'
 # Pastas do usuário na lateral do Dolphin e ícone do instalador na área de trabalho.
 desktop=$(xdg-user-dir DESKTOP)
 [[ $desktop != "$HOME" && -x $desktop/calamares-install-debian.desktop ]]
 documents=$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1]))' "$(xdg-user-dir DOCUMENTS)")
 grep -F "file://$documents" ~/.local/share/user-places.xbel
 zyos-visual --status
-jq -e '.profile == "leve" and .kind == "software"' ~/.config/zyos/visual.json
+jq -e '.profile == "performance" and .kind == "software"' ~/.config/zyos/visual.json
 [[ $(zyos --version) == "ZyOS $(. /etc/os-release && echo "$VERSION_ID")" ]]
 journalctl -b -n 1 --no-pager
 # A conta Live não tem senha: pedir o bloqueio não pode bloquear a sessão.
