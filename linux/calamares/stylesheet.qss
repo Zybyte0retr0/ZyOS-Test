@@ -2,6 +2,17 @@
    cores da sessão. As cores entre arrobas vêm de desktop/theme/tokens.json. */
 QWidget { background: @window@; color: @text@; font-family: "Inter", "Noto Sans"; }
 QLabel, QCheckBox, QRadioButton { background: transparent; }
+/* Com o fundo do QWidget definido, o Qt deixa de desenhar o indicador nativo. */
+QCheckBox::indicator, QRadioButton::indicator, QAbstractItemView::indicator {
+    width: 16px; height: 16px; background: @base@; border: 2px solid @textSecondary@; border-radius: 5px; }
+QRadioButton::indicator { border-radius: 10px; }
+QCheckBox::indicator:hover, QRadioButton::indicator:hover { border-color: @accent@; }
+QCheckBox::indicator:focus, QRadioButton::indicator:focus { border-color: @accent@; }
+QCheckBox::indicator:checked, QAbstractItemView::indicator:checked {
+    background: @accent@; border-color: @accent@; image: url(/etc/calamares/branding/debian/check.svg); }
+QRadioButton::indicator:checked { border: 6px solid @accent@; width: 8px; height: 8px; background: @onAccent@; }
+/* O Calamares escreve esta legenda em preto e cinza fixos. */
+PartitionLabelsView { background: #F5F5F7; border-radius: 6px; }
 QWidget:disabled { color: @outline@; }
 #sidebarApp { background: @base@; }
 #logoApp { background: transparent; }

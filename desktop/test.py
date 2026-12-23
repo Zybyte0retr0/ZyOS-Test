@@ -380,4 +380,23 @@ with tempfile.TemporaryDirectory() as folder:
     links = {path.name for path in (root / "cezbyte/breeze").rglob("*.svg")}
     assert links == {"folder-new.svg"}
     assert (root / "cezbyte/breeze/any/folder-new.svg").resolve() == (base / "folder-new.svg").resolve()
-print("OK · shell, personalização e ícones")
+
+# Instalador: o estilo escuro não pode esconder o quadrado de marcar nem deixar
+# a seleção invisível.
+from PySide6.QtWidgets import QCheckBox, QRadioButton
+installer = here.parent / "linux/calamares"
+sheet = re.sub(r"@(\w+)@", lambda found: colors[found[1]], (installer / "stylesheet.qss").read_text(encoding="utf-8"))
+sheet = sheet.replace("/etc/calamares/branding/debian/", f"{installer}/")
+for kind in (QCheckBox, QRadioButton):
+    box = kind("Criptografar sistema")
+    box.setAutoExclusive(False)
+    box.setStyleSheet(sheet)
+    box.resize(box.sizeHint())
+    shades = []
+    for state in (False, True):
+        box.setChecked(state)
+        image = box.grab().toImage()
+        shades.append({image.pixelColor(x, y).name().upper() for x in range(18) for y in range(image.height())})
+    assert colors["textSecondary"].upper() in shades[0], kind.__name__
+    assert colors["accent"].upper() in shades[1], kind.__name__
+print("OK · shell, personalização, ícones e instalador")

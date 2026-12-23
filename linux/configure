@@ -108,6 +108,7 @@ sed -i '/^Name\[/d;s/^Name=.*/Name=Instalar ZyOS/;s/^Icon=.*/Icon=zyos-installer
 sed -i '/^sudo mv/d;s|^pkexec calamares$|pkexec /usr/bin/calamares|' /usr/bin/calamares-install-debian
 sed -i -E "s/Debian GNU.Linux/ZyOS • CEZBYTE/;s/Debian 13/ZyOS $version/g;s/: +Debian$/: ZyOS/;s/: +13$/: $version/" /etc/calamares/branding/debian/branding.desc
 install -m644 /usr/share/icons/hicolor/256x256/apps/zyos.png /etc/calamares/branding/debian/zyos-logo.png
+install -m644 linux/calamares/check.svg /etc/calamares/branding/debian/check.svg
 test -f /etc/xdg/autostart/calamares-desktop-icon.desktop
 sed -i -E 's/"(debian-logo|welcome)\.png"/"zyos-logo.png"/' /etc/calamares/branding/debian/branding.desc
 test "$(grep -c '"zyos-logo.png"' /etc/calamares/branding/debian/branding.desc)" = 3
