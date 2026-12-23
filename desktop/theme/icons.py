@@ -68,7 +68,6 @@ APPS = {
     ("zyos-installer",): tile(line("M32 16v20M23 28l9 9 9-9", Y) + line("M17 40v5a3 3 0 0 0 3 3h24a3 3 0 0 0 3-3v-5")),
     ("system-search",): tile('<circle cx="29" cy="29" r="11" fill="none" stroke="%s" stroke-width="4"/>' % W
                                       + line("M38 38l9 9", Y)),
-    ("system-shutdown",): tile(line("M24 22a14 14 0 1 0 16 0", R) + line("M32 16v14")),
 }
 
 # Símbolo dentro de cada pasta, centrado em 32,38.
@@ -120,6 +119,8 @@ SYMBOLIC = {
     "notifications-symbolic": line("M17 43h30c-4-4-5-7-5-13a10 10 0 0 0-20 0c0 6-1 9-5 13zM28 50h8"),
     "system-search-symbolic": '<circle cx="28" cy="28" r="13" fill="none" stroke="%s" stroke-width="4"/>' % W
                               + line("M38 38l12 12"),
+    # Em 16 px, o Breeze aponta este nome para o ícone de VPN.
+    "network-wired-symbolic": line("M14 15h36v24H14zM32 39v10M22 49h20"),
 }
 SYMBOLIC["search-symbolic"] = SYMBOLIC["system-search-symbolic"]
 

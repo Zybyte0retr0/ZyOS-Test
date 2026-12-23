@@ -6,7 +6,7 @@
   - Especificação: `ZyOS-Alpha-2-Prompt-Codex.md`, em posse do proprietário. **Não está no repositório.** Os "§" abaixo se referem a ela.
   - Branch de trabalho: `feature/black-glass-design`, criada de `claude/nifty-volta-0xuzb6`. Base: `fcb2ecbe3d9818a1b30b2618e4eba73d97d0311b`, que é a ponta de `next/linux` e a tag `v1.0.0-alpha.1`.
   - `docs/DESIGN.md`, `docs/TEST-REPORT.md`, `docs/KNOWN-ISSUES.md`, `docs/BUILD.md`, `docs/IMPLEMENTATION-STATUS.md`.
-- **Atualizado em:** 2026-12-23 14:45 UTC
+- **Atualizado em:** 2026-12-23 15:20 UTC
 
 ## Concluído e validado
 - [x] Base conferida: `next/linux` não avançou além da referência, e a Alpha 1 está publicada como pré-release — nenhum arquivo alterado
@@ -31,14 +31,17 @@
 - [x] Instalador volta a abrir, aceita senhas e usa São Paulo — `linux/calamares/`, commit `995dcd7`, também em `claude/nifty-volta-0xuzb6`
 - [x] Black Glass, fases 0 a 7, vistas em sessão Plasma 6.3.4 de laboratório: menu iniciar, central, personalização, ícones, papéis de parede, bloqueio, encerramento, login e instalador escuro — `desktop/`, `linux/calamares/`, `docs/design/`
 
+- [x] ISO Black Glass de `071eef4` aprovada nos quatro cenários (execução 51359467203, 32 a 38 s, `publish` pulado). Capturas da CI não inspecionadas: host `productionresultssa30` bloqueado
+- [x] Instalação completa em discos virtuais BIOS e UEFI, com reinício, login e persistência — `docs/TEST-REPORT.md`
+- [x] Black Glass visto no sistema instalado, com desfoque. Relatório e matriz — `docs/design/REPORT.md`
+
 ## Em andamento / Alterações parciais
-- [ ] Validação da ISO Black Glass na CI: execução 51358188180, commit `f19990b`.
-- [ ] Instalação completa da Alpha 2 (com as correções injetadas) em discos virtuais BIOS e UEFI, sem KVM. Falta reiniciar pelo disco e testar login e persistência.
+- [ ] Validação na CI das correções de ícones e da altura da central, feitas depois de `071eef4`.
 - [ ] `bios-cd-early.png` e `bios-usb-early.png` da Release saíram pretas: a captura ocorre em 10 s fixos e pegou o modo texto. Trocar por espera pela tela gráfica em `tests/next/boot.py`.
 - [ ] Avisos nas notas das Alphas 1 e 2 não aplicados: a API recusa com 403. O texto é entregue ao proprietário.
 
 ## Próximos passos (em ordem)
-1. Concluir os dois itens de validação acima e corrigir o que surgir.
+1. Conferir a execução da CI do último commit e inspecionar as capturas.
 2. Abrir a pull request de `feature/black-glass-design` quando o proprietário pedir. Não fazer merge automático.
 3. Medir desfoque, quadros e latência em máquina física com aceleração (`docs/design/PERFORMANCE.md`).
 4. Separar validação e promoção do artefato em `linux.yml`, para revisar as capturas antes de publicar.

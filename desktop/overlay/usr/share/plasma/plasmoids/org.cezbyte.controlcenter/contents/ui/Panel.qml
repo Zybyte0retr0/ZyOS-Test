@@ -13,9 +13,12 @@ FocusScope {
     Layout.minimumWidth: Kirigami.Units.gridUnit * 20
     Layout.preferredWidth: Kirigami.Units.gridUnit * 22
     Layout.maximumWidth: Kirigami.Units.gridUnit * 26
-    Layout.minimumHeight: Kirigami.Units.gridUnit * 8
-    Layout.preferredHeight: Math.min(body.implicitHeight + Zy.grid * 2, Screen.desktopAvailableHeight - Kirigami.Units.gridUnit * 3)
-    Layout.maximumHeight: Layout.preferredHeight
+    // O popup só lê a altura preferida ao abrir. O mínimo o faz crescer quando
+    // um módulo, como o brilho, responde depois.
+    readonly property real fit: Math.min(body.implicitHeight + Zy.grid * 2, Screen.desktopAvailableHeight - Kirigami.Units.gridUnit * 3)
+    Layout.minimumHeight: fit
+    Layout.preferredHeight: fit
+    Layout.maximumHeight: fit
 
     function openSettings(module) {
         KCMUtils.KCMLauncher.openSystemSettings(module);
