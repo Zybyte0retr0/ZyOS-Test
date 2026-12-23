@@ -26,7 +26,9 @@ Proporção aproximada: 80% preto e grafite, 15% texto e bordas, 5% amarelo. Ama
 | Zy Acrylic | Diálogos, notificações, menus (90%) | SVG do tema com 84% e desfoque |
 | Zy Liquid Glass | Barra, menu iniciar, central | SVG com 78%, brilho no topo, borda clara, desfoque e contraste do KWin |
 
-O vidro é fumê: o KWin escurece o fundo antes de desfocar. Isso permite 78% de opacidade com texto a pelo menos 4,5:1. Não há refração. Sem desfoque, o Plasma troca sozinho para os SVGs opacos.
+O vidro é fumê: o KWin escurece o fundo e o desfoca. Isso permite de 62% a 66% de opacidade com texto a pelo menos 4,5:1. O contraste precisa estar ligado em `kwinrc`, porque o KWin não o carrega por padrão. Não há refração. Sem desfoque, o Plasma troca sozinho para os SVGs opacos.
+
+Nas janelas, a transparência fica em `Colors:Header` do esquema de cores (65%). A decoração do Breeze a usa na barra de título. O estilo `ZyOS` (`desktop/glass/`), que é o Breeze com um fundo diferente, a estende às ferramentas e à lateral dos aplicativos listados no código. Listas e documentos continuam opacos. Sem desfoque, sem contraste ou com um esquema sem transparência, a janela é pintada opaca.
 
 ## Forma e espaço
 

@@ -34,12 +34,10 @@ T.AbstractButton {
     onClicked: toggles ? toggleRequested() : settingsRequested()
     Keys.onReturnPressed: clicked()
 
-    background: Rectangle {
-        radius: Zy.card
-        color: Qt.alpha(Kirigami.Theme.textColor, tile.down ? 0.16 : tile.hovered ? 0.12 : 0.07)
-        border.width: tile.visualFocus ? 2 : 1
-        border.color: tile.visualFocus ? Kirigami.Theme.highlightColor : Qt.alpha(Kirigami.Theme.textColor, 0.10)
-        Behavior on color { ColorAnimation { duration: Zy.hover } }
+    background: Glass {
+        strength: tile.down ? 2 : tile.hovered ? 1.6 : 1
+        focused: tile.visualFocus
+        Behavior on strength { NumberAnimation { duration: Zy.hover } }
     }
 
     contentItem: RowLayout {

@@ -167,6 +167,8 @@ FocusScope {
             Layout.fillWidth: true
             Layout.preferredHeight: Kirigami.Units.gridUnit * 2.2
             focus: true
+            leftPadding: Kirigami.Units.gridUnit * 1.8
+            background: Glass { focused: search.activeFocus }
             placeholderText: "Pesquisar aplicativos, arquivos e configurações"
             Accessible.name: placeholderText
             onTextChanged: sheet.launcher.query = text
@@ -248,22 +250,27 @@ FocusScope {
                     font.weight: Font.DemiBold
                     text: "Recentes"
                 }
-                GridView {
-                    id: recent
+                Glass {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: cellHeight * Math.min(3, Math.ceil(count / 2))
-                    visible: count > 0
-                    clip: true
-                    interactive: false
-                    activeFocusOnTab: true
-                    keyNavigationEnabled: true
-                    cellWidth: Math.floor(width / 2)
-                    cellHeight: Kirigami.Units.gridUnit * 2.6
-                    model: sheet.launcher.recentModel
-                    delegate: AppItem {
-                        menu: sheet
-                        showDescription: true
-                        width: recent.cellWidth
+                    Layout.preferredHeight: recent.implicitHeight + Zy.unit * 2
+                    visible: recent.count > 0
+                    GridView {
+                        id: recent
+                        anchors.fill: parent
+                        anchors.margins: Zy.unit
+                        implicitHeight: cellHeight * Math.min(3, Math.ceil(count / 2))
+                        clip: true
+                        interactive: false
+                        activeFocusOnTab: true
+                        keyNavigationEnabled: true
+                        cellWidth: Math.floor(width / 2)
+                        cellHeight: Kirigami.Units.gridUnit * 2.6
+                        model: sheet.launcher.recentModel
+                        delegate: AppItem {
+                            menu: sheet
+                            showDescription: true
+                            width: recent.cellWidth
+                        }
                     }
                 }
             }

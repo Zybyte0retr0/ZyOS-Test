@@ -34,16 +34,12 @@ FocusScope {
         Layout.fillWidth: true
         Layout.preferredWidth: 1
     }
-    component Card: Rectangle {
+    component Card: Glass {
         property alias content: module.source
         readonly property alias shown: module.shown
         visible: shown
         Layout.fillWidth: true
         implicitHeight: module.implicitHeight + Zy.group * 2
-        radius: Zy.card
-        color: Qt.alpha(Kirigami.Theme.textColor, 0.07)
-        border.width: 1
-        border.color: Qt.alpha(Kirigami.Theme.textColor, 0.10)
         Loader {
             id: module
             readonly property bool shown: status === Loader.Ready && item.available

@@ -34,6 +34,9 @@ CONFIG = {
     "noise": ("kwinrc", "Effect-blur", "NoiseStrength"),
     "squash": ("kwinrc", "Plugins", "squashEnabled"),
     "lamp": ("kwinrc", "Plugins", "magiclampEnabled"),
+    # O KDE copia as cores do esquema para kdeglobals; a transparência fica no cabeçalho.
+    "title": ("kdeglobals", "Colors:Header", "BackgroundNormal"),
+    "title-inactive": ("kdeglobals", "Colors:Header][Inactive", "BackgroundNormal"),
 }
 # Efeitos carregados e descarregados sem reiniciar o KWin.
 EFFECTS = {"blur": "blur", "contrast": "contrast", "squash": "squash", "lamp": "magiclamp"}
@@ -232,6 +235,17 @@ class Session:
             values["konsole"] = opaque_scheme(system)
         return values
 
+    def opaque_titles(self, current, applied):
+        """Barra de título sem transparência, para quando não há desfoque atrás dela."""
+        wanted = {}
+        for key in ("title", "title-inactive"):
+            value = current.get(key) or ""
+            if value.count(",") == 3:
+                wanted[key] = value.rsplit(",", 1)[0]
+            elif key in applied and applied[key]["set"] == value:
+                wanted[key] = value
+        return wanted
+
     def write(self, key, value):
         if key == "konsole":
             try:
@@ -243,7 +257,10 @@ class Session:
                 return False
             return True
         name, group, entry = CONFIG[key]
-        args = ["kwriteconfig6", "--file", name, "--group", group, "--key", entry, "--notify"]
+        args = ["kwriteconfig6", "--file", name]
+        for part in group.split("]["):
+            args += ["--group", part]
+        args += ["--key", entry, "--notify"]
         return command(*args, *(["--delete"] if value is None else [value])) is not None
 
     def reload(self, writes):
@@ -284,7 +301,10 @@ def run(session, requested=None, attempts=10):
         for key, value in session.wanted("performance").items():
             if key not in applied and current.get(key) == value:
                 applied[key] = {"before": before.get(key), "set": value}
-    writes, updated = plan(current, applied, session.wanted(profile))
+    wanted = session.wanted(profile)
+    if profile == "performance":
+        wanted |= session.opaque_titles(current, applied)
+    writes, updated = plan(current, applied, wanted)
     failed = []
     for key, value in writes.items():
         if not session.write(key, value):

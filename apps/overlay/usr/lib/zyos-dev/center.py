@@ -1,4 +1,5 @@
 """Aplicação de sessão do ZyOS Developer Center."""
+import codecs
 import json
 import os
 import tomllib
@@ -181,7 +182,7 @@ class Center(QMainWindow):
 
     def read_output(self):
         self.log.moveCursor(self.log.textCursor().MoveOperation.End)
-        self.log.insertPlainText(bytes(self.job.readAllStandardOutput()).decode(errors='replace'))
+        self.log.insertPlainText(self.decoder.decode(bytes(self.job.readAllStandardOutput())))
         self.log.ensureCursorVisible()
 
     def finish(self, code, status):
@@ -198,6 +199,8 @@ class Center(QMainWindow):
         self.cloning = clone_to
         self.log.clear()
         self.statusBar().showMessage('Executando ' + args[0] + '…')
+        # Um caractere pode chegar dividido entre duas leituras.
+        self.decoder = codecs.getincrementaldecoder('utf-8')('replace')
         self.job.start(args[0], list(args[1:]))
         self.job.closeWriteChannel()
 

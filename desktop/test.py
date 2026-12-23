@@ -288,12 +288,17 @@ plasmarc = configparser.ConfigParser()
 plasmarc.read(overlay / "usr/share/plasma/desktoptheme/cezbyte/plasmarc")
 smoke = tokens["smoke"]
 assert plasmarc["ContrastEffect"]["enabled"] == "true"
+# O KWin não carrega o contraste por conta própria; sem ele a fumaça não existe.
+kwinrc = configparser.ConfigParser()
+kwinrc.read(overlay / "etc/skel/.config/kwinrc")
+assert kwinrc["Plugins"]["contrastEnabled"] == kwinrc["Plugins"]["blurEnabled"] == "true"
 assert float(plasmarc["ContrastEffect"]["intensity"]) == smoke["intensity"] and smoke["contrast"] == 1
 smoked = [over(back, "0,0,0", smoke["intensity"]) for back in behind]
 failures = []
 for surface, color, alpha, backs in [("barra e central", colors["glass"], opacity["liquid"], smoked),
                                      ("popover", colors["glass"], opacity["acrylic"], smoked),
-                                     ("dica", colors["raised"], opacity["acrylic"], smoked),
+                                     ("dica", colors["raised"], opacity["tip"], smoked),
+                                     ("janela de vidro", colors["glass"], opacity["window"], smoked),
                                      ("menu de contexto", colors["window"], opacity["menu"], behind),
                                      ("terminal", colors["base"], opacity["terminal"], behind)]:
     composed = [over(channels(color), back, alpha) for back in backs]
@@ -302,6 +307,13 @@ for surface, color, alpha, backs in [("barra e central", colors["glass"], opacit
         print(f"{surface} · {role}: {ratio:.2f} (mínimo {minimum})")
         if ratio < minimum:
             failures.append(f"{surface}/{role} {ratio:.2f} < {minimum}")
+
+# A barra de título não recebe fumaça, então só leva texto primário, também sem foco.
+for color in ("glass", "window"):
+    ratio = min(contrast(channels(colors["text"]), over(channels(colors[color]), back, opacity["window"])) for back in behind)
+    print(f"barra de título · {color}: {ratio:.2f} (mínimo 4.5)")
+    if ratio < 4.5:
+        failures.append(f"barra de título/{color} {ratio:.2f} < 4.5")
 
 konsole = configparser.ConfigParser()
 konsole.read(overlay / "usr/share/konsole/CEZBYTE.colorscheme")

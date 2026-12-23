@@ -47,7 +47,7 @@ DecorationFocus=255,212,0
 DecorationHover=240,192,0
 
 [Colors:Header]
-BackgroundNormal=25,28,33
+BackgroundNormal=25,28,33,166
 BackgroundAlternate=16,18,22
 ForegroundNormal=245,245,247
 ForegroundInactive=161,161,170
@@ -61,7 +61,7 @@ DecorationFocus=255,212,0
 DecorationHover=240,192,0
 
 [Colors:Header][Inactive]
-BackgroundNormal=16,18,22
+BackgroundNormal=16,18,22,166
 BackgroundAlternate=25,28,33
 ForegroundNormal=245,245,247
 ForegroundInactive=161,161,170

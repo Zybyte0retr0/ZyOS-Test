@@ -1,5 +1,11 @@
 # Alterações do ZyOS
 
+## 1.0.0-alpha.4 · em desenvolvimento
+
+- Vidro nas janelas do sistema: em Arquivos, Boas-vindas, Personalização, Ajustes e Developer Center, título, ferramentas e lateral formam uma folha única de vidro. O conteúdo continua opaco. A barra de título é translúcida em todos os aplicativos.
+- Barra, menu iniciar e Central mais transparentes, com luz na borda superior. O efeito de contraste do KWin, que o tema supunha ativo e não estava, agora é ligado.
+- Auditoria: oito achados de gravidade baixa, cinco corrigidos e três mantidos ou descartados com motivo, em `handoff.md`.
+
 ## 1.0.0-alpha.3 · Black Glass
 
 - Black Glass: menu iniciar, Central de controle e Personalização próprios sobre os modelos nativos do Plasma, tema de ícones, sete papéis de parede, fonte Inter, alto contraste e três perfis visuais. Login, bloqueio e instalador seguem a mesma identidade. Veja o [sistema de design](docs/design/DESIGN_SYSTEM.md).

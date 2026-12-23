@@ -278,6 +278,8 @@ def visual_mode():
                            / "zyos/visual.json").read_text(encoding="utf-8")).get("mode")
     except (OSError, ValueError, AttributeError):
         mode = None
+    if not isinstance(mode, str):
+        return None
     return {"leve": "performance", "vidro": "balanceado"}.get(mode, mode)
 
 
@@ -390,7 +392,7 @@ class Personalize(Page):
 
     def apply(self, success):
         if not success:
-            QMessageBox.warning(self, "ZyOS", "O sistema não aceitou esta mudança. Nada foi alterado.")
+            QMessageBox.warning(self, "ZyOS", "O sistema não confirmou esta mudança. Ela pode valer só na próxima sessão.")
 
     def reconfigure(self):
         return output("dbus-send", "--session", "--print-reply", "--dest=org.kde.KWin", "/KWin",

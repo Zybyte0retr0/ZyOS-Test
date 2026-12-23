@@ -4,6 +4,7 @@ NoiseStrength=2
 
 [Plugins]
 blurEnabled=true
+contrastEnabled=true
 
 [TabBox]
 LayoutName=thumbnail_grid

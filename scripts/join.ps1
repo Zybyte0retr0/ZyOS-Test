@@ -5,6 +5,7 @@ if ($line -notmatch '^([a-f0-9]{64})  (ZyOS-[a-zA-Z0-9.-]+-x86_64\.iso)\s*$') { 
 $hash = $Matches[1]
 $image = $Matches[2]
 $file = [IO.Path]::Combine($PSScriptRoot, $image)
+if (Test-Path -LiteralPath $file) { throw "A imagem ja existe: $image" }
 $tmp = "$file.$([Guid]::NewGuid()).tmp"
 try {
   $dst = [IO.File]::Open($tmp, 'CreateNew', 'Write')

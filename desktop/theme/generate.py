@@ -27,6 +27,10 @@ def rgb(value):
     return ",".join(str(int(value[i:i + 2], 16)) for i in (1, 3, 5))
 
 
+def rgba(value, alpha):
+    return rgb(value) if alpha >= 1 else f"{rgb(value)},{round(alpha * 255)}"
+
+
 def blend(front, back, amount):
     f, b = ([int(v[i:i + 2], 16) for i in (1, 3, 5)] for v in (front, back))
     return "#" + "".join(f"{round(x * amount + y * (1 - amount)):02X}" for x, y in zip(f, b))
@@ -52,8 +56,11 @@ def color_scheme(high=False):
                  textSecondary=CONTRAST["secondary"], dangerText="#FFB3B9", accentStrong=COLORS["accentSoft"])
         title = "CEZBYTE Alto Contraste"
 
-    def group(background, alternate):
-        return [("BackgroundNormal", rgb(background)), ("BackgroundAlternate", rgb(alternate)),
+    # Transparência só no cabeçalho: vira vidro na barra de título e nas janelas do estilo ZyOS.
+    window = 1 if high else TOKENS["opacity"]["window"]
+
+    def group(background, alternate, alpha=1):
+        return [("BackgroundNormal", rgba(background, alpha)), ("BackgroundAlternate", rgb(alternate)),
                 ("ForegroundNormal", rgb(c["text"])), ("ForegroundInactive", rgb(c["textSecondary"])),
                 ("ForegroundActive", rgb(c["accent"])), ("ForegroundLink", rgb(c["link"])),
                 ("ForegroundVisited", rgb(c["accentStrong"])), ("ForegroundNegative", rgb(c["dangerText"])),
@@ -76,8 +83,8 @@ def color_scheme(high=False):
                                    ("IntensityEffect", 0)]),
         ("Colors:Button", group(c["raised"], c["glass"])),
         ("Colors:Complementary", group(c["glass"], c["raised"])),
-        ("Colors:Header", group(c["glass"], c["window"])),
-        ("Colors:Header][Inactive", group(c["window"], c["glass"])),
+        ("Colors:Header", group(c["glass"], c["window"], window)),
+        ("Colors:Header][Inactive", group(c["window"], c["glass"], window)),
         ("Colors:Selection", selection),
         ("Colors:Tooltip", group(c["raised"], c["glass"])),
         ("Colors:View", group(c["base"], c["window"])),
@@ -192,8 +199,12 @@ def surface(svg, prefix, radius, color, alpha, mid=32, glass=False):
     partes continuam se encaixando em qualquer tamanho. Não há refração.
     """
     r = radius
-    edge, mirror = (COLORS["border"], 0.8), (COLORS["reflection"], TOKENS["opacity"]["rim"])
-    sheen = "sheen" + prefix
+    edge = (COLORS["reflection"], TOKENS["opacity"]["edge"])
+    mirror = (COLORS["reflection"], TOKENS["opacity"]["rim"])
+    sheen, shine = "sheen" + prefix, "shine" + prefix
+    svg.defs.append(f'<linearGradient id="{shine}" gradientUnits="userSpaceOnUse" x1="0" y1="1" x2="0" '
+                    f'y2="{num(r)}"><stop offset="0" stop-color="{mirror[0]}" stop-opacity="{num(mirror[1])}"/>'
+                    f'<stop offset="1" stop-color="{mirror[0]}" stop-opacity="0"/></linearGradient>')
     if glass:
         svg.defs.append(f'<linearGradient id="{sheen}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" '
                         f'y2="{num(r)}"><stop offset="0" stop-color="{COLORS["reflection"]}" '
@@ -205,8 +216,9 @@ def surface(svg, prefix, radius, color, alpha, mid=32, glass=False):
             i = r - 1
             if glass:
                 shapes.insert(1, f'<path d="{rounded(r, r, r)}" fill="url(#{sheen})"/>')
-            shapes.append(path(f"M1 {num(r)}A{num(i)} {num(i)} 0 0 1 {num(r)} 1V2"
-                               f"A{num(r - 2)} {num(r - 2)} 0 0 0 2 {num(r)}Z", *mirror))
+            # A luz se apaga ao descer a curva, sem degrau onde o canto termina.
+            shapes.append(f'<path d="M1 {num(r)}A{num(i)} {num(i)} 0 0 1 {num(r)} 1V2'
+                          f'A{num(r - 2)} {num(r - 2)} 0 0 0 2 {num(r)}Z" fill="url(#{shine})"/>')
         svg.element(prefix + corner, r, r, [flip(corner, r, r, "".join(shapes))])
     light = [f'<rect width="{num(mid)}" height="{num(r)}" fill="url(#{sheen})"/>'] if glass else []
     svg.element(prefix + "top", mid, r, [rect(0, 0, mid, r, color, alpha), *light,
@@ -349,8 +361,9 @@ def plasma_theme():
         liquid = opacity["liquid"] if blurred else opacity["glassSolid"]
         acrylic = opacity["acrylic"] if blurred else opacity["glassSolid"]
         files[folder + "widgets/panel-background.svg"] = background(radius["surface"], liquid, 4, thick=6)
+        tip = opacity["tip"] if blurred else opacity["glassSolid"]
         files[folder + "dialogs/background.svg"] = background(radius["popup"], acrylic, 8)
-        files[folder + "widgets/tooltip.svg"] = background(radius["control"], acrylic, 6, color="raised")
+        files[folder + "widgets/tooltip.svg"] = background(radius["control"], tip, 6, color="raised")
     return {f"{THEME}/{name}": text for name, text in files.items()}
 
 
@@ -370,6 +383,38 @@ def qml_tokens():
             "import org.kde.kirigami as Kirigami\n\nQtObject {\n" + "\n".join(lines) + "\n}\n")
 
 
+GLASS_QML = """// Gerado por desktop/theme/generate.py. Lâmina de vidro: luz no topo e borda clara.
+import QtQuick
+import org.kde.kirigami as Kirigami
+
+Rectangle {
+    id: glass
+    property real strength: 1
+    property bool focused: false
+    readonly property color light: Kirigami.Theme.textColor
+    radius: Zy.card
+    border.width: focused ? 2 : 1
+    border.color: focused ? Kirigami.Theme.highlightColor : Qt.alpha(light, 0.14)
+    gradient: Gradient {
+        GradientStop { position: 0; color: Qt.alpha(glass.light, 0.11 * glass.strength) }
+        GradientStop { position: 1; color: Qt.alpha(glass.light, 0.045 * glass.strength) }
+    }
+    Rectangle {
+        // Reflexo de um pixel, só na parte reta da borda superior.
+        visible: !glass.focused
+        anchors { top: parent.top; left: parent.left; right: parent.right; leftMargin: glass.radius; rightMargin: glass.radius }
+        height: 1
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0; color: "transparent" }
+            GradientStop { position: 0.5; color: Qt.alpha(glass.light, 0.38) }
+            GradientStop { position: 1; color: "transparent" }
+        }
+    }
+}
+"""
+
+
 def outputs():
     style = {key: TOKENS[key] for key in STYLE_KEYS}
     result = {
@@ -382,7 +427,8 @@ def outputs():
     for plasmoid in ("launcher", "controlcenter"):
         folder = f"usr/share/plasma/plasmoids/org.cezbyte.{plasmoid}/contents/ui"
         result[f"{folder}/Zy.qml"] = qml_tokens()
-        result[f"{folder}/qmldir"] = "singleton Zy 1.0 Zy.qml\n"
+        result[f"{folder}/Glass.qml"] = GLASS_QML
+        result[f"{folder}/qmldir"] = "singleton Zy 1.0 Zy.qml\nGlass 1.0 Glass.qml\n"
     result.update(plasma_theme())
     result.update(icons.outputs())
     return result

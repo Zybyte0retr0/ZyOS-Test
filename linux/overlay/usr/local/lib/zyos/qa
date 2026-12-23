@@ -63,6 +63,7 @@ pgrep -x dolphin
 # Tema, painel, perfil visual e bloqueio de tela como a sessão os carregou.
 setting() { kreadconfig6 --file "$1" --group "$2" --key "$3"; }
 [[ $(setting kdeglobals General ColorScheme) == CEZBYTE ]]
+[[ $(setting kdeglobals KDE widgetStyle) == ZyOS ]]
 [[ $(setting plasmarc Theme name) == cezbyte ]]
 panels=$(dbus-send --session --print-reply=literal --dest=org.kde.plasmashell /PlasmaShell \
     org.kde.PlasmaShell.evaluateScript 'string:print("n=" + panels().length)')
