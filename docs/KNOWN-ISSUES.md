@@ -10,3 +10,4 @@
 - Os firmwares NVIDIA, Broadcom e de áudio Intel SOF acompanham a imagem, sem teste em hardware físico.
 - A opção de vídeo seguro pode não funcionar em GPUs que requerem KMS.
 - Sem assinatura própria, repositório CEZBYTE, inferência ou agentes pré-autenticados. O suporte dos provedores depende de software, licença e conta do usuário.
+- O resumo do instalador em português mostra "Configure timezone para 1" e "modelo teclado foi configurado para 1". É um defeito de texto: o fuso e o teclado escolhidos são aplicados.

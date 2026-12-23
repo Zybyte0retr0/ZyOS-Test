@@ -6,7 +6,7 @@
   - Especificação: `ZyOS-Alpha-2-Prompt-Codex.md`, em posse do proprietário. **Não está no repositório.** Os "§" abaixo se referem a ela.
   - Branch de trabalho: `feature/black-glass-design`, criada de `claude/nifty-volta-0xuzb6`. Base: `fcb2ecbe3d9818a1b30b2618e4eba73d97d0311b`, que é a ponta de `next/linux` e a tag `v1.0.0-alpha.1`.
   - `docs/DESIGN.md`, `docs/TEST-REPORT.md`, `docs/KNOWN-ISSUES.md`, `docs/BUILD.md`, `docs/IMPLEMENTATION-STATUS.md`.
-- **Atualizado em:** 2026-12-23 15:20 UTC
+- **Atualizado em:** 2026-12-23 20:45 UTC
 
 ## Concluído e validado
 - [x] Base conferida: `next/linux` não avançou além da referência, e a Alpha 1 está publicada como pré-release — nenhum arquivo alterado
@@ -35,13 +35,16 @@
 - [x] Instalação completa em discos virtuais BIOS e UEFI, com reinício, login e persistência — `docs/TEST-REPORT.md`
 - [x] Black Glass visto no sistema instalado, com desfoque. Relatório e matriz — `docs/design/REPORT.md`
 
+- [x] ISO de `0542b2e` instalada sem alterações em BIOS e UEFI, pela tela, com boot pelo disco e login — `docs/TEST-REPORT.md`
+
 ## Em andamento / Alterações parciais
-- [ ] Validação na CI das correções de ícones e da altura da central, feitas depois de `071eef4`.
+- [ ] **Alpha 3 pronta, sem publicar.** Candidata `23ac538`, execução 51429583188, quatro cenários em 33 a 36 s, ISO de 1.945.790.464 bytes, SHA-256 `f779a08cd18e7771c60c524736a1fd2231c1371fc25707443ffb66b75b73b364`. Para publicar, com autorização: integrar esta branch em `next/linux` com `[preview]`.
+- [ ] A página inicial do GitHub mostra a `main`, ainda com o README do Core 0.4.3. Falta uma pull request, quando o proprietário pedir.
 - [ ] `bios-cd-early.png` e `bios-usb-early.png` da Release saíram pretas: a captura ocorre em 10 s fixos e pegou o modo texto. Trocar por espera pela tela gráfica em `tests/next/boot.py`.
 - [ ] Avisos nas notas das Alphas 1 e 2 não aplicados: a API recusa com 403. O texto é entregue ao proprietário.
 
 ## Próximos passos (em ordem)
-1. Conferir a execução da CI do último commit e inspecionar as capturas.
+1. Publicar a Alpha 3 quando o proprietário autorizar e conferir anexos, hashes, notas e imagens.
 2. Abrir a pull request de `feature/black-glass-design` quando o proprietário pedir. Não fazer merge automático.
 3. Medir desfoque, quadros e latência em máquina física com aceleração (`docs/design/PERFORMANCE.md`).
 4. Separar validação e promoção do artefato em `linux.yml`, para revisar as capturas antes de publicar.
