@@ -1,4 +1,6 @@
-# ZyOS Linux · 1.0.0-alpha.1
+# ZyOS Linux · 1.0.0-alpha.2
+
+A Alpha 2 acrescenta o tema CEZBYTE, a logo oficial e correções do instalador, da sessão Live e das atualizações. O estado detalhado e os próximos passos ficam em handoff.md. O histórico abaixo é da Alpha 1.
 
 Ponto de partida 4ad4635 preservado em legacy-core-0.4.3 e legacy/zyos-core-0.4.x. Desenvolvimento em next/linux. O boot e o instalador exigem validação independente dos testes do Core.
 

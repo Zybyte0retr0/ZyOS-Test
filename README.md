@@ -1,6 +1,6 @@
 # ZyOS · CEZBYTE
 
-**Linux x86-64 para programação e desenvolvimento assistido por IA** · 1.0.0-alpha.1
+**Linux x86-64 para programação e desenvolvimento assistido por IA** · 1.0.0-alpha.2
 
 O ZyOS Linux usa Debian 13, Plasma 6 e ferramentas próprias da CEZBYTE. A imagem Live serve para experimentar o sistema sem instalar. Esta linha é experimental. Faça os primeiros testes em uma máquina virtual descartável.
 

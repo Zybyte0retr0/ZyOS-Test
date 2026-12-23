@@ -1,5 +1,13 @@
 # Alterações do ZyOS
 
+## 1.0.0-alpha.2 · Tema CEZBYTE
+
+- Tema CEZBYTE derivado de tokens para Plasma, KWin, Konsole e aplicativos próprios, com perfil leve em renderização por software. Noite e Dia continuam disponíveis.
+- Logo oficial no boot, no menu, na Central, no instalador e em Sobre o Sistema.
+- Instalador: a remoção de pacotes que abortava a instalação foi corrigida e é simulada no build. Opções de boot preservadas e detecção de outros sistemas ligada.
+- A sessão Live não bloqueia mais a tela. `zyos update` recebe kernels novos e a identidade sobrevive às atualizações da Debian.
+- Firmwares NVIDIA, Broadcom e Intel SOF, microcódigos e idiomas do Chromium.
+
 ## 1.0.0-alpha.1 · Linux
 
 Base Debian 13 em paralelo ao Core preservado, kernel Linux, Plasma, Live híbrido, Chromium, ferramentas de desenvolvimento, utilitários Qt e Calamares. Consulte docs/TEST-REPORT.md antes de usar a imagem.
