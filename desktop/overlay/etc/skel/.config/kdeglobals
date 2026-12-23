@@ -1,6 +1,6 @@
 [KDE]
 LookAndFeelPackage=org.cezbyte.desktop
-AnimationDurationFactor=0.65
+AnimationDurationFactor=1
 SingleClick=false
 
 [General]
@@ -8,8 +8,14 @@ ColorScheme=CEZBYTE
 BrowserApplication=chromium.desktop
 TerminalApplication=konsole
 TerminalService=org.kde.konsole.desktop
-font=Noto Sans,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+font=Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+menuFont=Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+toolBarFont=Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
+smallestReadableFont=Inter,9,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
 fixed=JetBrains Mono,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1
 
 [Icons]
 Theme=breeze-dark
+
+[WM]
+activeFont=Inter,10,-1,5,600,0,0,0,0,0,0,0,0,0,0,1

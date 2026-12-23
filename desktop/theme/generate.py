@@ -13,10 +13,14 @@ from pathlib import Path
 import sys
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import icons  # noqa: E402  (com -I o Python não inclui a pasta do script)
+
 TOKENS = json.loads((HERE / "tokens.json").read_text(encoding="utf-8"))
 COLORS = TOKENS["colors"]
 THEME = "usr/share/plasma/desktoptheme/cezbyte"
-STYLE_KEYS = ("colors", "opacity", "radius", "spacing", "font", "motion")
+STYLE_KEYS = ("colors", "opacity", "smoke", "blur", "radius", "spacing", "font", "motion")
+CONTRAST = {"black": "#000000", "surface": "#0A0A0A", "raised": "#1C1C1C", "secondary": "#E4E4E7"}
 
 
 def rgb(value):
@@ -39,8 +43,14 @@ def ini(sections):
 
 # --- Esquema de cores -----------------------------------------------------
 
-def color_scheme():
-    c = COLORS
+def color_scheme(high=False):
+    c, title = COLORS, "CEZBYTE"
+    if high:
+        # Alto contraste: superfícies pretas, texto secundário quase branco e bordas claras.
+        c = dict(COLORS, base=CONTRAST["black"], window=CONTRAST["black"], glass=CONTRAST["surface"],
+                 raised=CONTRAST["raised"], border="#FFFFFF", text="#FFFFFF",
+                 textSecondary=CONTRAST["secondary"], dangerText="#FFB3B9", accentStrong=COLORS["accentSoft"])
+        title = "CEZBYTE Alto Contraste"
 
     def group(background, alternate):
         return [("BackgroundNormal", rgb(background)), ("BackgroundAlternate", rgb(alternate)),
@@ -72,8 +82,8 @@ def color_scheme():
         ("Colors:Tooltip", group(c["raised"], c["glass"])),
         ("Colors:View", group(c["base"], c["window"])),
         ("Colors:Window", group(c["window"], c["glass"])),
-        ("General", [("ColorScheme", "CEZBYTE"), ("Name", "CEZBYTE"), ("shadeSortColumn", "true")]),
-        ("KDE", [("contrast", 4)]),
+        ("General", [("ColorScheme", title.replace(" ", "")), ("Name", title), ("shadeSortColumn", "true")]),
+        ("KDE", [("contrast", 8 if high else 4)]),
         ("WM", [("activeBackground", rgb(c["glass"])), ("activeForeground", rgb(c["text"])),
                 ("activeBlend", rgb(c["accent"])), ("inactiveBackground", rgb(c["window"])),
                 ("inactiveForeground", rgb(c["textSecondary"])), ("inactiveBlend", rgb(c["border"]))]),
@@ -175,18 +185,31 @@ def arc_line(r):
             f"A{num(i)} {num(i)} 0 0 0 1 {num(r)}Z")
 
 
-def surface(svg, prefix, radius, color, alpha, mid=32):
-    """Fundo de nove partes: preenchimento, borda discreta e reflexo interno de 1 px."""
+def surface(svg, prefix, radius, color, alpha, mid=32, glass=False):
+    """Fundo de nove partes: preenchimento, borda, linha de luz e, no vidro, brilho no topo.
+
+    O brilho é um gradiente que termina dentro da faixa superior, então as nove
+    partes continuam se encaixando em qualquer tamanho. Não há refração.
+    """
     r = radius
-    edge, mirror = (COLORS["border"], 0.7), (COLORS["reflection"], TOKENS["opacity"]["reflection"])
+    edge, mirror = (COLORS["border"], 0.8), (COLORS["reflection"], TOKENS["opacity"]["rim"])
+    sheen = "sheen" + prefix
+    if glass:
+        svg.defs.append(f'<linearGradient id="{sheen}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" '
+                        f'y2="{num(r)}"><stop offset="0" stop-color="{COLORS["reflection"]}" '
+                        f'stop-opacity="{num(TOKENS["opacity"]["sheen"])}"/><stop offset="1" '
+                        f'stop-color="{COLORS["reflection"]}" stop-opacity="0"/></linearGradient>')
     for corner in CORNERS:
         shapes = [path(rounded(r, r, r), color, alpha), path(arc_line(r), *edge)]
         if corner.startswith("top"):
             i = r - 1
+            if glass:
+                shapes.insert(1, f'<path d="{rounded(r, r, r)}" fill="url(#{sheen})"/>')
             shapes.append(path(f"M1 {num(r)}A{num(i)} {num(i)} 0 0 1 {num(r)} 1V2"
                                f"A{num(r - 2)} {num(r - 2)} 0 0 0 2 {num(r)}Z", *mirror))
         svg.element(prefix + corner, r, r, [flip(corner, r, r, "".join(shapes))])
-    svg.element(prefix + "top", mid, r, [rect(0, 0, mid, r, color, alpha),
+    light = [f'<rect width="{num(mid)}" height="{num(r)}" fill="url(#{sheen})"/>'] if glass else []
+    svg.element(prefix + "top", mid, r, [rect(0, 0, mid, r, color, alpha), *light,
                                          rect(0, 0, mid, 1, *edge), rect(0, 1, mid, 1, *mirror)])
     svg.element(prefix + "bottom", mid, r, [rect(0, 0, mid, r, color, alpha),
                                             rect(0, r - 1, mid, 1, *edge)])
@@ -248,9 +271,9 @@ def margins(svg, prefix, horizontal, vertical):
         svg.element(f"{prefix}hint-{side}-margin", value, value)
 
 
-def background(radius, alpha, margin, thick=None, color="glass"):
+def background(radius, alpha, margin, thick=None, color="glass", glass=True):
     svg = Svg()
-    surface(svg, "", radius, COLORS[color], alpha)
+    surface(svg, "", radius, COLORS[color], alpha, glass=glass)
     mask(svg, radius)
     shadow(svg, radius)
     margins(svg, "", margin, margin)
@@ -287,9 +310,9 @@ def tasks():
     none = ("#000000", 0)
     states = {
         # nome: (fundo, fundo sob o ponteiro, marca, largura da borda)
-        "normal": (none, (white, 0.12), (c["textSecondary"], 1), 17),
-        "focus": ((white, 0.09), (white, 0.16), (c["accent"], 1), 10),
-        "minimized": (none, (white, 0.12), (c["textSecondary"], 0.6), 19),
+        "normal": (none, (white, 0.10), (c["textSecondary"], 1), 19),
+        "focus": ((white, 0.10), (white, 0.15), (c["accent"], 1), 15),
+        "minimized": (none, (white, 0.10), (c["outline"], 1), 21),
         "attention": ((c["danger"], 0.28), (c["danger"], 0.40), (c["danger"], 1), 10),
     }
     for edge, direction in (("bottom", ""), ("top", "north-"), ("left", "west-"), ("right", "east-")):
@@ -310,21 +333,24 @@ def plasma_theme():
     files = {
         "metadata.json": json.dumps({
             "KPlugin": {"Authors": [{"Name": "CEZBYTE"}], "Category": "Plasma Theme",
-                        "Description": "Vidro fumê e foco amarelo do ZyOS", "Id": "cezbyte",
-                        "License": "GPL-3.0-or-later", "Name": "CEZBYTE", "Version": "1.0"},
+                        "Description": "Black Glass: vidro fumê e foco amarelo do ZyOS", "Id": "cezbyte",
+                        "License": "GPL-3.0-or-later", "Name": "CEZBYTE", "Version": "2.0"},
             "X-Plasma-API": "5.0"}, ensure_ascii=False, indent=2) + "\n",
         "colors": color_scheme(),
         "plasmarc": ini([("AdaptiveTransparency", [("enabled", "true")]),
-                         ("ContrastEffect", [("enabled", "false")])]),
+                         # Escurece o fundo antes do vidro: garante o texto sobre papel de parede claro.
+                         ("ContrastEffect", [("enabled", "true"), *TOKENS["smoke"].items()]),
+                         ("BlurBehindEffect", [("enabled", "true")])]),
         "widgets/tasks.svg": tasks(),
     }
     # Raiz: composição sem desfoque (opaca). translucent/: com desfoque.
     # solid/ e opaque/: painel sólido e sessão sem composição.
-    for folder, alpha in (("", opacity["glassSolid"]), ("translucent/", opacity["glassBlur"]),
-                          ("solid/", opacity["glassSolid"]), ("opaque/", opacity["glassSolid"])):
-        files[folder + "widgets/panel-background.svg"] = background(radius["surface"], alpha, 4, thick=6)
-        files[folder + "dialogs/background.svg"] = background(radius["surface"] - 2, alpha, 6)
-        files[folder + "widgets/tooltip.svg"] = background(radius["control"], alpha, 4, color="raised")
+    for folder, blurred in (("", False), ("translucent/", True), ("solid/", False), ("opaque/", False)):
+        liquid = opacity["liquid"] if blurred else opacity["glassSolid"]
+        acrylic = opacity["acrylic"] if blurred else opacity["glassSolid"]
+        files[folder + "widgets/panel-background.svg"] = background(radius["surface"], liquid, 4, thick=6)
+        files[folder + "dialogs/background.svg"] = background(radius["popup"], acrylic, 8)
+        files[folder + "widgets/tooltip.svg"] = background(radius["control"], acrylic, 6, color="raised")
     return {f"{THEME}/{name}": text for name, text in files.items()}
 
 
@@ -332,11 +358,13 @@ def outputs():
     style = {key: TOKENS[key] for key in STYLE_KEYS}
     result = {
         "usr/share/color-schemes/CEZBYTE.colors": color_scheme(),
+        "usr/share/color-schemes/CEZBYTEAltoContraste.colors": color_scheme(high=True),
         "usr/share/konsole/CEZBYTE.colorscheme": konsole_colors(),
         "usr/share/konsole/CEZBYTE.profile": konsole_profile(),
         "usr/share/zyos/style.json": json.dumps(style, ensure_ascii=False, indent=2) + "\n",
     }
     result.update(plasma_theme())
+    result.update(icons.outputs())
     return result
 
 
@@ -351,8 +379,8 @@ def main():
                  for name, text in files.items()
                  if not (options.root / name).is_file()
                  or (options.root / name).read_bytes() != text.encode("utf-8")]
-        theme = options.root / THEME
-        wrong += [f"inesperado: {p.relative_to(options.root)}" for p in sorted(theme.rglob("*"))
+        wrong += [f"inesperado: {p.relative_to(options.root)}" for folder in (THEME, icons.ROOT)
+                  for p in sorted((options.root / folder).rglob("*"))
                   if p.is_file() and str(p.relative_to(options.root)) not in files]
         if wrong:
             print("\n".join(wrong))

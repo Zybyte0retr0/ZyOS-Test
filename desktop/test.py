@@ -83,23 +83,31 @@ egl = ("GBM platform:\nOpenGL core profile renderer: llvmpipe\n\n"
        "Wayland platform:\nOpenGL core profile renderer: Mesa Intel(R) Xe\n\n"
        "Device platform:\nOpenGL core profile renderer: llvmpipe\n")
 assert classify([None, egl]) == ("hardware", "Mesa Intel(R) Xe")
-assert decide("auto", False, "hardware") == "vidro"
-assert decide("auto", False, "software") == decide("auto", False, "unknown") == "leve"
-assert decide("auto", True, "hardware") == decide("vidro", True, "hardware") == "leve"
-assert decide("vidro", False, "software") == "vidro"
-assert decide("leve", False, "hardware") == "leve"
+assert decide("auto", False, "hardware") == "balanceado"
+assert decide("auto", False, "software") == decide("auto", False, "unknown") == "performance"
+for mode in ("auto", "ultra", "balanceado", "performance"):
+    assert decide(mode, True, "hardware") == "performance"
+assert decide("ultra", False, "software") == "ultra"
+assert decide("balanceado", False, "software") == "balanceado"
+assert decide("performance", False, "hardware") == "performance"
 light = {"blur": "false", "animation": "0", "konsole": "solid"}
 start = {"blur": "true", "animation": None, "konsole": None}
-writes, applied = plan("leve", start, {}, light)
+writes, applied = plan(start, {}, light)
 assert writes == light
-assert plan("leve", dict(light), applied, light)[0] == {}
-assert plan("vidro", dict(light), applied, light) == (start, {})
+assert plan(dict(light), applied, light)[0] == {}
+assert plan(dict(light), applied, {}) == (start, {})
 changed = dict(light, blur="true")
-assert plan("leve", changed, applied, light)[0] == {}
-assert "blur" not in plan("vidro", changed, applied, light)[0]
-assert plan("leve", dict(start, konsole="meu"), {}, light)[0].keys() == {"blur", "animation"}
-assert plan("leve", {"blur": "false"}, {}, light) == ({}, {})
-assert plan("vidro", {}, applied, light) == ({}, applied)
+assert plan(changed, applied, light)[0] == {}
+assert "blur" not in plan(changed, applied, {})[0]
+assert plan(dict(start, konsole="meu"), {}, light)[0].keys() == {"blur", "animation"}
+assert plan({"blur": "false"}, {}, light) == ({}, {})
+assert plan({}, applied, {}) == ({}, applied)
+# De performance direto para ultra: desfaz um perfil e aplica o outro sem perder o valor original.
+both = {"blur": "false", "strength": None}
+moved = plan(both, {"blur": {"before": "true", "set": "false"}}, {"strength": "12"})
+assert moved == ({"blur": "true", "strength": "12"}, {"strength": {"before": None, "set": "12"}})
+assert plan({"strength": "12"}, moved[1], {"strength": "9"}) == (
+    {"strength": "9"}, {"strength": {"before": None, "set": "9"}})
 assert visual["opaque_scheme"]("[General]\nBlur=true\nOpacity=0.92\nWallpaper=\n") == (
     "[General]\nBlur=false\nOpacity=1\nWallpaper=\n")
 
@@ -163,7 +171,7 @@ with tempfile.TemporaryDirectory() as folder:
                                   "safe_boot": lambda: False,
                                   "renderer": lambda attempts: (detected[0], "simulado")}):
         run = visual["run"]
-        assert run(session)["profile"] == "leve"
+        assert run(session)["profile"] == "performance"
         assert session.read()["blur"] == "false"
         assert "Opacity=1" in session.scheme.read_text()
         saved = session.state.read_text()
@@ -175,20 +183,26 @@ with tempfile.TemporaryDirectory() as folder:
         run(session)
         assert session.writes == [] and session.read()["blur"] == "true"
         detected[0] = "hardware"
-        assert run(session)["profile"] == "vidro"
+        assert run(session)["profile"] == "balanceado"
         assert session.read()["blur"] == "true" and session.read()["animation"] is None
         assert not session.scheme.exists()
-        assert run(session, "leve")["profile"] == "leve"
+        assert run(session, "performance")["profile"] == "performance"
         session.writes.clear()
-        assert run(session)["mode"] == "leve" and session.writes == []
+        assert run(session)["mode"] == "performance" and session.writes == []
         detected[0] = "software"
-        assert run(session, "vidro")["profile"] == "vidro"
-        assert run(session)["profile"] == "vidro" and not session.scheme.exists()
+        assert run(session, "ultra")["profile"] == "ultra"
+        assert session.read()["lamp"] == "true" and session.read()["strength"] == "12"
+        assert run(session, "balanceado")["profile"] == "balanceado"
+        assert session.read()["lamp"] is None and session.read()["strength"] is None
+        assert run(session)["profile"] == "balanceado" and not session.scheme.exists()
+        # Escolha salva pela Alpha 2 continua valendo.
+        session.state.write_text(json.dumps(dict(json.loads(session.state.read_text()), mode="vidro")))
+        assert run(session)["mode"] == "balanceado"
         detected[0] = "unknown"
-        assert run(session, "auto")["profile"] == "leve"
+        assert run(session, "auto")["profile"] == "performance"
         with patch.dict(run_globals, {"safe_boot": lambda: True}):
-            assert run(session, "vidro")["profile"] == "leve"
-            assert json.loads(session.state.read_text())["mode"] == "vidro"
+            assert run(session, "ultra")["profile"] == "performance"
+            assert json.loads(session.state.read_text())["mode"] == "ultra"
     # Registro corrompido não derruba o ajuste; pedido explícito desfaz valores leves sem registro.
     for broken in ({"applied": [1]}, {"applied": {"blur": 3, "x": {"before": 1, "set": 2}}}, {"mode": 7}):
         assert visual["registered"](broken) == {}
@@ -196,10 +210,10 @@ with tempfile.TemporaryDirectory() as folder:
         with patch.dict(run_globals, {"SYSTEM_SCHEME": str(scheme), "STYLE": str(Path(folder) / "none"),
                                       "safe_boot": lambda: False,
                                       "renderer": lambda attempts: ("software", "simulado")}):
-            assert visual["run"](session)["profile"] == "leve"
+            assert visual["run"](session)["profile"] == "performance"
             session.state.unlink()
-            assert visual["run"](session, "vidro")["profile"] == "vidro"
-            assert session.read() == {"blur": "true", "contrast": None, "animation": "0.65", "konsole": None}
+            assert visual["run"](session, "balanceado")["profile"] == "balanceado"
+            assert {k: v for k, v in session.read().items() if v is not None} == {"blur": "true", "animation": "1"}
 print("OK · perfil visual: software, hardware, indeterminado e escolha manual")
 
 
@@ -214,7 +228,7 @@ def contrast(first, second):
     return (high + .05) / (low + .05)
 
 
-for name in ["CEZBYTE", "ZyOSNoite", "ZyOSDia"]:
+for name in ["CEZBYTE", "CEZBYTEAltoContraste", "ZyOSNoite", "ZyOSDia"]:
     theme = configparser.ConfigParser()
     theme.read(overlay / f"usr/share/color-schemes/{name}.colors")
     ratios = []
@@ -225,7 +239,7 @@ for name in ["CEZBYTE", "ZyOSNoite", "ZyOSDia"]:
         # Estados de erro e linhas alternadas também precisam ser legíveis.
         ratios += [contrast(palette[text], palette[back]) for text in ("ForegroundNormal", "ForegroundNegative")
                    for back in ("BackgroundNormal", "BackgroundAlternate")]
-    assert min(ratios) >= 4.5, (name, min(ratios))
+    assert min(ratios) >= (7 if name.endswith("Contraste") else 4.5), (name, min(ratios))
     print(name, "menor contraste nominal", round(min(ratios), 2))
 
 # Os arquivos versionados precisam bater com tokens.json; uma cópia alterada precisa falhar.
@@ -251,7 +265,7 @@ with tempfile.TemporaryDirectory() as folder:
 
 tokens = json.loads((here / "theme/tokens.json").read_text(encoding="utf-8"))
 style = json.loads((overlay / "usr/share/zyos/style.json").read_text(encoding="utf-8"))
-for group in ("colors", "opacity", "radius", "spacing", "font", "motion"):
+for group in ("colors", "opacity", "smoke", "blur", "radius", "spacing", "font", "motion"):
     assert style[group] == tokens[group], group
 
 
@@ -266,11 +280,21 @@ def over(front, back, alpha):
 
 colors, opacity = tokens["colors"], tokens["opacity"]
 # Fundos possíveis atrás do vidro: branco, preto e amarelo da marca.
-behind = [channels(c) for c in ("#FFFFFF", "#000000", "#FACC15")]
+behind = [channels(c) for c in ("#FFFFFF", "#000000", colors["accent"])]
+# O tema pede ao KWin para escurecer o fundo antes do desfoque (ContrastEffect).
+plasmarc = configparser.ConfigParser()
+plasmarc.read(overlay / "usr/share/plasma/desktoptheme/cezbyte/plasmarc")
+smoke = tokens["smoke"]
+assert plasmarc["ContrastEffect"]["enabled"] == "true"
+assert float(plasmarc["ContrastEffect"]["intensity"]) == smoke["intensity"] and smoke["contrast"] == 1
+smoked = [over(back, "0,0,0", smoke["intensity"]) for back in behind]
 failures = []
-for surface, color, alpha in [("vidro", colors["glass"], opacity["glassBlur"]),
-                              ("terminal", colors["base"], opacity["terminal"])]:
-    composed = [over(channels(color), back, alpha) for back in behind]
+for surface, color, alpha, backs in [("barra e central", colors["glass"], opacity["liquid"], smoked),
+                                     ("popover", colors["glass"], opacity["acrylic"], smoked),
+                                     ("dica", colors["raised"], opacity["acrylic"], smoked),
+                                     ("menu de contexto", colors["window"], opacity["menu"], behind),
+                                     ("terminal", colors["base"], opacity["terminal"], behind)]:
+    composed = [over(channels(color), back, alpha) for back in backs]
     for role, minimum in [("text", 4.5), ("textSecondary", 4.5), ("accent", 3)]:
         ratio = min(contrast(channels(colors[role]), back) for back in composed)
         print(f"{surface} · {role}: {ratio:.2f} (mínimo {minimum})")

@@ -1,33 +1,52 @@
 {
   "colors": {
-    "base": "#0A0A0B",
-    "window": "#121214",
-    "glass": "#18181C",
-    "raised": "#222227",
-    "border": "#3F3F46",
+    "black": "#000000",
+    "base": "#08090B",
+    "window": "#101216",
+    "glass": "#191C21",
+    "raised": "#252932",
+    "border": "#3A404B",
+    "outline": "#6B7280",
     "reflection": "#FFFFFF",
-    "text": "#F4F4F5",
+    "text": "#F5F5F7",
     "textSecondary": "#A1A1AA",
-    "accent": "#FACC15",
-    "accentStrong": "#F5C400",
-    "onAccent": "#0A0A0B",
-    "danger": "#EF4444",
-    "dangerText": "#F87171",
-    "dangerStrong": "#DC2626",
+    "accent": "#FFD400",
+    "accentStrong": "#F0C000",
+    "accentSoft": "#FFE36E",
+    "onAccent": "#08090B",
+    "danger": "#E63946",
+    "dangerText": "#FF7A84",
+    "dangerStrong": "#C62B38",
     "onDanger": "#FFFFFF",
     "success": "#4ADE80",
     "warning": "#FB923C",
-    "link": "#FACC15"
+    "link": "#FFE36E"
   },
   "opacity": {
-    "glassBlur": 0.88,
+    "liquid": 0.78,
+    "acrylic": 0.84,
+    "menu": 0.9,
     "glassSolid": 1.0,
     "terminal": 0.94,
-    "reflection": 0.08
+    "rim": 0.12,
+    "sheen": 0.07
+  },
+  "smoke": {
+    "contrast": 1.0,
+    "intensity": 0.55,
+    "saturation": 1.5
+  },
+  "blur": {
+    "strength": 8,
+    "noise": 2,
+    "ultraStrength": 12,
+    "ultraNoise": 3
   },
   "radius": {
     "control": 8,
-    "surface": 16
+    "card": 12,
+    "popup": 16,
+    "surface": 18
   },
   "spacing": {
     "unit": 4,
@@ -35,13 +54,17 @@
     "group": 16
   },
   "font": {
-    "ui": "Noto Sans",
+    "ui": "Inter",
+    "fallback": "Noto Sans",
     "mono": "JetBrains Mono",
     "size": 10
   },
   "motion": {
-    "durationMs": 180,
-    "factor": 0.65,
-    "reducedFactor": 0
+    "factor": 1,
+    "reducedFactor": 0,
+    "press": 90,
+    "hover": 120,
+    "enter": 220,
+    "exit": 160
   }
 }

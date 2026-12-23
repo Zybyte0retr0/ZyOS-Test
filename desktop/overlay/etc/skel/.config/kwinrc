@@ -5,6 +5,15 @@ NoiseStrength=2
 [Plugins]
 blurEnabled=true
 
+[TabBox]
+LayoutName=thumbnail_grid
+
+[Windows]
+ElectricBorderMaximize=true
+ElectricBorderTiling=true
+
 [org.kde.kdecoration2]
+ButtonsOnLeft=M
+ButtonsOnRight=IAX
 library=org.kde.breeze
 theme=Breeze

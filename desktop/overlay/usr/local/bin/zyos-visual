@@ -1,10 +1,13 @@
 #!/usr/bin/python3 -I
-"""Escolhe entre o vidro e o perfil leve conforme o renderizador real da sessão.
+"""Aplica o perfil visual da sessão: ultra, balanceado ou performance.
+
+Em automático, o renderizador real informado pelo KWin decide: aceleração usa
+balanceado e renderização por software usa performance. Ultra é só por escolha.
 
 Só altera valores que consegue desfazer: cada um é registrado em
 ~/.config/zyos/visual.json e deixa de ser tocado se o usuário o mudar depois.
-Painel e menus não precisam de ajuste: sem desfoque e contraste, o Plasma usa os
-SVGs sólidos do tema.
+Painel e menus do Plasma não precisam de ajuste: sem desfoque e contraste, ele usa
+os SVGs sólidos do tema.
 """
 import argparse
 import json
@@ -18,13 +21,22 @@ import time
 STYLE = "/usr/share/zyos/style.json"
 SYSTEM_SCHEME = "/usr/share/konsole/CEZBYTE.colorscheme"
 SOFTWARE = ("llvmpipe", "softpipe", "swrast", "software rasterizer", "swiftshader")
-MODES = ("auto", "leve", "vidro")
+MODES = ("auto", "ultra", "balanceado", "performance")
+# Nomes usados até a Alpha 2, ainda aceitos no comando e no arquivo salvo.
+OLD_MODES = {"leve": "performance", "vidro": "balanceado"}
 # chave lógica -> (arquivo, grupo, chave) no formato KConfig
 CONFIG = {
     "blur": ("kwinrc", "Plugins", "blurEnabled"),
     "contrast": ("kwinrc", "Plugins", "contrastEnabled"),
     "animation": ("kdeglobals", "KDE", "AnimationDurationFactor"),
+    "menu": ("breezerc", "Style", "MenuOpacity"),
+    "strength": ("kwinrc", "Effect-blur", "BlurStrength"),
+    "noise": ("kwinrc", "Effect-blur", "NoiseStrength"),
+    "squash": ("kwinrc", "Plugins", "squashEnabled"),
+    "lamp": ("kwinrc", "Plugins", "magiclampEnabled"),
 }
+# Efeitos carregados e descarregados sem reiniciar o KWin.
+EFFECTS = {"blur": "blur", "contrast": "contrast", "squash": "squash", "lamp": "magiclamp"}
 # Uma substituição do esquema que já exista sem registro é do usuário.
 USER_FILES = ("konsole",)
 
@@ -59,34 +71,37 @@ def classify(outputs):
 
 def decide(mode, safe, kind):
     # zyos.safe é a saída de emergência do boot e vale mais que a escolha salva.
-    if safe or mode == "leve":
-        return "leve"
-    if mode == "vidro":
-        return "vidro"
-    return "vidro" if kind == "hardware" else "leve"
+    if safe or mode == "performance":
+        return "performance"
+    if mode in ("ultra", "balanceado"):
+        return mode
+    return "balanceado" if kind == "hardware" else "performance"
 
 
-def plan(profile, current, applied, light):
+def plan(current, applied, wanted):
     """Calcula o que gravar.
 
     current: {chave: valor do usuário ou None se ausente}, só o que foi possível ler.
     applied: {chave: {"before": valor anterior, "set": valor que gravamos}}.
-    light: {chave: valor do perfil leve}.
+    wanted: {chave: valor} do perfil. O balanceado não pede nada: volta ao padrão.
     Devolve (gravações {chave: valor | None para remover}, novo applied).
     """
     writes, applied = {}, dict(applied)
     for key, value in current.items():
         entry = applied.get(key)
-        if profile == "vidro":
-            if entry is not None:
-                if value == entry["set"]:
-                    writes[key] = entry["before"]
-                del applied[key]
-        elif entry is None and key in light:
-            if value == light[key] or (value is not None and key.startswith(USER_FILES)):
+        ours = entry is not None and value == entry["set"]
+        if key not in wanted:
+            if ours:
+                writes[key] = entry["before"]
+            applied.pop(key, None)
+        elif entry is None:
+            if value == wanted[key] or (value is not None and key.startswith(USER_FILES)):
                 continue
-            writes[key] = light[key]
-            applied[key] = {"before": value, "set": light[key]}
+            writes[key] = wanted[key]
+            applied[key] = {"before": value, "set": wanted[key]}
+        elif ours and value != wanted[key]:
+            writes[key] = wanted[key]
+            applied[key] = {"before": entry["before"], "set": wanted[key]}
     return writes, applied
 
 
@@ -169,9 +184,21 @@ def motion_factor(style, name, fallback):
     return f"{factor if type(factor) in (int, float) and factor >= 0 else fallback:g}"
 
 
-def light_values(style):
-    return {"blur": "false", "contrast": "false",
-            "animation": motion_factor(style, "reducedFactor", 0)}
+def number(style, group, name, fallback):
+    values = style.get(group)
+    value = values.get(name) if isinstance(values, dict) else None
+    return f"{value if type(value) in (int, float) and value >= 0 else fallback:g}"
+
+
+def profile_values(profile, style):
+    if profile == "performance":
+        return {"blur": "false", "contrast": "false", "menu": "100",
+                "animation": motion_factor(style, "reducedFactor", 0)}
+    if profile == "ultra":
+        return {"strength": number(style, "blur", "ultraStrength", 12),
+                "noise": number(style, "blur", "ultraNoise", 3),
+                "squash": "false", "lamp": "true"}
+    return {}
 
 
 def registered(state):
@@ -198,12 +225,12 @@ class Session:
         current["konsole"] = read_text(self.scheme)
         return current
 
-    def light(self):
-        light = light_values(read_json(STYLE))
+    def wanted(self, profile):
+        values = profile_values(profile, read_json(STYLE))
         system = read_text(SYSTEM_SCHEME)
-        if system:
-            light["konsole"] = opaque_scheme(system)
-        return light
+        if system and profile == "performance":
+            values["konsole"] = opaque_scheme(system)
+        return values
 
     def write(self, key, value):
         if key == "konsole":
@@ -220,13 +247,17 @@ class Session:
         return command(*args, *(["--delete"] if value is None else [value])) is not None
 
     def reload(self, writes):
-        if not {"blur", "contrast", "animation"} & writes.keys():
+        if not (CONFIG.keys() - {"menu"}) & writes.keys():
             return
         dbus("org.kde.KWin", "/KWin", "org.kde.KWin.reconfigure")
-        for key in ("blur", "contrast"):
+        for key, effect in EFFECTS.items():
             if key in writes:
-                method = "unloadEffect" if writes[key] == "false" else "loadEffect"
-                dbus("org.kde.KWin", "/Effects", "org.kde.kwin.Effects." + method, "string:" + key)
+                # Sem valor gravado, vale o padrão do KWin: só a lâmpada vem desligada.
+                active = writes[key] == "true" if writes[key] else key != "lamp"
+                dbus("org.kde.KWin", "/Effects",
+                     "org.kde.kwin.Effects." + ("loadEffect" if active else "unloadEffect"), "string:" + effect)
+        if {"strength", "noise"} & writes.keys():
+            dbus("org.kde.KWin", "/Effects", "org.kde.kwin.Effects.reconfigureEffect", "string:blur")
 
 
 def safe_boot():
@@ -236,6 +267,7 @@ def safe_boot():
 def run(session, requested=None, attempts=10):
     state = read_json(session.state)
     mode = requested or state.get("mode")
+    mode = OLD_MODES.get(mode, mode) if isinstance(mode, str) else mode
     if mode not in MODES:
         mode = "auto"
     applied = registered(state)
@@ -245,15 +277,14 @@ def run(session, requested=None, attempts=10):
     current = session.read()
     if requested:
         applied = release_changed(current, applied)
-    light = session.light()
-    if requested and profile == "vidro":
-        # Pedido explícito sem registro (arquivo perdido): desfaz os valores leves.
+    if requested and profile != "performance":
+        # Pedido explícito sem registro (arquivo perdido): desfaz os valores sólidos.
         before = {"blur": "true",
-                  "animation": motion_factor(read_json(STYLE), "factor", 0.65)}
-        for key, value in light.items():
+                  "animation": motion_factor(read_json(STYLE), "factor", 1)}
+        for key, value in session.wanted("performance").items():
             if key not in applied and current.get(key) == value:
                 applied[key] = {"before": before.get(key), "set": value}
-    writes, updated = plan(profile, current, applied, light)
+    writes, updated = plan(current, applied, session.wanted(profile))
     failed = []
     for key, value in writes.items():
         if not session.write(key, value):
@@ -276,7 +307,8 @@ def run(session, requested=None, attempts=10):
 def status(session):
     state = read_json(session.state)
     kind, name = renderer(1)
-    mode = state.get("mode") if state.get("mode") in MODES else "auto"
+    mode = OLD_MODES.get(str(state.get("mode")), state.get("mode"))
+    mode = mode if mode in MODES else "auto"
     print("modo:", mode)
     print("renderizador:", name or "indeterminado", f"({kind})")
     print("perfil esperado:", decide(mode, safe_boot(), kind))
@@ -288,7 +320,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--status", action="store_true", help="mostra a decisão sem alterar nada")
-    group.add_argument("--mode", choices=MODES, help="escolha persistente")
+    group.add_argument("--mode", choices=MODES, type=lambda name: OLD_MODES.get(name, name), help="escolha persistente")
     options = parser.parse_args(argv)
     if options.status:
         status(Session())

@@ -1,0 +1,12 @@
+[Common]
+OutlineIntensity=OutlineMedium
+ShadowColor=0,0,0
+ShadowSize=ShadowVeryLarge
+ShadowStrength=170
+
+[Style]
+MenuOpacity=90
+
+[Windeco]
+ButtonSize=ButtonDefault
+TitleAlignment=AlignCenterFullWidth

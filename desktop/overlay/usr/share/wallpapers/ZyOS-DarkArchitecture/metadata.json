@@ -1,0 +1,12 @@
+{
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "CEZBYTE"
+      }
+    ],
+    "Id": "ZyOS-DarkArchitecture",
+    "License": "CC-BY-SA-4.0",
+    "Name": "ZyOS Dark Architecture"
+  }
+}
