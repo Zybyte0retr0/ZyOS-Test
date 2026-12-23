@@ -35,7 +35,7 @@ As capturas com `ultra` no nome vêm do sistema instalado em VM. As demais vêm 
 
 ## Skills, agentes e decisões
 
-As skills e suas origens estão em [SKILLS](SKILLS.md). `win-design` não foi instalada, porque o site dela está bloqueado neste ambiente. Os agentes `zy-*` estão definidos no repositório, mas não foram acionados: o trabalho foi feito em uma única sessão. Decisões de design estão em [DESIGN_SYSTEM](DESIGN_SYSTEM.md), a situação inicial em [AUDIT](AUDIT.md) e as medições em [PERFORMANCE](PERFORMANCE.md).
+As skills e suas origens estão em [SKILLS](SKILLS.md). Os agentes `zy-*` estão definidos no repositório, mas não foram acionados: o trabalho foi feito em uma única sessão. Decisões de design estão em [DESIGN_SYSTEM](DESIGN_SYSTEM.md), a situação inicial em [AUDIT](AUDIT.md) e as medições em [PERFORMANCE](PERFORMANCE.md).
 
 ## Matriz de avaliação
 

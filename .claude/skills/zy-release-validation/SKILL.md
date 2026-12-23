@@ -16,6 +16,8 @@ A CI monta a ISO e executa quatro cenários (BIOS e UEFI, CD e USB). A publicaç
 - Instalação completa em disco virtual, BIOS e UEFI, com reinício pelo disco, antes de declarar o instalador pronto.
 - SHA-256 conferido no arquivo publicado, não no local.
 - Tag publicada nunca muda.
+- Regra do proprietário, a cada versão nova: atualizar o repositório inteiro, inclusive o README, com capturas reais, as melhorias da versão e a comparação com as versões anteriores. As capturas de cada versão ficam em `docs/galeria/`.
+- O que o GitHub não deixar editar, como notas de uma Release, é informado ao proprietário com o texto pronto.
 
 ## Boas práticas
 - Leia o registro serial além da captura.

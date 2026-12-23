@@ -50,6 +50,7 @@
 - A especificação exige commits em `next/linux`. A sessão Claude só pode enviar para `claude/nifty-volta-0xuzb6`, então falta integrar esta branch em `next/linux`.
 - `linux.yml` dispara por push em `main` e `next/linux`, por PR nos caminhos listados ou manualmente. As branches `claude/nifty-volta-0xuzb6` e `feature/black-glass-design` geram ISO, mas o job `publish` não roda nelas.
 - **Não use `[preview]` em commits antes do passo 7:** em `next/linux` ele publica assim que o job `live` passa, sem revisão visual.
+- **Regra do proprietário (23/12/2026):** a cada versão nova, atualizar o repositório inteiro, inclusive o README, com capturas, melhorias e comparações com as versões anteriores. Informar o que o GitHub não deixar editar e entregar o texto pronto.
 - Não mover tags, não usar force-push nem reset destrutivo, não alterar a política da `main`, não dar escrita ao job de teste.
 - Preservar Noite, Dia, temas personalizados, boot ZyOS/CEZBYTE, gráficos seguros, Wayland/X11, sandbox do Chromium e o Core 0.4.3. Não incluir ZyStore.
 - Não remover asserções dos testes nem simular o sistema. Manter `ZYOS_REQUIRE_KVM=1` e o `setfacl` por cenário na CI.
