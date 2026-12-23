@@ -1,4 +1,5 @@
 [KDE]
+DefaultDarkLookAndFeel=org.cezbyte.desktop
 LookAndFeelPackage=org.cezbyte.desktop
 AnimationDurationFactor=1
 SingleClick=false

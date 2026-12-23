@@ -1,0 +1,9 @@
+[Greeter]
+WallpaperPlugin=org.kde.image
+
+[Greeter][LnF][General]
+alwaysShowClock=true
+showMediaControls=true
+
+[Greeter][Wallpaper][org.kde.image][General]
+Image=file:///usr/share/wallpapers/ZyOS-BlackGlass

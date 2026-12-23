@@ -2,7 +2,7 @@ name: ZyOS Linux
 on:
   workflow_dispatch:
   push:
-    branches: [main, next/linux, claude/nifty-volta-0xuzb6]
+    branches: [main, next/linux, claude/nifty-volta-0xuzb6, feature/black-glass-design]
   pull_request:
     paths: ['linux/**','apps/**','boot/**','desktop/**','tests/next/**','.github/workflows/linux.yml']
 permissions:

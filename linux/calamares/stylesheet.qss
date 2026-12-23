@@ -1,10 +1,11 @@
 /* Aparência do instalador. O Calamares roda como root e não recebe o esquema de
    cores da sessão. As cores entre arrobas vêm de desktop/theme/tokens.json. */
-QWidget { background: @surface@; color: @text@; font-family: "Inter", "Noto Sans"; }
+QWidget { background: @window@; color: @text@; font-family: "Inter", "Noto Sans"; }
 QLabel, QCheckBox, QRadioButton { background: transparent; }
 QWidget:disabled { color: @outline@; }
 #sidebarApp { background: @base@; }
 #logoApp { background: transparent; }
+#sidebarApp QListView { border: none; border-radius: 0; padding: 0; }
 #sidebarApp QPushButton, #aboutButton, #debugButton { color: @textSecondary@; background: transparent; border: none; }
 #aboutButton:hover, #aboutButton:focus { color: @accent@; }
 QLineEdit, QComboBox, QSpinBox, QTextEdit, QPlainTextEdit, QListView, QTreeView, QTableView, QTextBrowser {
@@ -21,6 +22,6 @@ QPushButton:pressed { background: @base@; }
 QPushButton:disabled { color: @outline@; border-color: @border@; }
 QProgressBar { background: @base@; color: @text@; border: 1px solid @border@; border-radius: 6px; text-align: center; min-height: 18px; }
 QProgressBar::chunk { background: @accentDim@; border-radius: 5px; }
-QScrollBar { background: @surface@; }
+QScrollBar { background: @window@; }
 QToolTip { background: @raised@; color: @text@; border: 1px solid @outline@; }
 #summaryWidget QWidget, #summaryStep QWidget { background: transparent; }

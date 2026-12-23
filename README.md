@@ -12,7 +12,7 @@ Selecione a prévia Linux da série 1.x quando disponível. A versão 0.4.3 pert
 
 ## Ambiente de trabalho
 
-- Plasma Wayland, KWin, XWayland e alternativa X11. A Central de controle abre módulos reais do KDE. [Design e contraste](docs/DESIGN.md).
+- Plasma Wayland, KWin, XWayland e alternativa X11. Menu iniciar, Central de controle e Personalização usam os módulos reais do KDE. [Design e contraste](docs/DESIGN.md).
 - Konsole, Bash, Kate, Neovim, Dolphin e Chromium do Debian com sandbox. A rede usa NetworkManager e o áudio usa PipeWire.
 - Git, Python com venv, Node.js, npm, GCC, G++, CMake e GDB. O [Developer Center](docs/DEVELOPER-GUIDE.md) organiza projetos e perfis APT. Use `zyos doctor` para diagnóstico.
 - [AI Workspace](docs/AI-WORKSPACE.md) consulta recursos locais e oferece instruções para ferramentas opcionais. Modelos e credenciais não acompanham a imagem.
