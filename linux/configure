@@ -42,7 +42,7 @@ grep -qF "<default>$favorites</default>" "$kickoff"
 for id in ${favorites//,/ } calamares-install-debian.desktop; do
     test -f "/usr/share/applications/$id" || { echo "Favorito inexistente: $id"; exit 1; }
 done
-modules=$(grep -oE 'kcm_[A-Za-z]+' /usr/local/bin/zyos-desktop | sort -u)
+modules=$(grep -rhoE 'kcm_[A-Za-z_]+' /usr/local/bin/zyos-desktop /usr/share/plasma/plasmoids/org.cezbyte.* | sort -u)
 test -n "$modules"
 for id in $modules; do
     found=$(find /usr/lib/x86_64-linux-gnu/qt6/plugins -name "$id.so")
