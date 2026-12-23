@@ -1,12 +1,12 @@
 # Handoff
 
 ## Contexto e objetivo atual
-- **Resumo:** ZyOS é uma ISO Live Linux x86-64 (Debian 13 + Plasma 6). O objetivo é produzir, testar e publicar a pré-release `v1.0.0-alpha.2` com a identidade visual CEZBYTE: vidro fumê, foco amarelo e vermelho contido. A Alpha 2 está publicada. Objetivo imediato: testar uma instalação completa em disco virtual.
+- **Resumo:** ZyOS é uma ISO Live Linux x86-64 (Debian 13 + Plasma 6). O objetivo é produzir, testar e publicar a pré-release `v1.0.0-alpha.2` com a identidade visual CEZBYTE: vidro fumê, foco amarelo e vermelho contido. A Alpha 2 está publicada. Objetivo imediato: PROJECT BLACK GLASS, o sistema de design próprio, na branch `feature/black-glass-design`.
 - **Arquivos de referência:**
   - Especificação: `ZyOS-Alpha-2-Prompt-Codex.md`, em posse do proprietário. **Não está no repositório.** Os "§" abaixo se referem a ela.
-  - Branch de trabalho: `claude/nifty-volta-0xuzb6`. Base: `fcb2ecbe3d9818a1b30b2618e4eba73d97d0311b`, que é a ponta de `next/linux` e a tag `v1.0.0-alpha.1`.
+  - Branch de trabalho: `feature/black-glass-design`, criada de `claude/nifty-volta-0xuzb6`. Base: `fcb2ecbe3d9818a1b30b2618e4eba73d97d0311b`, que é a ponta de `next/linux` e a tag `v1.0.0-alpha.1`.
   - `docs/DESIGN.md`, `docs/TEST-REPORT.md`, `docs/KNOWN-ISSUES.md`, `docs/BUILD.md`, `docs/IMPLEMENTATION-STATUS.md`.
-- **Atualizado em:** 2026-12-23 12:28 UTC
+- **Atualizado em:** 2026-12-23 14:45 UTC
 
 ## Concluído e validado
 - [x] Base conferida: `next/linux` não avançou além da referência, e a Alpha 1 está publicada como pré-release — nenhum arquivo alterado
@@ -28,25 +28,33 @@
 - [x] ISO `1.0.0-alpha.2` de `7a56dff` aprovada nos quatro cenários (execução 51326826553, 33 a 37 s), capturas inspecionadas. SHA-256 `c292867bca58e4b435ebd21945d7b89666c3c54741966dc2657170cfc941e4bc`
 - [x] **`v1.0.0-alpha.2` publicada como pré-release** pela execução 51329262067. Tag em `162f9d9`, 22 anexos, hashes conferidos, quatro cenários em 33 a 38 s. ISO de 1.927.428.096 bytes, SHA-256 `3a2fe10b63ceabb4e0876ecd95626f0485703a8378ae57676f001ae80872534e`. Nunca mover a tag
 
+- [x] Instalador volta a abrir, aceita senhas e usa São Paulo — `linux/calamares/`, commit `995dcd7`, também em `claude/nifty-volta-0xuzb6`
+- [x] Black Glass, fases 0 a 7, vistas em sessão Plasma 6.3.4 de laboratório: menu iniciar, central, personalização, ícones, papéis de parede, bloqueio, encerramento, login e instalador escuro — `desktop/`, `linux/calamares/`, `docs/design/`
+
 ## Em andamento / Alterações parciais
-- [ ] `bios-cd-early.png` e `bios-usb-early.png` da Release saíram pretas: a captura ocorre em 10 s fixos e pegou o modo texto. O mesmo boot mostrou a logo nas duas execuções anteriores. Trocar o tempo fixo por espera pela tela gráfica em `tests/next/boot.py`.
-- [ ] Aviso nas notas da Alpha 1 não aplicado, pelo mesmo 403. O texto foi entregue ao proprietário.
+- [ ] Validação da ISO Black Glass na CI: execução 51358188180, commit `f19990b`.
+- [ ] Instalação completa da Alpha 2 (com as correções injetadas) em discos virtuais BIOS e UEFI, sem KVM. Falta reiniciar pelo disco e testar login e persistência.
+- [ ] `bios-cd-early.png` e `bios-usb-early.png` da Release saíram pretas: a captura ocorre em 10 s fixos e pegou o modo texto. Trocar por espera pela tela gráfica em `tests/next/boot.py`.
+- [ ] Avisos nas notas das Alphas 1 e 2 não aplicados: a API recusa com 403. O texto é entregue ao proprietário.
 
 ## Próximos passos (em ordem)
-1. Testar uma instalação completa em disco virtual descartável, com reinício, e tratar os pacotes do GRUB (`docs/KNOWN-ISSUES.md`).
-3. Estender `qa`, `tests/next/boot.py` e `linux/release` com `01-desktop.png` a `05-fallback.png`, medir RAM e tempo contra a Alpha 1 (§5) e verificar 1920×1080 e escala de 125%.
-4. Separar validação e promoção do artefato em `linux.yml`, para revisar as capturas antes de publicar a próxima versão.
+1. Concluir os dois itens de validação acima e corrigir o que surgir.
+2. Abrir a pull request de `feature/black-glass-design` quando o proprietário pedir. Não fazer merge automático.
+3. Medir desfoque, quadros e latência em máquina física com aceleração (`docs/design/PERFORMANCE.md`).
+4. Separar validação e promoção do artefato em `linux.yml`, para revisar as capturas antes de publicar.
 
 ## Decisões técnicas e restrições importantes
 - A especificação exige commits em `next/linux`. A sessão Claude só pode enviar para `claude/nifty-volta-0xuzb6`, então falta integrar esta branch em `next/linux`.
-- `linux.yml` dispara por push em `main` e `next/linux`, por PR nos caminhos listados ou manualmente. A branch `claude/nifty-volta-0xuzb6` foi acrescentada: gera ISO, mas o job `publish` não roda nela.
+- `linux.yml` dispara por push em `main` e `next/linux`, por PR nos caminhos listados ou manualmente. As branches `claude/nifty-volta-0xuzb6` e `feature/black-glass-design` geram ISO, mas o job `publish` não roda nelas.
 - **Não use `[preview]` em commits antes do passo 7:** em `next/linux` ele publica assim que o job `live` passa, sem revisão visual.
 - Não mover tags, não usar force-push nem reset destrutivo, não alterar a política da `main`, não dar escrita ao job de teste.
 - Preservar Noite, Dia, temas personalizados, boot ZyOS/CEZBYTE, gráficos seguros, Wayland/X11, sandbox do Chromium e o Core 0.4.3. Não incluir ZyStore.
 - Não remover asserções dos testes nem simular o sistema. Manter `ZYOS_REQUIRE_KVM=1` e o `setfacl` por cenário na CI.
 
-- `opacity.glassBlur` é 0,88, acima da faixa de 70–85% da especificação, porque 0,85 reprovou no contraste (4,36 sobre branco). `opacity.terminal` é 0,94 pelo mesmo motivo.
-- Favoritos: a lista fica só em `org.kde.plasma.desktop-layout.js`; `linux/configure` a copia para o `main.xml` do Kickoff e `9998-zyos` acrescenta o Calamares no Live.
+- O vidro líquido usa 0,78 e só é legível porque o KWin escurece o fundo (`smoke` nos tokens). `desktop/test.py` mede o contraste sobre branco, preto e amarelo. Não há refração: não declarar.
+- Ícones: `/usr/local/lib/zyos/icons` liga os nomes derivados ao Breeze Dark no build. Sem isso, `folder-new` vira `folder`.
+- "Central de controle" é o plasmoide. A antiga janela `zyos-desktop --control` agora se chama Ajustes do ZyOS.
+- Favoritos: a lista fica só em `org.kde.plasma.desktop-layout.js`; o `main.xml` de `org.cezbyte.launcher` repete a lista (o teste confere), `linux/configure` a copia para o Kickoff e `9998-zyos` acrescenta o Calamares no Live.
 - `panel.opacity` por script não tem efeito no Plasma 6.3.4. Sem desfoque, o Plasma usa os SVGs sólidos do tema.
 
 - `/usr/lib/os-release` e o `main.xml` do Kickoff usam `dpkg-divert`; os originais ficam em `/usr/share/zyos/debian`.

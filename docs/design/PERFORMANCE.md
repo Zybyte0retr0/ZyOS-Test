@@ -13,7 +13,7 @@ Sessão Plasma 6.3.4 de laboratório, 1280×800, sem aceleração de vídeo, des
 | `kwin_wayland` | 46,3 MiB | 48,3 MiB | 48,6 MiB |
 | CPU em 10 s, maior processo | 0,02 s | 0,01 s | 0,02 s |
 
-As diferenças cabem na variação entre execuções. O menu e a central não tinham sido abertos nessa leitura.
+As diferenças cabem na variação entre execuções. Depois de abrir uma vez o menu e a central, o `plasmashell` passou de 320,3 para 399,7 MiB (+79 MiB), porque o Plasma mantém os dois prontos. Não foi medido o acréscimo equivalente do Kickoff.
 
 ## Não medido
 
