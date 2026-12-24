@@ -43,7 +43,7 @@
 - [ ] `bios-cd-early.png` e `bios-usb-early.png` da Release saíram pretas: a captura ocorre em 10 s fixos e pegou o modo texto. Trocar por espera pela tela gráfica em `tests/next/boot.py`.
 - [ ] Avisos nas notas das Alphas 1 e 2 não aplicados: a API recusa com 403. O texto é entregue ao proprietário.
 
-- [ ] **Alpha 4, vidro nas janelas**: estilo `desktop/glass/`, perfis em `zyos-visual`, lâmina `Glass.qml`. README, notas e relatório atualizados. Candidata `d807b15`, execução 51456013515, quatro cenários em 32 a 34 s, capturas inspecionadas, ISO de 1.945.503.744 bytes, SHA-256 `2b5dde840a8c22362f4186bfd4fdeeffd733c92dadc427922207918416e63787`. Pronta para publicar com autorização, por `next/linux` com `[preview]`; isso também atualiza a pull request 2, que usa essa branch.
+- [ ] **Alpha 4, vidro nas janelas**: estilo `desktop/glass/`, perfis em `zyos-visual`, lâmina `Glass.qml`. README, notas e relatório atualizados. Candidata `d807b15`, execução 51456013515, quatro cenários em 32 a 34 s, capturas inspecionadas, ISO de 1.945.503.744 bytes, SHA-256 `2b5dde840a8c22362f4186bfd4fdeeffd733c92dadc427922207918416e63787`. Publicação autorizada pelo proprietário em 24/12/2026 (UTC) e enviada por `next/linux`; conferir a Release `v1.0.0-alpha.4`. A pull request 2 usa essa branch e passa a incluir a Alpha 4.
 
 ## Próximos passos (em ordem)
 1. Alpha 4: validar na CI o estilo de vidro compilado em `linux/prepare`, inspecionar as capturas e atualizar README, notas, galeria e relatório. Publicar só com autorização.
