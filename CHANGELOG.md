@@ -1,6 +1,11 @@
 # Alterações do ZyOS
 
-## 1.0.0-alpha.4 · em desenvolvimento
+## 1.0.0-alpha.5 · em desenvolvimento
+
+- Assinatura visual CEZBYTE no rodapé do menu iniciar e na tela de instalação.
+- Assinatura digital das versões preparada: ISO e somas assinadas no job de publicação. Só passa a valer quando a chave da CEZBYTE existir. Veja [Assinatura](docs/ASSINATURA.md).
+
+## 1.0.0-alpha.4 · Vidro nas janelas
 
 - Vidro nas janelas do sistema: em Arquivos, Boas-vindas, Personalização, Ajustes e Developer Center, título, ferramentas e lateral formam uma folha única de vidro. O conteúdo continua opaco. A barra de título é translúcida em todos os aplicativos.
 - Barra, menu iniciar e Central mais transparentes, com luz na borda superior. O efeito de contraste do KWin, que o tema supunha ativo e não estava, agora é ligado. O vidro não fecha mais quando uma janela encosta na barra. A Central carrega no início da sessão e abre no tamanho certo.

@@ -428,7 +428,7 @@ def outputs():
         folder = f"usr/share/plasma/plasmoids/org.cezbyte.{plasmoid}/contents/ui"
         result[f"{folder}/Zy.qml"] = qml_tokens()
         result[f"{folder}/Glass.qml"] = GLASS_QML
-        result[f"{folder}/qmldir"] = "singleton Zy 1.0 Zy.qml\nGlass 1.0 Glass.qml\n"
+        result[f"{folder}/qmldir"] = "singleton Zy 1.0 Zy.qml\nGlass 1.0 Glass.qml\n" + ("Signature 1.0 Signature.qml\n" if plasmoid == "launcher" else "")
     result.update(plasma_theme())
     result.update(icons.outputs())
     return result

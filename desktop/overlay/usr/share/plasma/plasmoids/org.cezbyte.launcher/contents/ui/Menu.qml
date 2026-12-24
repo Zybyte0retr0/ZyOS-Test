@@ -373,6 +373,8 @@ FocusScope {
                 }
             }
             Item { Layout.fillWidth: true }
+            Signature { Layout.alignment: Qt.AlignVCenter }
+            Item { Layout.fillWidth: true }
             Repeater {
                 model: [{ label: "Arquivos", icon: "folder-symbolic" }, { label: "Terminal", icon: "utilities-terminal-symbolic" },
                         { label: "Configurações", icon: "configure-symbolic" }]

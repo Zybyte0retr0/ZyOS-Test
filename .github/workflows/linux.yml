@@ -21,6 +21,8 @@ jobs:
           sudo apt-get install -y --no-install-recommends acl grub-common grub-pc-bin grub-efi-amd64-bin xorriso mtools squashfs-tools qemu-system-x86 ovmf seabios
           if test -e /dev/kvm; then sudo setfacl -m "u:$USER:rw" /dev/kvm; fi
           df -h .
+      - name: Assinatura com chaves descartáveis
+        run: bash tests/next/sign.sh
       - name: Gerar o sistema Live e verificar o catálogo
         shell: bash
         run: |
@@ -80,13 +82,21 @@ jobs:
     needs: live
     if: (github.ref == 'refs/heads/main' || (github.ref == 'refs/heads/next/linux' && contains(github.event.head_commit.message, '[preview]'))) && github.event_name == 'push' && github.repository == 'Zybyte0retr0/ZyOS-Test'
     runs-on: ubuntu-24.04
+    environment: publicacao
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           name: live-${{ github.sha }}
           path: release
+      - name: Assinar
+        env:
+          ZYOS_SIGNING_KEY: ${{ secrets.ZYOS_SIGNING_KEY }}
+        run: bash linux/sign release
       - working-directory: release
         env:
           GH_TOKEN: ${{ github.token }}
