@@ -1,6 +1,6 @@
 # Alterações do ZyOS
 
-## 1.0.0-alpha.5 · em desenvolvimento
+## 1.0.0-alpha.5 · Assinatura CEZBYTE
 
 - Assinatura CEZBYTE com a logo oficial no rodapé do menu iniciar e o nome na tela de instalação.
 

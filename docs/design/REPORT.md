@@ -1,6 +1,6 @@
 # Relatório do Black Glass
 
-Situação em 23/12/2026, na branch `feature/black-glass-design`. As Alphas 3 e 4 foram publicadas; a Alpha 5 está em preparação.
+Situação em 23/12/2026, na branch `feature/black-glass-design`. As Alphas 3, 4 e 5 foram publicadas.
 
 ## Antes e depois
 
