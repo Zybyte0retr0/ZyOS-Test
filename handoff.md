@@ -39,7 +39,7 @@
 
 ## Em andamento / Alterações parciais
 - [x] **Alpha 3 publicada** em https://github.com/Zybyte0retr0/ZyOS-Test/releases/tag/v1.0.0-alpha.3, commit `00e1050`. Pull request para a `main`: https://github.com/Zybyte0retr0/ZyOS-Test/pull/2, aberta a partir de `next/linux`.
-- [ ] A página inicial do GitHub mostra a `main`, ainda com o README do Core 0.4.3. A pull request para a `main` foi pedida pelo proprietário. A integração é decisão dele.
+- [x] Pull request 2 integrada à `main` em 24/12/2026, por pedido do proprietário, commit `ad90d15`. A página inicial mostra o README do ZyOS Linux.
 - [ ] `bios-cd-early.png` e `bios-usb-early.png` da Release saíram pretas: a captura ocorre em 10 s fixos e pegou o modo texto. Trocar por espera pela tela gráfica em `tests/next/boot.py`.
 - [ ] Avisos nas notas das Alphas 1 e 2 não aplicados: a API recusa com 403. O texto é entregue ao proprietário.
 
@@ -49,7 +49,6 @@
 - [x] **Alpha 4, vidro nas janelas**: estilo `desktop/glass/`, perfis em `zyos-visual`, lâmina `Glass.qml`. README, notas e relatório atualizados. Candidata `d807b15`, execução 51456013515, quatro cenários em 32 a 34 s, capturas inspecionadas, ISO de 1.945.503.744 bytes, SHA-256 `2b5dde840a8c22362f4186bfd4fdeeffd733c92dadc427922207918416e63787`. Publicação autorizada pelo proprietário em 24/12/2026 (UTC) e enviada por `next/linux`; conferir a Release `v1.0.0-alpha.4`. A pull request 2 usa essa branch e passa a incluir a Alpha 4.
 
 ## Próximos passos (em ordem)
-2. Integrar a pull request 2 na `main` é decisão do proprietário. Não fazer merge automático.
 3. Medir desfoque, quadros e latência em máquina física com aceleração (`docs/design/PERFORMANCE.md`).
 4. Separar validação e promoção do artefato em `linux.yml`, para revisar as capturas antes de publicar.
 
