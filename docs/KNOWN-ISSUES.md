@@ -1,0 +1,13 @@
+# Limites da prévia
+
+- Não utilizar para instalar em discos pessoais. A instalação foi concluída em discos virtuais BIOS e UEFI, com login, sudo e reinício, mas não em máquina física. Particionamento manual, criptografia e dual boot não foram testados. Nem a persistência Live nem a criptografia devem ser tratadas como backup.
+- A conta Live abre sem senha e não recebe sudo geral. Os perfis administrativos e a atualização via sudo destinam-se a uma conta instalada. Atualize os índices APT antes de planejar instalações.
+- O ambiente de build não expõe /dev/kvm localmente. A emulação TCG não mede latência, FPS nem desempenho de GPU em hardware real.
+- **O instalador não abre nas Alphas 1 e 2 publicadas.** A chave `slideshow` foi removida da configuração do Calamares, que encerra com `key not found: slideshow` antes da primeira tela. Corrigido na Alpha 3. A afirmação anterior, de que ele abortava com o disco já particionado, estava errada: ele não chega a essa etapa.
+- Outros dois defeitos corrigidos nesta linha só apareceriam depois: toda senha era recusada, por falta do dicionário `cracklib-runtime`, e o fuso padrão era Nova York.
+- A sessão Live da Alpha 1 bloqueia a tela após 5 minutos, sem senha que a desbloqueie. Corrigido na Alpha 2.
+- O sistema instalado fica sem os pacotes grub-pc ou grub-efi-amd64, só com os binários. Atualizações do GRUB não são regravadas no disco. Confirmado nas duas instalações de teste, que iniciam normalmente.
+- Os firmwares NVIDIA, Broadcom e de áudio Intel SOF acompanham a imagem, sem teste em hardware físico.
+- A opção de vídeo seguro pode não funcionar em GPUs que requerem KMS.
+- As ISOs não têm assinatura digital; a conferência é pela soma SHA-256. Sem repositório CEZBYTE, inferência ou agentes pré-autenticados. O suporte dos provedores depende de software, licença e conta do usuário.
+- O resumo do instalador em português mostra "Configure timezone para 1" e "modelo teclado foi configurado para 1". É um defeito de texto: o fuso e o teclado escolhidos são aplicados.

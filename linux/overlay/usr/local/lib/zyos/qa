@@ -1,0 +1,110 @@
+#!/bin/bash
+# Only started for the explicit QEMU test profile. Runs as the live user.
+set -euo pipefail
+[[ $(cat /sys/class/dmi/id/product_name) == ZyOS-QA && $(id -u) != 0 ]]
+if [[ $# == 0 ]]; then
+    echo "ZYOS_SESSION $XDG_SESSION_TYPE" >/dev/ttyS0
+    exec konsole --separate -e "$0" terminal
+fi
+[[ -t 0 ]]
+exec > >(tee /dev/ttyS0) 2>&1
+trap 'echo "ZYOS_ERROR $LINENO" >/dev/ttyS0' ERR
+echo ZYOS_TERMINAL
+uname -a; cat /etc/os-release; whoami; pwd; ls -la; df -h /; free -h
+# KScreen can start before the Wayland output service is ready.
+for attempt in {1..5}; do
+    if screen=$(timeout -k 2 30 kscreen-doctor -o) && [[ $screen == *Modes:* && $screen == *'*'* ]]; then
+        printf '%s\n' "$screen"
+        break
+    fi
+    if (( attempt == 5 )); then echo ZYOS_ERROR_SCREEN >/dev/ttyS0; exit 1; fi
+    sleep 3
+done
+/usr/local/lib/zyos/input-test
+chromium --version
+zyos --version
+for t in git python3 node npm gcc make curl; do "$t" --version; done
+tmp=$(mktemp -d)
+cd "$tmp"
+echo 'int main(void){return 0;}' >main.c
+gcc main.c -o c && ./c || exit 11
+g++ main.c -o cpp && ./cpp || exit 12
+python3 -m venv env
+env/bin/python -c 'print("PY OK")'
+node -e 'console.log("NODE OK")'
+git init demo
+cp main.c demo/
+git -C demo add main.c
+git -C demo -c user.name=QA -c user.email=qa@example.invalid commit -m teste
+git clone demo clone
+cmp main.c clone/main.c
+echo ZYOS_DEV_OK
+ip route
+ip -4 route show default | grep default
+getent hosts localhost
+nmcli general status
+echo '<script>document.write(137*13)</script>' >index.html
+python3 -m http.server 8091 --bind 127.0.0.1 &
+server=$!
+trap 'kill "$server"' EXIT
+curl --retry 6 --retry-connrefused -fsS http://127.0.0.1:8091/ > fetched
+cmp index.html fetched
+# Disposable test profile only. Avoid KWallet prompts and model downloads
+# on a fresh Live desktop. Keep Chromium's sandbox and normal user defaults.
+timeout -k 5 90 chromium --headless --no-first-run --user-data-dir="$tmp/profile" \
+    --password-store=basic --disable-background-networking --disable-gpu \
+    --disable-features=OptimizationGuideModelDownloading,MediaRouter \
+    --no-proxy-server --dump-dom http://127.0.0.1:8091/ >dom
+grep 1781 dom
+echo ZYOS_BROWSER_OK
+dolphin "$tmp/clone" &
+sleep 5
+pgrep -x dolphin
+# Tema, painel, perfil visual e bloqueio de tela como a sessão os carregou.
+setting() { kreadconfig6 --file "$1" --group "$2" --key "$3"; }
+[[ $(setting kdeglobals General ColorScheme) == CEZBYTE ]]
+[[ $(setting kdeglobals KDE widgetStyle) == ZyOS ]]
+[[ $(setting plasmarc Theme name) == cezbyte ]]
+panels=$(dbus-send --session --print-reply=literal --dest=org.kde.plasmashell /PlasmaShell \
+    org.kde.PlasmaShell.evaluateScript 'string:print("n=" + panels().length)')
+[[ $panels == *n=1* ]]
+# O vidro da barra e do menu não pode fechar quando uma janela encosta.
+opacity=$(dbus-send --session --print-reply=literal --dest=org.kde.plasmashell /PlasmaShell \
+    org.kde.PlasmaShell.evaluateScript 'string:print(panels()[0].opacity)')
+[[ $opacity == *translucent* ]]
+# Menu iniciar, tarefas, bandeja, central e relógio presentes no painel carregado.
+widgets=$(dbus-send --session --print-reply=literal --dest=org.kde.plasmashell /PlasmaShell \
+    org.kde.PlasmaShell.evaluateScript 'string:print(panels()[0].widgets().map(function(w){return w.type}).join(" "))')
+for widget in org.cezbyte.launcher org.kde.plasma.icontasks org.kde.plasma.systemtray \
+    org.cezbyte.controlcenter org.kde.plasma.digitalclock; do
+    [[ $widgets == *"$widget"* ]]
+done
+[[ $(setting kdeglobals Icons Theme) == cezbyte ]]
+# O shell e os plasmoides próprios precisam carregar sem erro de QML.
+! journalctl -b --user --no-pager 2>/dev/null | grep -E 'org\.cezbyte\..*(is not a type|not installed|TypeError|ReferenceError|Cannot assign)'
+# Pastas do usuário na lateral do Dolphin e ícone do instalador na área de trabalho.
+desktop=$(xdg-user-dir DESKTOP)
+[[ $desktop != "$HOME" && -x $desktop/calamares-install-debian.desktop ]]
+documents=$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1]))' "$(xdg-user-dir DOCUMENTS)")
+grep -F "file://$documents" ~/.local/share/user-places.xbel
+zyos-visual --status
+jq -e '.profile == "performance" and .kind == "software"' ~/.config/zyos/visual.json
+[[ $(zyos --version) == "ZyOS $(. /etc/os-release && echo "$VERSION_ID")" ]]
+journalctl -b -n 1 --no-pager
+# A conta Live não tem senha: pedir o bloqueio não pode bloquear a sessão.
+[[ $(setting kscreenlockerrc Daemon Autolock) == false ]]
+# Parada, a sessão Live não pode suspender durante uma instalação.
+for source in AC Battery; do
+    [[ $(kreadconfig6 --file powerdevilrc --group $source --group SuspendAndShutdown --key AutoSuspendAction) == 0 ]]
+done
+saver() { timeout 10 dbus-send --session --print-reply=literal --dest=org.freedesktop.ScreenSaver \
+    /ScreenSaver "org.freedesktop.ScreenSaver.$1"; }
+saver Lock || true
+sleep 2
+locked=$(saver GetActive)
+[[ $locked == *false* ]]
+echo ZYOS_THEME_OK
+# Konsole closes its pty on exit and may hang up tee before its last write.
+# Send completion synchronously and leave the window up for QMP capture.
+echo ZYOS_PASS >/dev/ttyS0
+sleep 15

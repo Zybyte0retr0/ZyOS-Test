@@ -1,0 +1,6 @@
+[Desktop Entry]
+Type=Application
+Name=ZyOS Welcome
+Exec=/usr/local/bin/zyos-desktop --first
+OnlyShowIn=KDE;
+X-KDE-autostart-after=panel

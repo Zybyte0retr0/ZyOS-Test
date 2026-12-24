@@ -1,0 +1,18 @@
+#!/bin/bash
+set -euo pipefail
+box=$1
+out=out/next
+dest="$out/tree/live"
+mkdir -p "$dest"
+docker exec "$box" dpkg-query -W -f='${binary:Package}\t${Version}\n' >"$out/PACKAGE-MANIFEST.txt"
+for name in vmlinuz initrd.img; do
+    path=$(docker exec "$box" sh -c "ls /boot/$name-*")
+    docker cp "$box:$path" "$dest/$name"
+done
+rm -f "$dest/filesystem.squashfs"
+docker export "$box" | sqfstar -root-mode 0755 -root-uid 0 -root-gid 0 -no-progress -comp zstd -Xcompression-level 8 -b 1M "$dest/filesystem.squashfs" stage .dockerenv etc/hostname etc/resolv.conf etc/hosts
+unsquashfs -cat "$dest/filesystem.squashfs" usr/lib/os-release | grep '^ID=zyos'
+unsquashfs -lln "$dest/filesystem.squashfs" > "$out/permissions.txt"
+awk 'NR==1 && ($1!="drwxr-xr-x" || $2!="0/0"){exit 1} $1~/^[d-].......w/ && $1!~/t$/ {print "Permissão insegura",$NF; exit 1}' "$out/permissions.txt"
+bash linux/image
+(cd "$out"; sha256sum ZyOS-*.iso PACKAGE-MANIFEST.txt structure.txt > SHA256SUMS.txt)

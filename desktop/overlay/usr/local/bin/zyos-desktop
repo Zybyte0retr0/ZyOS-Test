@@ -1,0 +1,432 @@
+#!/usr/bin/python3 -I
+"""Primeira sessão e atalhos para os módulos nativos do Plasma."""
+import argparse
+import json
+import os
+from pathlib import Path
+import platform
+import re
+import shutil
+import subprocess
+import sys
+
+from PySide6.QtCore import QEvent, QProcess, QSize, Qt, QTimer
+from PySide6.QtGui import QIcon
+from PySide6.QtWidgets import (QApplication, QCheckBox, QComboBox, QGridLayout, QHBoxLayout, QLabel,
+                             QMessageBox, QPushButton, QScrollArea, QToolButton, QVBoxLayout, QWidget)
+
+WALL = "/usr/share/wallpapers/ZyOS-BlackGlass"
+STYLE = "/usr/share/zyos/style.json"
+# Reserva para style.json ausente ou inválido.
+FALLBACK = {
+    "colors": {"border": "#3A404B", "raised": "#252932", "accent": "#FFD400",
+               "accentStrong": "#F0C000", "onAccent": "#08090B", "text": "#F5F5F7",
+               "textSecondary": "#A1A1AA"},
+    "radius": {"control": 8},
+}
+# Segue o esquema ativo: serve para Noite, Dia e temas personalizados.
+BASE_QSS = """
+QScrollArea { border: none; }
+QLabel#heading { font-size: 26pt; font-weight: 600; }
+QLabel#tag { font-size: 9pt; font-weight: 700; letter-spacing: 2px; }
+QPushButton { text-align: left; padding: 11px 16px; border-radius: 8px;
+              border: 2px solid palette(midlight); background: palette(button); }
+QPushButton:hover, QPushButton:focus { border-color: palette(highlight); }
+QPushButton:pressed { background: palette(mid); }
+QLabel#section { font-size: 13pt; font-weight: 600; }
+QLabel#note { color: palette(placeholder-text); }
+QToolButton { padding: 6px; border-radius: 8px; border: 2px solid palette(midlight); background: palette(button); }
+QToolButton:hover { background: palette(midlight); }
+QToolButton:checked { border-color: palette(highlight); }
+QToolButton:focus { border-color: palette(text); }
+QPushButton#done { color: palette(highlighted-text); background: palette(highlight); }
+QPushButton#done:focus { border-color: palette(text); }
+"""
+PAGES = [
+    ("Idioma e região", "preferences-desktop-locale", "kcm_regionandlang"),
+    ("Data e fuso horário", "preferences-system-time", "kcm_clock"),
+    ("Teclado", "input-keyboard", "kcm_keyboard"),
+    ("Monitores e escala", "video-display", "kcm_kscreen"),
+    ("Rede", "network-wireless", "kcm_networkmanagement"),
+    ("Privacidade e histórico", "document-open-recent", "kcm_recentFiles"),
+    ("Mouse", "input-mouse", "kcm_mouse"),
+    ("Touchpad", "input-touchpad", "kcm_touchpad"),
+    ("Bluetooth", "preferences-system-bluetooth", "kcm_bluetooth"),
+    ("Áudio", "audio-volume-high", "kcm_pulseaudio"),
+    ("Energia", "battery", "kcm_powerdevilprofilesconfig"),
+    ("Usuários", "system-users", "kcm_users"),
+    ("Aplicativos padrão", "preferences-desktop-default-applications", "kcm_componentchooser"),
+    ("Movimento", "preferences-desktop-effects", "kcm_workspace"),
+    ("Acessibilidade", "preferences-desktop-accessibility", "kcm_access"),
+    ("Aparência", "preferences-desktop-theme", "kcm_lookandfeel"),
+]
+
+
+def initialize(root):
+    # A cópia em skel é por usuário. Não substituir o fundo de sessões existentes.
+    flag = root / "primeira-sessao"
+    if not flag.exists():
+        return False
+    flag.unlink()
+    for cmd in (["plasma-apply-colorscheme", "CEZBYTE"],
+                ["plasma-apply-wallpaperimage", WALL]):
+        try:
+            subprocess.run(cmd, check=True, timeout=10)
+        except (OSError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+            print("Não foi possível aplicar o padrão", exc, file=sys.stderr)
+    return True
+
+
+def load_style():
+    """Tokens de style.json; qualquer valor inválido cai na reserva."""
+    style = {group: dict(values) for group, values in FALLBACK.items()}
+    try:
+        data = json.loads(Path(STYLE).read_text(encoding="utf-8"))
+        for name in style["colors"]:
+            value = data.get("colors", {}).get(name)
+            if isinstance(value, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", value):
+                style["colors"][name] = value
+        radius = data.get("radius", {}).get("control")
+        if type(radius) is int and 0 <= radius <= 32:
+            style["radius"]["control"] = radius
+    except (OSError, ValueError, AttributeError):
+        pass
+    return style
+
+
+def active_scheme():
+    config = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+    # O KDE omite em kdeglobals o valor igual ao do tema global, guardado em kdedefaults.
+    for path in (config / "kdeglobals", config / "kdedefaults/kdeglobals"):
+        try:
+            text = path.read_text(encoding="utf-8")
+        except (OSError, UnicodeError):
+            continue
+        group = re.search(r"(?ms)^\[General\]$(.*?)(?=^\[|\Z)", text)
+        name = re.search(r"(?m)^ColorScheme=(.*)$", group[1]) if group else None
+        if name:
+            return name[1].strip()
+    return ""
+
+
+def style_sheet(scheme):
+    if scheme != "CEZBYTE":
+        return BASE_QSS
+    style = load_style()
+    colors = style["colors"]
+    radius = style["radius"]["control"]
+    return BASE_QSS + f"""
+QLabel#tag {{ color: {colors['accent']}; }}
+QLabel#note {{ color: {colors['textSecondary']}; }}
+QPushButton {{ border-radius: {radius}px; border-color: {colors['border']}; }}
+QPushButton:hover {{ border-color: {colors['accentStrong']}; background: {colors['raised']}; }}
+QPushButton:focus {{ border-color: {colors['accent']}; }}
+QPushButton:pressed {{ background: {colors['border']}; }}
+QToolButton {{ border-radius: {radius}px; border-color: {colors['border']}; }}
+QToolButton:hover {{ background: {colors['raised']}; }}
+QToolButton:checked {{ border-color: {colors['accent']}; }}
+QToolButton:focus {{ border-color: {colors['text']}; }}
+QPushButton#done {{ color: {colors['onAccent']}; background: {colors['accent']}; }}
+QPushButton#done:hover {{ background: {colors['accentStrong']}; }}
+QPushButton#done:focus {{ border-color: {colors['text']}; }}
+"""
+
+
+def version_label():
+    try:
+        release = platform.freedesktop_os_release()
+    except OSError:
+        return "ZyOS"
+    version = release.get("VERSION_ID") if release.get("ID") == "zyos" else None
+    return f"ZyOS {version}" if version else "ZyOS"
+
+
+class Page(QScrollArea):
+    """Janela rolável com o cabeçalho e o estilo do ZyOS."""
+
+    def __init__(self, title, heading, intro, size):
+        super().__init__()
+        self.setWindowTitle(title)
+        self.setWidgetResizable(True)
+        content = QWidget()
+        self.setWidget(content)
+        self.body = QVBoxLayout(content)
+        self.body.setContentsMargins(32, 26, 32, 24)
+        self.body.setSpacing(16)
+        self.label("CEZBYTE    /    ZYOS DESKTOP", "tag")
+        self.label(heading, "heading")
+        self.label(intro)
+        self.area = QApplication.primaryScreen().availableGeometry()
+        self.columns = 1 if self.area.width() < 620 else 2
+        self.resize(min(size[0], self.area.width()), min(size[1], self.area.height()))
+
+    def label(self, text, name=""):
+        label = QLabel(text)
+        label.setObjectName(name)
+        label.setWordWrap(True)
+        self.body.addWidget(label)
+        return label
+
+    def finish(self, text):
+        done = QPushButton(text)
+        done.setObjectName("done")
+        done.clicked.connect(self.close)
+        self.body.addWidget(done, alignment=Qt.AlignmentFlag.AlignRight)
+        self.restyle()
+
+    def restyle(self):
+        # Reaplicar mesmo sem mudança faz o Qt resolver palette() de novo.
+        self.restyling = True
+        self.setStyleSheet("")
+        self.setStyleSheet(style_sheet(active_scheme()))
+        self.restyling = False
+
+    def changeEvent(self, event):
+        super().changeEvent(event)
+        if (event.type() == QEvent.Type.ApplicationPaletteChange
+                and not getattr(self, "restyling", True)):
+            self.restyling = True
+            QTimer.singleShot(0, self.restyle)
+
+    def launch(self, args):
+        exe = shutil.which(args[0])
+        if not exe or not QProcess.startDetached(exe, list(args[1:]))[0]:
+            QMessageBox.warning(self, "ZyOS", f"Falha ao iniciar {args[0]}.")
+
+
+class Central(Page):
+    def __init__(self, control):
+        super().__init__(
+            "Ajustes do ZyOS" if control else "ZyOS Welcome",
+            "Ajustes do ZyOS" if control else "Boas-vindas ao ZyOS",
+            "Ajuste o ambiente ou abra um diagnóstico." if control else
+            "Escolha sua aparência e configure o essencial. Você pode voltar pelo menu de aplicativos.",
+            (770, 675 if control else 600))
+        layout = self.body
+        grid = QGridLayout()
+        grid.setSpacing(10)
+        layout.addLayout(grid)
+        columns = self.columns
+
+        def tile(name, icon, *args):
+            button = QPushButton(QIcon.fromTheme(icon), name)
+            button.clicked.connect(lambda: self.launch(args))
+            index = grid.count()
+            grid.addWidget(button, index // columns, index % columns)
+
+        tile("CEZBYTE", "preferences-desktop-color", "plasma-apply-colorscheme", "CEZBYTE")
+        tile("Noite", "weather-clear-night", "plasma-apply-colorscheme", "ZyOSNoite")
+        tile("Dia", "weather-clear", "plasma-apply-colorscheme", "ZyOSDia")
+        for text, icon, module in PAGES if control else PAGES[:6]:
+            tile(text, icon, "systemsettings", module)
+        if control:
+            tile("Armazenamento", "drive-harddisk", "partitionmanager")
+            tile("Atualizações", "system-software-update", "plasma-discover", "--mode", "update")
+            tile("Drivers", "computer", "konsole", "--hold", "-e", "zyos", "drivers")
+            tile("Diagnóstico", "utilities-system-monitor", "konsole", "--hold", "-e", "zyos", "doctor")
+            tile("Personalização", "zyos-personalization", "/usr/local/bin/zyos-desktop", "--personalize")
+            tile("Todos os ajustes", "preferences-system", "systemsettings")
+        else:
+            tile("Desenvolvimento e IA", "applications-development", "zyos-developer")
+            tile("Personalização", "zyos-personalization", "/usr/local/bin/zyos-desktop", "--personalize")
+        layout.addStretch()
+        about = QLabel(f"{version_label()}\nDesenvolvido por: CEZBYTE")
+        about.setObjectName("about")
+        about.setWordWrap(True)
+        logo = QLabel()
+        logo.setPixmap(QIcon.fromTheme("zyos").pixmap(48, 48))
+        credit = QHBoxLayout()
+        credit.setSpacing(12)
+        credit.addWidget(logo)
+        credit.addWidget(about, 1)
+        layout.addLayout(credit)
+        self.finish("Fechar" if control else "Ir para o desktop")
+
+
+def output(*args):
+    """Saída de um comando do sistema ou None se ele falhar."""
+    try:
+        return subprocess.run(args, check=True, timeout=10, capture_output=True, text=True).stdout.strip()
+    except (OSError, subprocess.SubprocessError) as exc:
+        print("Falha em", args[0], exc, file=sys.stderr)
+        return None
+
+
+def read_config(name, group, key, default=""):
+    return output("kreadconfig6", "--file", name, "--group", group, "--key", key, "--default", default)
+
+
+def write_config(name, group, key, value):
+    return output("kwriteconfig6", "--file", name, "--group", group, "--key", key, "--notify", value) is not None
+
+
+def shell_script(script):
+    """Executa um script do Plasma na sessão atual, a mesma interface do layout inicial."""
+    return output("dbus-send", "--session", "--print-reply=literal", "--dest=org.kde.plasmashell",
+                  "/PlasmaShell", "org.kde.PlasmaShell.evaluateScript", "string:" + script)
+
+
+def current_wallpaper():
+    text = shell_script('var d = desktops()[0]; d.currentConfigGroup = ["Wallpaper", "org.kde.image", "General"];'
+                        'print(d.readConfig("Image"));') or ""
+    return text.strip().removeprefix("file://").rstrip("/")
+
+
+def visual_mode():
+    try:
+        mode = json.loads((Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+                           / "zyos/visual.json").read_text(encoding="utf-8")).get("mode")
+    except (OSError, ValueError, AttributeError):
+        mode = None
+    if not isinstance(mode, str):
+        return None
+    return {"leve": "performance", "vidro": "balanceado"}.get(mode, mode)
+
+
+class Personalize(Page):
+    """Só o que as Configurações do Plasma não reúnem; o resto abre o módulo nativo."""
+
+    def __init__(self):
+        super().__init__("Personalização do ZyOS", "Personalização",
+                         "As mudanças valem na hora e ficam só na sua conta.", (770, 675))
+        self.label("Papel de parede", "section")
+        walls = QGridLayout()
+        walls.setSpacing(10)
+        self.body.addLayout(walls)
+        current, columns = current_wallpaper(), 4 if self.columns == 2 else 2
+        root = Path(WALL).parent
+        packages = sorted(root.glob("ZyOS-*"))
+        for package in packages + [root / "ZyOS/CEZBYTE.png"]:
+            picture = package / "contents/screenshot.jpg" if package.is_dir() else package
+            button = QToolButton()
+            name = package.name.removeprefix("ZyOS-") if package.is_dir() else "CEZBYTE"
+            name = re.sub(r"(?<=[a-z])(?=[A-Z])", " ", name)
+            button.setText(name)
+            button.setIcon(QIcon(str(picture)))
+            button.setIconSize(QSize(144, 81))
+            button.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
+            button.setCheckable(True)
+            button.setAutoExclusive(True)
+            button.setChecked(str(package) == current)
+            button.setAccessibleName("Papel de parede " + name)
+            button.clicked.connect(lambda _, path=package: self.apply(
+                output("plasma-apply-wallpaperimage", str(path)) is not None))
+            walls.addWidget(button, walls.count() // columns, walls.count() % columns)
+
+        self.body.addSpacing(8)
+        self.label("Vidro e movimento", "section")
+        self.choice("Perfil visual", "Automático usa vidro com aceleração gráfica e superfícies sólidas sem ela.",
+                    [("Automático", "auto"), ("Glass Ultra", "ultra"), ("Glass Balanced", "balanceado"),
+                     ("Performance", "performance")], visual_mode() or "auto",
+                    lambda value: output("/usr/local/bin/zyos-visual", "--mode", value) is not None)
+        motion = self.switch("Reduzir movimento", "Desliga animações do sistema e dos aplicativos KDE.",
+                             read_config("kdeglobals", "KDE", "AnimationDurationFactor", "1") == "0",
+                             lambda on: write_config("kdeglobals", "KDE", "AnimationDurationFactor", "0" if on else "1")
+                             and self.reconfigure())
+        motion.setObjectName("motion")
+        self.switch("Alto contraste", "Superfícies pretas, texto branco e bordas mais claras.",
+                    active_scheme() == "CEZBYTEAltoContraste",
+                    lambda on: output("plasma-apply-colorscheme", "CEZBYTEAltoContraste" if on else "CEZBYTE") is not None)
+
+        self.body.addSpacing(8)
+        self.label("Barra e janelas", "section")
+        panel = (shell_script('var p = panels()[0]; if (p) print(p.location + " " + p.height + " " + p.hiding);') or "").split()
+        place, height, hiding = panel if len(panel) == 3 else ("bottom", "52", "none")
+        self.choice("Posição da barra", "", [("Embaixo", "bottom"), ("Em cima", "top"), ("À esquerda", "left"),
+                                            ("À direita", "right")], place, lambda value: self.panel("location", value))
+        sizes = [("Pequenos", "44"), ("Médios", "52"), ("Grandes", "64")]
+        self.choice("Tamanho dos ícones da barra", "", sizes,
+                    min((value for _, value in sizes), key=lambda value: abs(int(value) - int(float(height)))),
+                    lambda value: self.panel("height", int(value)))
+        self.switch("Ocultar a barra automaticamente", "", hiding == "autohide",
+                    lambda on: self.panel("hiding", "autohide" if on else "none"))
+        left = read_config("kwinrc", "org.kde.kdecoration2", "ButtonsOnLeft", "M")
+        self.switch("Botões da janela à esquerda", "Fechar, minimizar e maximizar no lado esquerdo do título.",
+                    "X" in (left or ""), self.buttons)
+
+        self.body.addSpacing(8)
+        self.label("Mais opções", "section")
+        grid = QGridLayout()
+        grid.setSpacing(10)
+        self.body.addLayout(grid)
+        for text, icon, module in (("Cor de destaque", "preferences-desktop-color", "kcm_colors"),
+                                   ("Fontes", "preferences-desktop-font", "kcm_fonts"),
+                                   ("Escala e monitores", "video-display", "kcm_kscreen"),
+                                   ("Efeitos da área de trabalho", "preferences-desktop-effects", "kcm_kwin_effects")):
+            button = QPushButton(QIcon.fromTheme(icon), text)
+            button.clicked.connect(lambda _, name=module: self.launch(["systemsettings", name]))
+            grid.addWidget(button, grid.count() // self.columns, grid.count() % self.columns)
+        self.body.addStretch()
+        self.finish("Fechar")
+
+    def row(self, title, detail, control):
+        row, texts = QHBoxLayout(), QVBoxLayout()
+        texts.setSpacing(0)
+        texts.addWidget(QLabel(title))
+        if detail:
+            note = QLabel(detail)
+            note.setWordWrap(True)
+            note.setObjectName("note")
+            texts.addWidget(note)
+        control.setAccessibleName(title)
+        control.setAccessibleDescription(detail)
+        row.addLayout(texts, 1)
+        row.addWidget(control)
+        self.body.addLayout(row)
+        return control
+
+    def choice(self, title, detail, options, current, change):
+        combo = QComboBox()
+        combo.setMinimumWidth(180)
+        for text, value in options:
+            combo.addItem(text, value)
+        combo.setCurrentIndex(max(0, combo.findData(current)))
+        combo.activated.connect(lambda index: self.apply(change(combo.itemData(index))))
+        return self.row(title, detail, combo)
+
+    def switch(self, title, detail, active, change):
+        box = QCheckBox()
+        box.setChecked(active)
+        box.clicked.connect(lambda on: self.apply(change(on)))
+        return self.row(title, detail, box)
+
+    def apply(self, success):
+        if not success:
+            QMessageBox.warning(self, "ZyOS", "O sistema não confirmou esta mudança. Ela pode valer só na próxima sessão.")
+
+    def reconfigure(self):
+        return output("dbus-send", "--session", "--print-reply", "--dest=org.kde.KWin", "/KWin",
+                      "org.kde.KWin.reconfigure") is not None
+
+    def panel(self, name, value):
+        return shell_script(f"panels().forEach(function(p) {{ p.{name} = {json.dumps(value)}; }});") is not None
+
+    def buttons(self, left):
+        sides = ("XIA", "M") if left else ("M", "IAX")
+        return all([write_config("kwinrc", "org.kde.kdecoration2", key, value)
+                    for key, value in zip(("ButtonsOnLeft", "ButtonsOnRight"), sides)]) and self.reconfigure()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    page = parser.add_mutually_exclusive_group()
+    page.add_argument("--control", action="store_true")
+    page.add_argument("--personalize", action="store_true")
+    parser.add_argument("--first", action="store_true")
+    options = parser.parse_args()
+    if options.first:
+        config = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
+        if not initialize(config / "zyos"):
+            return 0
+        if Path("/run/live/medium").is_dir():
+            return 0
+    app = QApplication(sys.argv[:1])
+    app.setDesktopFileName("zyos-personalize" if options.personalize else
+                           "zyos-control" if options.control else "zyos-welcome")
+    window = Personalize() if options.personalize else Central(options.control)
+    window.show()
+    return app.exec()
+
+
+if __name__ == "__main__":
+    sys.exit(main())

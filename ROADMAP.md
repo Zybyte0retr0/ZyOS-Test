@@ -1,3 +1,5 @@
+> Histórico do Core 0.4.x. Para Linux, veja [build](docs/BUILD.md) e [continuidade](docs/IMPLEMENTATION-STATUS.md).
+
 # Próximas verificações
 
 1. Ampliar a cobertura de falhas de disco. Injetar erro ATA durante cada FLUSH, reabrir a VM e verificar recuperação da última geração confirmada.

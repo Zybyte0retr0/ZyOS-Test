@@ -1,0 +1,185 @@
+#!/bin/bash
+set -euo pipefail
+test -f /.dockerenv && test -f /stage/VERSION || exit 1
+umask 022
+cd /stage
+for d in desktop apps linux; do
+  chmod -R a+rX "$d/overlay"
+  cp -a "$d/overlay/." /
+done
+if test -f assets/cezbyte-logo.png; then
+    install -m644 assets/cezbyte-logo.png /usr/share/plymouth/themes/zyos/
+fi
+sh desktop/activate.sh
+chmod 0755 /usr/local/bin/zyos-visual
+# Sem os arquivos do tema o Plasma cairia no padrão sem avisar: melhor falhar aqui.
+for f in color-schemes/CEZBYTE.colors konsole/CEZBYTE.colorscheme konsole/CEZBYTE.profile \
+    plasma/desktoptheme/cezbyte/metadata.json plasma/desktoptheme/cezbyte/widgets/panel-background.svg \
+    plasma/look-and-feel/org.cezbyte.desktop/metadata.json \
+    plasma/look-and-feel/org.cezbyte.desktop/contents/defaults \
+    plasma/look-and-feel/org.cezbyte.desktop/contents/layouts/org.kde.plasma.desktop-layout.js \
+    wallpapers/ZyOS/CEZBYTE.png zyos/style.json icons/hicolor/256x256/apps/zyos.png; do
+    test -s "/usr/share/$f" || { echo "Arquivo do tema ausente: /usr/share/$f"; exit 1; }
+done
+# 9998-zyos acrescenta o instalador a esta linha na sessão Live.
+layout=/usr/share/plasma/look-and-feel/org.cezbyte.desktop/contents/layouts/org.kde.plasma.desktop-layout.js
+grep -q '^var favorites = \[.*\];$' "$layout"
+# O menu iniciar do ZyOS traz a mesma lista no pacote; desktop/test.py confere.
+# O Kickoff continua disponível para quem o preferir e recebe os mesmos favoritos.
+# Ele grava os favoritos padrão antes de o layout configurá-lo. O arquivo
+# do pacote recebe a mesma lista, sem substituir o restante do esquema.
+# Os arquivos são de pacotes Debian: o desvio impede que uma atualização os regrave.
+divert() {
+    mkdir -p /usr/share/zyos/debian
+    dpkg-divert --local --rename --divert "/usr/share/zyos/debian/$2" --add "$1"
+    cp "/usr/share/zyos/debian/$2" "$1"
+}
+kickoff=/usr/share/plasma/plasmoids/org.kde.plasma.kickoff/contents/config/main.xml
+divert "$kickoff" kickoff-main.xml
+favorites=$(sed -n 's/^var favorites = \[\(.*\)\];$/\1/p' "$layout" | tr -d '" ')
+sed -i "/<entry name=\"favorites\"/,/<\/entry>/s|<default>.*</default>|<default>$favorites</default>|" "$kickoff"
+grep -qF "<default>$favorites</default>" "$kickoff"
+for id in ${favorites//,/ } calamares-install-debian.desktop; do
+    test -f "/usr/share/applications/$id" || { echo "Favorito inexistente: $id"; exit 1; }
+done
+modules=$(grep -rhoE 'kcm_[A-Za-z_]+' /usr/local/bin/zyos-desktop /usr/share/plasma/plasmoids/org.cezbyte.* | sort -u)
+test -n "$modules"
+for id in $modules; do
+    found=$(find /usr/lib/x86_64-linux-gnu/qt6/plugins -name "$id.so")
+    test -n "$found" || { echo "Módulo inexistente na Central: $id"; exit 1; }
+done
+test -f /usr/share/xsessions/plasmax11.desktop
+version=$(cat VERSION)
+# /etc/os-release continua sendo o link do pacote para este arquivo.
+test "$(readlink -f /etc/os-release)" = /usr/lib/os-release
+divert /usr/lib/os-release os-release
+cat >/usr/lib/os-release <<META
+NAME="ZyOS"
+PRETTY_NAME="ZyOS $version • CEZBYTE"
+ID=zyos
+ID_LIKE=debian
+VERSION_ID="$version"
+VERSION_CODENAME=trixie
+DEBIAN_CODENAME=trixie
+VENDOR_NAME=CEZBYTE
+LOGO=zyos
+HOME_URL="https://github.com/Zybyte0retr0/ZyOS-Test"
+SUPPORT_URL="https://github.com/Zybyte0retr0/ZyOS-Test/issues"
+META
+echo "ZyOS $version • CEZBYTE" | tee /etc/issue >/etc/issue.net
+printf 'pt_BR.UTF-8 UTF-8\nen_US.UTF-8 UTF-8\n' >/etc/locale.gen
+locale-gen
+update-locale LANG=pt_BR.UTF-8
+echo /usr/bin/sddm >/etc/X11/default-display-manager
+ln -sf /lib/systemd/system/sddm.service /etc/systemd/system/display-manager.service
+systemctl set-default graphical.target
+systemctl enable NetworkManager
+# GRUB binaries for both platforms are already installed, no unsigned local APT source.
+sed -i -E '/^  - (sources-media|sources-media-unmount|sources-final|bootloader-config)$/d' /etc/calamares/settings.conf
+# O APT da imagem não tem índices: um nome não instalado na lista de remoção
+# aborta a etapa "packages" com o disco já particionado.
+python3 -I - <<'PY'
+import re
+import subprocess
+path = '/etc/calamares/modules/packages.conf'
+with open(path, encoding='utf-8') as source:
+    lines = source.read().splitlines()
+kept, names = [], []
+for line in lines:
+    entry = re.fullmatch(r"\s+- ['\"]?([a-z0-9][a-z0-9.+-]+)['\"]?\s*", line)
+    if entry:
+        state = subprocess.run(['dpkg-query', '-W', '-f=${db:Status-Status}', entry[1]],
+                               capture_output=True, text=True).stdout
+        if state != 'installed' or entry[1] in names:
+            continue
+        names.append(entry[1])
+    kept.append(line)
+assert {'live-boot', 'live-config', 'calamares-settings-debian'} <= set(names), names
+with open(path, 'w', encoding='utf-8') as target:
+    target.write('\n'.join(kept) + '\n')
+with open('/stage/installer-remove', 'w', encoding='utf-8') as target:
+    target.write('\n'.join(names) + '\n')
+PY
+# zyos logs e zyos drivers leem o diário do sistema.
+sed -i 's/^\( *\)- netdev$/&\n\1- systemd-journal/' /etc/calamares/modules/users.conf
+grep -q '^ *- systemd-journal$' /etc/calamares/modules/users.conf
+sed -i 's/minLength: -1/minLength: 10/' /etc/calamares/modules/users.conf
+sed -i '/^Name\[/d;s/^Name=.*/Name=Instalar ZyOS/;s/^Icon=.*/Icon=zyos-installer/' /usr/share/applications/calamares-install-debian.desktop
+sed -i '/^sudo mv/d;s|^pkexec calamares$|pkexec /usr/bin/calamares|' /usr/bin/calamares-install-debian
+sed -i -E "s/Debian GNU.Linux/ZyOS • CEZBYTE/;s/Debian 13/ZyOS $version/g;s/: +Debian$/: ZyOS/;s/: +13$/: $version/" /etc/calamares/branding/debian/branding.desc
+install -m644 /usr/share/icons/hicolor/256x256/apps/zyos.png /etc/calamares/branding/debian/zyos-logo.png
+install -m644 linux/calamares/check.svg /etc/calamares/branding/debian/check.svg
+test -f /etc/xdg/autostart/calamares-desktop-icon.desktop
+sed -i -E 's/"(debian-logo|welcome)\.png"/"zyos-logo.png"/' /etc/calamares/branding/debian/branding.desc
+test "$(grep -c '"zyos-logo.png"' /etc/calamares/branding/debian/branding.desc)" = 3
+# Cores do instalador vindas da mesma fonte do tema.
+python3 -I - <<'PY'
+import json
+import re
+with open('/stage/desktop/theme/tokens.json', encoding='utf-8') as source:
+    colors = json.load(source)['colors']
+path = '/etc/calamares/branding/debian/branding.desc'
+with open(path, encoding='utf-8') as source:
+    text = source.read()
+base = 'https://github.com/Zybyte0retr0/ZyOS-Test'
+for key, link in (('productUrl', base), ('supportUrl', base + '/issues'), ('donateUrl', base),
+                  ('knownIssuesUrl', base + '/blob/main/docs/KNOWN-ISSUES.md'),
+                  ('releaseNotesUrl', base + '/releases')):
+    text, found = re.subn(rf'(?m)^( +{key}: +)\S+$', lambda hit: hit[1] + link, text)
+    assert found == 1, key
+style = ''.join(f'   {key}: "{colors[token]}"\n' for key, token in (
+    ('SidebarBackground', 'base'), ('SidebarText', 'text'),
+    ('SidebarTextCurrent', 'onAccent'), ('SidebarBackgroundCurrent', 'accent')))
+# O bloco inteiro é substituído: os nomes e cores originais variam entre versões.
+text, found = re.subn(r'(?m)^style:[ \t]*\n(?:[ \t]+.*\n|[ \t]*\n)*', lambda _: 'style:\n' + style + '\n', text)
+assert found == 1, 'bloco style ausente em branding.desc'
+with open(path, 'w', encoding='utf-8') as target:
+    target.write(text)
+for name in ('show.qml', 'stylesheet.qss'):
+    with open('/stage/linux/calamares/' + name, encoding='utf-8') as source:
+        text = re.sub(r'@(\w+)@', lambda found: colors[found[1]], source.read())
+    with open('/etc/calamares/branding/debian/' + name, 'w', encoding='utf-8') as target:
+        target.write(text)
+PY
+install -m644 linux/calamares/locale.conf /etc/calamares/modules/locale.conf
+# Só ler a configuração não basta: o Calamares precisa abrir e montar as telas.
+bash linux/calamares/check
+if ! test -e /etc/default/grub; then cp /usr/share/grub/default/grub /etc/default/grub; fi
+mkdir -p /etc/default/grub.d
+# grub.d vale mais que /etc/default/grub: a linha do kernel fica só no arquivo
+# principal, onde o Calamares grava resume= e o usuário acrescenta opções.
+sed -i 's/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT="quiet splash"/' /etc/default/grub
+grep -q '^GRUB_CMDLINE_LINUX_DEFAULT="quiet splash"$' /etc/default/grub
+printf 'GRUB_DISTRIBUTOR=ZyOS\nGRUB_DISABLE_OS_PROBER=false\n' >/etc/default/grub.d/zyos.cfg
+touch /etc/fstab
+printf 'MODULES=most\nCOMPRESS=zstd\n' >/etc/initramfs-tools/conf.d/zyos
+update-initramfs -u -k all
+lsinitramfs /boot/initrd.img-* >/tmp/init.list
+grep -q 'scripts/live$' /tmp/init.list
+grep -q 'themes/zyos/' /tmp/init.list
+if test -f assets/cezbyte-logo.png; then grep -q 'themes/zyos/cezbyte-logo.png' /tmp/init.list; fi
+test -x /usr/bin/chromium
+test -u /usr/lib/chromium/chrome-sandbox
+test -x /usr/bin/zyos
+if test -d /root/.ssh; then rmdir /root/.ssh; fi
+rm -rf /root/.npm
+for f in /etc/ssh/ssh_host_* /root/.bash_history /root/.ssh /root/.config/chromium /home/*; do
+    if test -e "$f"; then echo "Conteúdo privado ou inesperado em $f"; exit 1; fi
+done
+apt-get check
+dpkg --audit > /tmp/audit
+test ! -s /tmp/audit
+apt-get clean
+rm -f /etc/dpkg/dpkg.cfg.d/docker* /usr/sbin/policy-rc.d /etc/apt/apt.conf.d/docker* /var/lib/dbus/machine-id /var/lib/systemd/random-seed
+rm -rf /var/lib/apt/lists/* /tmp/* /var/tmp/*
+# Repete a remoção do instalador nas condições dele, já sem índices do APT.
+mapfile -t removal </stage/installer-remove
+simulation=$(apt-get -s --purge remove "${removal[@]}")
+if grep -E '^(Remv|Purg) (linux-image|initramfs-tools|plasma-|sddm|network-manager|grub)' <<<"$simulation"; then
+    echo 'O instalador removeria pacotes essenciais.'; exit 1
+fi
+find /var/log -type f -exec truncate -s0 {} +
+truncate -s0 /etc/machine-id
+mkdir -p /var/lib/dbus
+ln -s /etc/machine-id /var/lib/dbus/machine-id
+find /usr/share/gdb/python /var/cache/fontconfig ! -type l -perm -0002 -exec chmod o-w,g-w {} +

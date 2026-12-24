@@ -1,0 +1,7 @@
+[General]
+showlogo=hidden
+showClock=true
+type=image
+background=/usr/share/wallpapers/ZyOS-BlackGlass/contents/images/2560x1440.jpg
+font=Inter
+fontSize=10

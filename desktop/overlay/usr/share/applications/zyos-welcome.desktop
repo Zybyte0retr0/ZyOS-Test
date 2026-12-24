@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=ZyOS Welcome
+Name[pt_BR]=Boas-vindas ao ZyOS
+Exec=/usr/local/bin/zyos-desktop
+Icon=zyos
+Categories=Utility;

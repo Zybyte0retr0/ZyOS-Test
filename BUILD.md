@@ -1,3 +1,5 @@
+> Histórico do Core 0.4.x. Para Linux, veja [build](docs/BUILD.md) e [continuidade](docs/IMPLEMENTATION-STATUS.md).
+
 # Compilar e usar o ZyOS 0.4.3
 
 ## Ambiente

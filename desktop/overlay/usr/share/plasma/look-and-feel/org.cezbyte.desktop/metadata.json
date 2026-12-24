@@ -1,0 +1,13 @@
+{
+  "KPackageStructure": "Plasma/LookAndFeel",
+  "KPlugin": {
+    "Authors": [{"Name": "CEZBYTE"}],
+    "Category": "",
+    "Description": "Vidro fumê, painel inferior flutuante e foco amarelo do ZyOS",
+    "Id": "org.cezbyte.desktop",
+    "License": "GPL-3.0-or-later",
+    "Name": "CEZBYTE",
+    "Version": "1.0"
+  },
+  "X-Plasma-APIVersion": "2"
+}

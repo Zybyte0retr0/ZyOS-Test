@@ -1,0 +1,64 @@
+#!/bin/sh
+set -eu
+# Live only. No password shared with an installed account.
+passwd -l zyos
+usermod -aG systemd-journal zyos
+session=plasma.desktop
+# Com persistência, a opção de um boot seguro anterior não pode permanecer.
+touch /etc/environment
+sed -i '/^LIBGL_ALWAYS_SOFTWARE=1$/d' /etc/environment
+if grep -qw zyos.safe /proc/cmdline; then
+    session=plasmax11.desktop
+    echo 'LIBGL_ALWAYS_SOFTWARE=1' >> /etc/environment
+fi
+printf '[Autologin]\nUser=zyos\nSession=%s\nRelogin=true\n' "$session" >/etc/sddm.conf
+# A conta Live não tem senha: uma tela bloqueada só sairia reiniciando.
+# A restrição vale também para Meta+L. O sistema instalado não recebe isto.
+printf '[Daemon]\nAutolock=false\nLockOnResume=false\n' >/etc/xdg/kscreenlockerrc
+if ! grep -qs '^action/lock_screen=false$' /etc/xdg/kdeglobals; then
+    printf '\n[KDE Action Restrictions][$i]\naction/lock_screen=false\n' >>/etc/xdg/kdeglobals
+fi
+# O instalador roda como root e não consegue inibir a suspensão da sessão. Sem
+# isto, um notebook parado poderia suspender no meio da cópia. Bateria fraca mantém o padrão.
+printf '[AC][SuspendAndShutdown]\nAutoSuspendAction=0\n\n[Battery][SuspendAndShutdown]\nAutoSuspendAction=0\n' >/etc/xdg/powerdevilrc
+# Grant only the fixed graphical installer to a local active console.
+cat >/etc/polkit-1/rules.d/49-zyos-live.rules <<'RULE'
+polkit.addRule(function(action, subject) {
+  if (subject.active && subject.local && subject.user === "zyos" &&
+      action.id === "com.github.calamares.calamares.pkexec.run" &&
+      action.lookup("program") === "/usr/bin/calamares" &&
+      action.lookup("command_line") === "/usr/bin/calamares")
+    return polkit.Result.YES;
+});
+RULE
+# O instalador entra nos favoritos só no Live: a instalação copia a imagem
+# original, não esta alteração. O guarda evita repetição numa segunda execução.
+layout=/usr/share/plasma/look-and-feel/org.cezbyte.desktop/contents/layouts/org.kde.plasma.desktop-layout.js
+if [ -f "$layout" ] && ! grep -q '^var favorites = .*"calamares-install-debian.desktop"' "$layout"; then
+    sed -i '/^var favorites = \[/s/\];$/, "calamares-install-debian.desktop"];/' "$layout"
+fi
+for menu in org.cezbyte.launcher org.kde.plasma.kickoff; do
+    menu=/usr/share/plasma/plasmoids/$menu/contents/config/main.xml
+    if [ -f "$menu" ] && ! grep -q 'calamares-install-debian.desktop' "$menu"; then
+        sed -i '/<entry name="favorites"/,/<\/entry>/s|</default>|,calamares-install-debian.desktop</default>|' "$menu"
+    fi
+done
+# As pastas do usuário precisam existir antes do Plasma e do Dolphin abrirem.
+# O script da Debian que cria o ícone do instalador não trata o espaço de
+# "Área de trabalho", então o ícone é criado aqui e ele não é executado.
+as_user() { runuser -u zyos -- env HOME=/home/zyos LANG=pt_BR.UTF-8 "$@"; }
+rm -f /etc/xdg/autostart/calamares-desktop-icon.desktop
+as_user xdg-user-dirs-update
+desktop=$(as_user xdg-user-dir DESKTOP)
+test -d "$desktop"
+install -m755 -o zyos -g zyos /usr/share/applications/calamares-install-debian.desktop "$desktop/"
+if grep -qw zyos.install /proc/cmdline; then
+    cp /usr/share/applications/calamares-install-debian.desktop /etc/xdg/autostart/
+fi
+if [ "$(cat /sys/class/dmi/id/product_name 2>/dev/null)" = ZyOS-QA ] && [ -c /dev/ttyS0 ]; then
+    chgrp dialout /dev/ttyS0
+    chmod g+w /dev/ttyS0
+    echo ZYOS_LIVE >/dev/ttyS0
+    usermod -aG dialout zyos
+    printf '[Desktop Entry]\nType=Application\nName=ZyOS QA\nExec=/usr/local/lib/zyos/qa\n' >/etc/xdg/autostart/zyos-qa.desktop
+fi

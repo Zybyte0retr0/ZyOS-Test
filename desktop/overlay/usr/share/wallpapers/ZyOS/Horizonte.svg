@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3840 2160" width="3840" height="2160">
+ <defs>
+  <radialGradient id="sky" cx=".64" cy=".42" r=".65">
+   <stop stop-color="#234781"/><stop offset=".54" stop-color="#101c33"/><stop offset="1" stop-color="#090b0f"/>
+  </radialGradient>
+  <linearGradient id="crest" x1="0" y1="0" x2=".78" y2=".75">
+   <stop stop-color="#0e172a"/><stop offset=".49" stop-color="#254984"/><stop offset=".75" stop-color="#5299ee"/><stop offset=".91" stop-color="#28467f"/><stop offset="1" stop-color="#162449"/>
+  </linearGradient>
+  <linearGradient id="fold" x2=".14" y2="1">
+   <stop stop-color="#75beff"/><stop offset=".06" stop-color="#355faa"/><stop offset=".38" stop-color="#182e60"/><stop offset="1" stop-color="#090b0f"/>
+  </linearGradient>
+ </defs>
+ <rect width="3840" height="2160" fill="url(#sky)"/>
+ <path fill="url(#crest)" d="M0 1590C1510 1870 2330 210 2900 470S3320 1360 3840 1140V2160H0Z"/>
+ <path fill="url(#fold)" d="M0 1700C1170 2250 2190 250 2900 470C2390 230 1960 2010 3840 990V2160H0Z"/>
+ <path fill="url(#sky)" d="M0 1810C1800 2100 2160 1220 2600 1390S3110 1720 3840 1390V2160H0Z"/>
+ <path fill="url(#fold)" opacity=".58" d="M0 1890C1870 2250 1910 1130 2600 1390C2050 1170 2130 2320 3840 1540V2160H0Z"/>
+</svg>

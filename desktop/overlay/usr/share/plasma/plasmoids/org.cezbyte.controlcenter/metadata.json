@@ -1,0 +1,18 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "CEZBYTE"
+            }
+        ],
+        "Category": "System Information",
+        "Description": "Rede, Bluetooth, som, brilho, bateria e mídia",
+        "Icon": "zyos-control-center",
+        "Id": "org.cezbyte.controlcenter",
+        "License": "GPL-3.0-or-later",
+        "Name": "Central de controle ZyOS",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

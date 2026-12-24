@@ -1,0 +1,36 @@
+#!/bin/bash
+set -euo pipefail
+test -f /.dockerenv && test -f /stage/VERSION || exit 1
+export DEBIAN_FRONTEND=noninteractive
+umask 022
+rm -f /etc/dpkg/dpkg.cfg.d/docker* /etc/apt/apt.conf.d/docker-*
+sed -i 's/^Components: main$/Components: main non-free-firmware/' /etc/apt/sources.list.d/debian.sources
+apt-get -o Acquire::Retries=3 update
+mapfile -t packages < <(cat /stage/{linux,desktop,apps}/packages | tr ' ' '\n' | sort -u)
+apt-get -o Acquire::Retries=3 install -y --no-install-recommends "${packages[@]}"
+
+# Estilo de vidro: compilado contra o Qt e o KDE da própria imagem. As
+# ferramentas usadas só aqui saem em seguida e não entram na ISO.
+glass=(qt6-base-dev libkf6colorscheme-dev libkf6config-dev libkf6windowsystem-dev)
+installed() { dpkg-query -W -f '${Package}:${Architecture}\n' | sort; }
+installed >/tmp/before
+apt-get -o Acquire::Retries=3 install -y --no-install-recommends "${glass[@]}"
+cmake -S /stage/desktop/glass -B /tmp/glass -DCMAKE_BUILD_TYPE=Release \
+    -DZYOS_STYLE=/stage/desktop/overlay/usr/share/zyos/style.json
+cmake --build /tmp/glass --parallel "$(nproc)"
+install -m644 -s /tmp/glass/zyos-glass.so /usr/lib/x86_64-linux-gnu/qt6/plugins/styles/
+installed >/tmp/after
+comm -13 /tmp/before /tmp/after | xargs -r apt-get purge -y
+installed | diff /tmp/before - || { echo 'As ferramentas de compilação não saíram por completo.'; exit 1; }
+rm -rf /tmp/glass /tmp/before /tmp/after
+# Os aplicativos carregam o estilo pelo nome; uma falha aqui os devolveria ao Fusion.
+QT_QPA_PLATFORM=offscreen python3 -I - <<'PY'
+from PySide6.QtWidgets import QApplication, QStyleFactory, QWidget
+app = QApplication(["dolphin"])
+assert "ZyOS" in QStyleFactory.keys(), QStyleFactory.keys()
+app.setStyle("ZyOS")
+window = QWidget()
+window.show()
+app.processEvents()
+assert window.grab().toImage().pixelColor(5, 5).alpha() == 255, "sem desfoque a janela deve ser opaca"
+PY

@@ -1,0 +1,7 @@
+python3-pyside6.qtwidgets
+python3-pyside6.qtcore
+python3-pyside6.qtgui
+pciutils
+usbutils
+mesa-utils
+vulkan-tools

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=ZyOS Developer Center
+Comment=Projetos, ferramentas e inteligência artificial
+Exec=zyos-developer
+Icon=applications-development
+Terminal=false
+Categories=Development;IDE;
+Keywords=CEZBYTE;AI;IA;Doctor;Hardware;

@@ -1,44 +1,31 @@
-# Entradas públicas. A receita da imagem reside somente em zyos-core/Makefile.
-CORE := zyos-core
-DRIVER := python3 scripts/core-build.py
-VERSION := $(shell $(DRIVER) version)
-ISO := dist/ZyOS-Core-$(VERSION)-x86_64.iso
-BROWSER ?= chromium
-
-.PHONY: all version setup core iso inspect run run-uefi test test-core test-web test-package web kit clean
-all: core
-version:
-	@echo "$(VERSION)"
-setup:
-	$(DRIVER) setup
-core:
-	$(MAKE) -C $(CORE) binaries
-iso:
-	$(MAKE) -C $(CORE) all
-	$(DRIVER) iso
-inspect:
-	$(DRIVER) inspect
-run: iso
-	$(DRIVER) bios
-run-uefi: iso
-	$(DRIVER) uefi
-web:
-	python3 -IS web/build.py
-test: test-core test-web
-test-package: iso
-	python3 scripts/core-check.py
-test-core: test-package
-	python3 tests/hybrid.py --firmware BIOS --iso "$(ISO)"
-	python3 tests/hybrid.py --firmware UEFI --iso "$(ISO)"
-	$(MAKE) -C $(CORE) verify
-	$(DRIVER) inspect
-	python3 tests/core-session.py --firmware BIOS --iso "$(ISO)"
-	python3 tests/core-session.py --firmware UEFI --iso "$(ISO)"
-test-web: web
-	python3 tests/web-integration.py --output dist/web-tests --browser $(BROWSER)
-kit: test-core
-	cd $(CORE) && python3 tools/kit.py
-	cp "$(CORE)/build/ZyOS-Core-$(VERSION)-QEMU.zip" dist/
+.DEFAULT_GOAL := help
+.PHONY: help dependencies doctor build iso test test-bios test-uefi test-usb checksums release clean legacy theme theme-check
+help:
+	@echo 'ZyOS Linux · dependencies doctor build iso test test-bios test-uefi test-usb checksums release clean legacy theme theme-check'
+dependencies:
+	@echo 'Debian 13 / Ubuntu 24.04 com Docker e pacote grub-common grub-pc-bin grub-efi-amd64-bin xorriso mtools squashfs-tools qemu-system-x86 ovmf seabios python3'
+doctor:
+	@for t in docker grub-mkstandalone grub-script-check sqfstar unsquashfs xorriso mformat mmd mcopy python3 qemu-system-x86_64; do command -v $$t || exit 1; done
+	docker info >/dev/null
+build iso: doctor
+	bash linux/build
+test-bios:
+	python3 tests/next/boot.py bios cd
+test-uefi:
+	python3 tests/next/boot.py uefi cd
+test-usb:
+	python3 tests/next/boot.py bios usb
+	python3 tests/next/boot.py uefi usb
+test: checksums test-bios test-uefi test-usb
+checksums:
+	cd out/next && sha256sum -c SHA256SUMS.txt
+release: test
+	bash linux/release
 clean:
-	$(MAKE) -C $(CORE) clean
-	rm -f "$(ISO)" dist/ElTorito.txt dist/SHA256SUMS.txt dist/build.json
+	test ! -L out && test ! -L out/next && rm -rf -- out/next
+legacy:
+	$(MAKE) -f Makefile.legacy iso
+theme:
+	python3 desktop/theme/generate.py
+theme-check:
+	python3 desktop/theme/generate.py --check

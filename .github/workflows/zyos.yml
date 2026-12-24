@@ -1,10 +1,11 @@
 name: ZyOS Core e Web
 on:
   pull_request:
+    paths: ['zyos-core/**', 'web/**']
   workflow_dispatch:
   push:
-    branches: [main, 'engenharia/**']
-    tags: ['v*']
+    branches: ['engenharia/**']
+    tags: ['v0.*']
 
 permissions:
   contents: read
@@ -23,11 +24,11 @@ jobs:
         with:
           persist-credentials: false
       - id: meta
-        run: echo "version=$(make -s version)" >> "$GITHUB_OUTPUT"
+        run: echo "version=$(make -f Makefile.legacy -s version)" >> "$GITHUB_OUTPUT"
       - name: Conferir o gerador sem dependências de terceiros
         run: |
           /usr/bin/python3.12 -IS web/build.py --check
-          make web
+          make -f Makefile.legacy web
           cmp ZyOS.html dist/pages/index.html
       - name: Preparar ambiente de testes Web
         run: |
@@ -39,7 +40,7 @@ jobs:
           echo "$RUNNER_TEMP/web/bin" >> "$GITHUB_PATH"
       - name: Comparar HTML da revisão e testar em Chromium
         run: |
-          make test-web BROWSER=chromium || {
+          make -f Makefile.legacy test-web BROWSER=chromium || {
             python3 - <<'PYTHON'
           import json, pathlib
           f=pathlib.Path('dist/web-tests/chromium/resultado.json')
@@ -78,13 +79,13 @@ jobs:
         with:
           persist-credentials: false
       - id: meta
-        run: echo "version=$(make -s version)" >> "$GITHUB_OUTPUT"
+        run: echo "version=$(make -f Makefile.legacy -s version)" >> "$GITHUB_OUTPUT"
       - name: Compilar a partir da revisão
         run: |
           export PATH="/usr/bin:$PATH" CC=gcc-14
           mkdir -p zyos-core/build
-          make setup | tee zyos-core/build/setup.txt
-          make -j2
+          make -f Makefile.legacy setup | tee zyos-core/build/setup.txt
+          make -f Makefile.legacy -j2
           (cd zyos-core && sh tools/unit.sh) | tee zyos-core/build/unit.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -123,12 +124,12 @@ jobs:
           trap 'echo "::error::Etapa da imagem falhou na linha $LINENO ($BASH_COMMAND)"' ERR
           make -C zyos-core -o build/cd/bios.img -o build/cd/efi.img all
           python3 scripts/core-build.py iso
-          make inspect
+          make -f Makefile.legacy inspect
           python3 scripts/core-check.py
           cp zyos-core/build/{setup,unit}.txt dist/
           mkdir "$RUNNER_TEMP/rebuild"
           git archive HEAD | tar -xC "$RUNNER_TEMP/rebuild"
-          make -C "$RUNNER_TEMP/rebuild" -j2 iso
+          make -f Makefile.legacy -C "$RUNNER_TEMP/rebuild" -j2 iso
           cmp zyos-core/build/kernel.bin "$RUNNER_TEMP"/rebuild/zyos-core/build/kernel.bin
           cmp zyos-core/build/BOOTX64.EFI "$RUNNER_TEMP"/rebuild/zyos-core/build/BOOTX64.EFI
           if ! cmp zyos-core/build/cd/efi.img "$RUNNER_TEMP"/rebuild/zyos-core/build/cd/efi.img; then
@@ -170,7 +171,7 @@ jobs:
           export PATH="/usr/bin:$PATH"
           (cd dist && sha256sum -c SHA256SUMS.txt)
           make -C zyos-core build/ola.exe build/horizonte.png
-          iso="$GITHUB_WORKSPACE/dist/ZyOS-Core-$(make -s version)-x86_64.iso"
+          iso="$GITHUB_WORKSPACE/dist/ZyOS-Core-$(make -f Makefile.legacy -s version)-x86_64.iso"
           qemu-system-x86_64 --version
           trap 'echo "::error::Falha no firmware $FIRMWARE na linha $LINENO. Último evento $(tail -1 dist/*.log 2>/dev/null | tail -1)"' ERR
           python3 -u tests/hybrid.py --firmware "$FIRMWARE" --iso "$iso" | tee dist/usb.log

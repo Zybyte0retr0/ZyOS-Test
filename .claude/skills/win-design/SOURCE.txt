@@ -1,0 +1,10 @@
+Źródło: https://github.com/MinnThikeTunn/Phan-Tee
+Folder w repozytorium: skills/design/win-design
+Autor (właściciel repozytorium): MinnThikeTunn
+Licencja repozytorium: MIT
+Ostatni commit repozytorium: 2026-11-02
+Pobrano: 13.11.2026, Biblioteka skilli, https://sokolinski.com/skille/s/win-design-58b6cc
+
+Treść pochodzi z publicznego repozytorium i nie została zmieniona.
+Przed instalacją przejrzyj SKILL.md i wszystkie skrypty. Biblioteka niczego z paczki nie uruchamiała.
+Tekst licencji repozytorium: LICENCJA-REPOZYTORIUM.txt (z pliku LICENSE).

@@ -1,0 +1,41 @@
+#!/bin/bash
+set -euo pipefail
+export LC_ALL=C
+v=$(cat VERSION)
+image="ZyOS-$v-x86_64.iso"
+dest=out/next/release
+(cd out/next && sha256sum -c SHA256SUMS.txt)
+test ! -L out && test ! -L out/next
+rm -rf -- "$dest"
+mkdir "$dest"
+cp VERSION docs/{RELEASE-NOTES,INSTALLATION,HARDWARE-COMPATIBILITY,TEST-REPORT}.md out/next/{PACKAGE-MANIFEST,structure}.txt "$dest/"
+for fw in bios uefi; do
+  for media in cd usb; do
+    grep -q "ZYOS_PASS" "out/next/$fw-$media.txt"
+    cp "out/next/$fw-$media-ZYOS_PASS.png" "$dest/"
+    cp "out/next/$fw-$media-early.png" "$dest/"
+    sed -E 's/\x1B\[[0-9;]*m//g' "out/next/$fw-$media.txt" | grep -E 'Modes:|^default via|ZYOS_|^Chromium |^git version|^Python |^v[0-9]+\.|^gcc |^Output:' >>"$dest/$fw-$media.log"
+  done
+done
+echo "Build $(git rev-parse HEAD)" >>"$dest/TEST-REPORT.md"
+if [[ -f vm.log ]]; then
+  printf '\nTempos em segundos desde o início de cada VM, incluindo a rotina de teste após o login\n\n```text\n' >>"$dest/TEST-REPORT.md"
+  grep -E "^(bios|uefi)-(cd|usb) (kvm|tcg)$|^ZYOS_[A-Z_]+ [0-9]+ s$" vm.log >>"$dest/TEST-REPORT.md"
+  echo '```' >>"$dest/TEST-REPORT.md"
+fi
+cd "$dest"
+(cd ..; sha256sum "$image") >ISO-SHA256.txt
+if (( $(stat -c %s "../$image") >= 2147483648 )); then
+    split -b 1800M -d -a 3 "../$image" "$image.part"
+    cp ../../../scripts/join.{sh,ps1} .
+    sha256sum *.part* > SHA256SUMS.txt
+    bash join.sh
+    cmp "$image" "../$image"
+    rm "$image"
+    echo 'Baixe todas as partes e os dois manifestos. Execute join.ps1 ou bash join.sh. Grave somente a ISO reconstruída.' >>RELEASE-NOTES.md
+else
+    ln "../$image" "$image"
+fi
+rm -f SHA256SUMS.txt
+sha256sum * > SHA256SUMS.txt
+sha256sum -c SHA256SUMS.txt

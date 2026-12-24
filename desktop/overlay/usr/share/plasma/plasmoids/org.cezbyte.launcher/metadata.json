@@ -1,0 +1,21 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "CEZBYTE"
+            }
+        ],
+        "Category": "Application Launchers",
+        "Description": "Pesquisa, aplicativos fixados, recentes e energia",
+        "Icon": "zyos",
+        "Id": "org.cezbyte.launcher",
+        "License": "GPL-3.0-or-later",
+        "Name": "Menu iniciar ZyOS",
+        "Version": "1.0"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-Provides": [
+        "org.kde.plasma.launchermenu"
+    ]
+}

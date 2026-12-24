@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=ZyOS
+Description=ZyOS · CEZBYTE
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/zyos
+ScriptFile=/usr/share/plymouth/themes/zyos/zyos.script

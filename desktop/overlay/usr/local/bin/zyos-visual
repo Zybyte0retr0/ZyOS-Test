@@ -1,0 +1,354 @@
+#!/usr/bin/python3 -I
+"""Aplica o perfil visual da sessão: ultra, balanceado ou performance.
+
+Em automático, o renderizador real informado pelo KWin decide: aceleração usa
+balanceado e renderização por software usa performance. Ultra é só por escolha.
+
+Só altera valores que consegue desfazer: cada um é registrado em
+~/.config/zyos/visual.json e deixa de ser tocado se o usuário o mudar depois.
+Painel e menus do Plasma não precisam de ajuste: sem desfoque e contraste, ele usa
+os SVGs sólidos do tema.
+"""
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import time
+
+STYLE = "/usr/share/zyos/style.json"
+SYSTEM_SCHEME = "/usr/share/konsole/CEZBYTE.colorscheme"
+SOFTWARE = ("llvmpipe", "softpipe", "swrast", "software rasterizer", "swiftshader")
+MODES = ("auto", "ultra", "balanceado", "performance")
+# Nomes usados até a Alpha 2, ainda aceitos no comando e no arquivo salvo.
+OLD_MODES = {"leve": "performance", "vidro": "balanceado"}
+# chave lógica -> (arquivo, grupo, chave) no formato KConfig
+CONFIG = {
+    "blur": ("kwinrc", "Plugins", "blurEnabled"),
+    "contrast": ("kwinrc", "Plugins", "contrastEnabled"),
+    "animation": ("kdeglobals", "KDE", "AnimationDurationFactor"),
+    "menu": ("breezerc", "Style", "MenuOpacity"),
+    "strength": ("kwinrc", "Effect-blur", "BlurStrength"),
+    "noise": ("kwinrc", "Effect-blur", "NoiseStrength"),
+    "squash": ("kwinrc", "Plugins", "squashEnabled"),
+    "lamp": ("kwinrc", "Plugins", "magiclampEnabled"),
+    # O KDE copia as cores do esquema para kdeglobals; a transparência fica no cabeçalho.
+    "title": ("kdeglobals", "Colors:Header", "BackgroundNormal"),
+    "title-inactive": ("kdeglobals", "Colors:Header][Inactive", "BackgroundNormal"),
+}
+# Efeitos carregados e descarregados sem reiniciar o KWin.
+EFFECTS = {"blur": "blur", "contrast": "contrast", "squash": "squash", "lamp": "magiclamp"}
+# Uma substituição do esquema que já exista sem registro é do usuário.
+USER_FILES = ("konsole",)
+
+
+# Decisão: funções puras, sem acesso ao sistema.
+
+def renderer_names(text):
+    """Nomes de renderizador em saídas do KWin, glxinfo -B ou eglinfo -B."""
+    text = text or ""
+    # O eglinfo lista várias plataformas; a do Wayland representa a sessão.
+    wayland = re.search(r"(?ms)^Wayland platform:.*?(?=^\S[^\n]* platform:|\Z)", text)
+    if wayland:
+        text = wayland.group(0)
+    return [name.strip() for name in re.findall(
+        r"(?m)^\s*(?:OpenGL|OpenGL core profile|OpenGL compatibility profile|OpenGL ES profile)"
+        r" renderer(?: string)?:[ \t]*(\S.*)$", text)]
+
+
+def classify(outputs):
+    """Primeira saída conclusiva -> ('software' | 'hardware' | 'unknown', nome)."""
+    for text in outputs:
+        # KWin sem OpenGL compõe por QPainter, sempre na CPU.
+        if re.search(r"(?m)^Compositing Type:\s*QPainter\s*$", text or ""):
+            return "software", "QPainter"
+        names = renderer_names(text)
+        if not names:
+            continue
+        soft = [n for n in names if any(mark in n.lower() for mark in SOFTWARE)]
+        return ("software", soft[0]) if soft else ("hardware", names[0])
+    return "unknown", ""
+
+
+def decide(mode, safe, kind):
+    # zyos.safe é a saída de emergência do boot e vale mais que a escolha salva.
+    if safe or mode == "performance":
+        return "performance"
+    if mode in ("ultra", "balanceado"):
+        return mode
+    return "balanceado" if kind == "hardware" else "performance"
+
+
+def plan(current, applied, wanted):
+    """Calcula o que gravar.
+
+    current: {chave: valor do usuário ou None se ausente}, só o que foi possível ler.
+    applied: {chave: {"before": valor anterior, "set": valor que gravamos}}.
+    wanted: {chave: valor} do perfil. O balanceado não pede nada: volta ao padrão.
+    Devolve (gravações {chave: valor | None para remover}, novo applied).
+    """
+    writes, applied = {}, dict(applied)
+    for key, value in current.items():
+        entry = applied.get(key)
+        ours = entry is not None and value == entry["set"]
+        if key not in wanted:
+            if ours:
+                writes[key] = entry["before"]
+            applied.pop(key, None)
+        elif entry is None:
+            if value == wanted[key] or (value is not None and key.startswith(USER_FILES)):
+                continue
+            writes[key] = wanted[key]
+            applied[key] = {"before": value, "set": wanted[key]}
+        elif ours and value != wanted[key]:
+            writes[key] = wanted[key]
+            applied[key] = {"before": entry["before"], "set": wanted[key]}
+    return writes, applied
+
+
+def release_changed(current, applied):
+    """Escolha explícita no comando: valores que o usuário mudou voltam a valer."""
+    return {key: entry for key, entry in applied.items()
+            if key not in current or current[key] == entry["set"]}
+
+
+def opaque_scheme(text):
+    """Esquema do Konsole sem transparência nem desfoque."""
+    text = re.sub(r"(?m)^(Opacity|Blur)=.*\n?", "", text)
+    if "[General]" not in text:
+        text += "\n[General]\n"
+    return text.replace("[General]", "[General]\nBlur=false\nOpacity=1", 1)
+
+
+def ini_value(text, group, key):
+    section = None
+    for line in text.splitlines():
+        line = line.strip()
+        if line.startswith("["):
+            section = line
+        elif section == f"[{group}]" and "=" in line:
+            name, value = line.split("=", 1)
+            if name.strip() == key:
+                return value.strip()
+    return None
+
+
+# Acesso ao sistema.
+
+def command(*args):
+    try:
+        return subprocess.run(args, check=True, timeout=10, capture_output=True, text=True).stdout
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def dbus(service, path, method, *args):
+    return command("dbus-send", "--session", "--print-reply=literal",
+                   "--dest=" + service, path, method, *args)
+
+
+def renderer(attempts):
+    for attempt in range(attempts):
+        found = classify([dbus("org.kde.KWin", "/KWin", "org.kde.KWin.supportInformation")])
+        if found[0] != "unknown":
+            return found
+        if attempt + 1 < attempts:
+            time.sleep(1)
+    return classify([command("glxinfo", "-B"), command("eglinfo", "-B")])
+
+
+def read_text(path):
+    try:
+        return Path(path).read_text(encoding="utf-8")
+    except (OSError, UnicodeError):
+        return None
+
+
+def read_json(path):
+    try:
+        data = json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def write_text(path, text):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(path.name + ".tmp")
+    temporary.write_text(text, encoding="utf-8")
+    temporary.replace(path)
+
+
+def motion_factor(style, name, fallback):
+    motion = style.get("motion")
+    factor = motion.get(name) if isinstance(motion, dict) else None
+    return f"{factor if type(factor) in (int, float) and factor >= 0 else fallback:g}"
+
+
+def number(style, group, name, fallback):
+    values = style.get(group)
+    value = values.get(name) if isinstance(values, dict) else None
+    return f"{value if type(value) in (int, float) and value >= 0 else fallback:g}"
+
+
+def profile_values(profile, style):
+    if profile == "performance":
+        return {"blur": "false", "contrast": "false", "menu": "100",
+                "animation": motion_factor(style, "reducedFactor", 0)}
+    if profile == "ultra":
+        return {"strength": number(style, "blur", "ultraStrength", 12),
+                "noise": number(style, "blur", "ultraNoise", 3),
+                "squash": "false", "lamp": "true"}
+    return {}
+
+
+def registered(state):
+    """Registro do que foi aplicado; entradas malformadas são ignoradas."""
+    applied = state.get("applied")
+    return {key: entry for key, entry in applied.items()
+            if (key in CONFIG or key == "konsole")
+            and isinstance(entry, dict) and {"before", "set"} <= entry.keys()
+            } if isinstance(applied, dict) else {}
+
+
+class Session:
+    def __init__(self):
+        home = Path.home()
+        self.config = Path(os.environ.get("XDG_CONFIG_HOME") or home / ".config")
+        data = Path(os.environ.get("XDG_DATA_HOME") or home / ".local/share")
+        self.scheme = data / "konsole/CEZBYTE.colorscheme"
+        self.state = self.config / "zyos/visual.json"
+
+    def read(self):
+        current = {}
+        for key, (name, group, entry) in CONFIG.items():
+            current[key] = ini_value(read_text(self.config / name) or "", group, entry)
+        current["konsole"] = read_text(self.scheme)
+        return current
+
+    def wanted(self, profile):
+        values = profile_values(profile, read_json(STYLE))
+        system = read_text(SYSTEM_SCHEME)
+        if system and profile == "performance":
+            values["konsole"] = opaque_scheme(system)
+        return values
+
+    def opaque_titles(self, current, applied):
+        """Barra de título sem transparência, para quando não há desfoque atrás dela."""
+        wanted = {}
+        for key in ("title", "title-inactive"):
+            value = current.get(key) or ""
+            if value.count(",") == 3:
+                wanted[key] = value.rsplit(",", 1)[0]
+            elif key in applied and applied[key]["set"] == value:
+                wanted[key] = value
+        return wanted
+
+    def write(self, key, value):
+        if key == "konsole":
+            try:
+                if value is None:
+                    self.scheme.unlink(missing_ok=True)
+                else:
+                    write_text(self.scheme, value)
+            except OSError:
+                return False
+            return True
+        name, group, entry = CONFIG[key]
+        args = ["kwriteconfig6", "--file", name]
+        for part in group.split("]["):
+            args += ["--group", part]
+        args += ["--key", entry, "--notify"]
+        return command(*args, *(["--delete"] if value is None else [value])) is not None
+
+    def reload(self, writes):
+        if not (CONFIG.keys() - {"menu"}) & writes.keys():
+            return
+        dbus("org.kde.KWin", "/KWin", "org.kde.KWin.reconfigure")
+        for key, effect in EFFECTS.items():
+            if key in writes:
+                # Sem valor gravado, vale o padrão do KWin: só a lâmpada vem desligada.
+                active = writes[key] == "true" if writes[key] else key != "lamp"
+                dbus("org.kde.KWin", "/Effects",
+                     "org.kde.kwin.Effects." + ("loadEffect" if active else "unloadEffect"), "string:" + effect)
+        if {"strength", "noise"} & writes.keys():
+            dbus("org.kde.KWin", "/Effects", "org.kde.kwin.Effects.reconfigureEffect", "string:blur")
+
+
+def safe_boot():
+    return "zyos.safe" in (read_text("/proc/cmdline") or "").split()
+
+
+def run(session, requested=None, attempts=10):
+    state = read_json(session.state)
+    mode = requested or state.get("mode")
+    mode = OLD_MODES.get(mode, mode) if isinstance(mode, str) else mode
+    if mode not in MODES:
+        mode = "auto"
+    applied = registered(state)
+    safe = safe_boot()
+    kind, name = renderer(attempts)
+    profile = decide(mode, safe, kind)
+    current = session.read()
+    if requested:
+        applied = release_changed(current, applied)
+    if requested and profile != "performance":
+        # Pedido explícito sem registro (arquivo perdido): desfaz os valores sólidos.
+        before = {"blur": "true",
+                  "animation": motion_factor(read_json(STYLE), "factor", 1)}
+        for key, value in session.wanted("performance").items():
+            if key not in applied and current.get(key) == value:
+                applied[key] = {"before": before.get(key), "set": value}
+    wanted = session.wanted(profile)
+    if profile == "performance":
+        wanted |= session.opaque_titles(current, applied)
+    writes, updated = plan(current, applied, wanted)
+    failed = []
+    for key, value in writes.items():
+        if not session.write(key, value):
+            failed.append(key)
+            # O que não foi gravado continua como estava no registro.
+            if key in applied:
+                updated[key] = applied[key]
+            else:
+                updated.pop(key, None)
+    result = {"mode": mode, "profile": profile, "kind": kind, "renderer": name,
+              "safe": safe, "applied": updated}
+    if result != state:
+        write_text(session.state, json.dumps(result, ensure_ascii=False, indent=2) + "\n")
+    session.reload({key: value for key, value in writes.items() if key not in failed})
+    if failed:
+        print("zyos-visual: não foi possível gravar", ", ".join(failed), file=sys.stderr)
+    return result
+
+
+def status(session):
+    state = read_json(session.state)
+    kind, name = renderer(1)
+    mode = OLD_MODES.get(str(state.get("mode")), state.get("mode"))
+    mode = mode if mode in MODES else "auto"
+    print("modo:", mode)
+    print("renderizador:", name or "indeterminado", f"({kind})")
+    print("perfil esperado:", decide(mode, safe_boot(), kind))
+    print("perfil aplicado:", state.get("profile", "nenhum"))
+    print("valores sob controle:", ", ".join(sorted(registered(state))) or "nenhum")
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--status", action="store_true", help="mostra a decisão sem alterar nada")
+    group.add_argument("--mode", choices=MODES, type=lambda name: OLD_MODES.get(name, name), help="escolha persistente")
+    options = parser.parse_args(argv)
+    if options.status:
+        status(Session())
+    else:
+        result = run(Session(), options.mode)
+        print(f"perfil {result['profile']} · {result['renderer'] or 'renderizador indeterminado'}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

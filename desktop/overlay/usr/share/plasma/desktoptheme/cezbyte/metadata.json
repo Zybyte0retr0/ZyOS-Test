@@ -1,0 +1,16 @@
+{
+  "KPlugin": {
+    "Authors": [
+      {
+        "Name": "CEZBYTE"
+      }
+    ],
+    "Category": "Plasma Theme",
+    "Description": "Black Glass: vidro fumê e foco amarelo do ZyOS",
+    "Id": "cezbyte",
+    "License": "GPL-3.0-or-later",
+    "Name": "CEZBYTE",
+    "Version": "2.0"
+  },
+  "X-Plasma-API": "5.0"
+}

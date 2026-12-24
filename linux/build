@@ -1,0 +1,23 @@
+#!/bin/bash
+set -euo pipefail
+umask 022
+[[ $(uname -m) == x86_64 ]]
+[[ $(df -Pk . | awk 'END {print $4}') -gt 12582912 ]] || { echo 'Reserve 12 GiB.'; exit 1; }
+out=out/next
+mkdir -p "$out/tree/live"
+if [[ -n ${ZYOS_BUILD_CONTAINER:-} ]]; then
+    box=$ZYOS_BUILD_CONTAINER
+    [[ $(docker inspect --format '{{index .Config.Labels "zyos.build"}}' "$box") == next ]] || exit 2
+else
+    box=$(docker run -d --label zyos.build=next debian:trixie-slim sleep infinity)
+    trap 'docker rm -f "$box" >/dev/null' EXIT
+fi
+docker exec "$box" mkdir -p /stage
+inputs=(VERSION linux desktop apps)
+if [[ -f assets/cezbyte-logo.png ]]; then inputs+=(assets/cezbyte-logo.png); fi
+tar --exclude='__pycache__' --exclude='.env*' --exclude='.git' --owner=0 --group=0 -cf - "${inputs[@]}" | docker exec -i "$box" tar -xf - -C /stage
+docker exec "$box" bash /stage/linux/prepare
+docker exec "$box" python3 /stage/apps/tests/test_developer.py
+docker exec "$box" python3 /stage/desktop/test.py
+docker exec "$box" bash /stage/linux/configure
+bash linux/export "$box"

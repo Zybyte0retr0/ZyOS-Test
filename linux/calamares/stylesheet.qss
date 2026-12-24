@@ -1,0 +1,38 @@
+/* Aparência do instalador. O Calamares roda como root e não recebe o esquema de
+   cores da sessão. As cores entre arrobas vêm de desktop/theme/tokens.json. */
+QWidget { background: @window@; color: @text@; font-family: "Inter", "Noto Sans"; }
+QLabel, QCheckBox, QRadioButton { background: transparent; }
+/* Com o fundo do QWidget definido, o Qt deixa de desenhar o indicador nativo. */
+QCheckBox::indicator, QRadioButton::indicator, QAbstractItemView::indicator {
+    width: 16px; height: 16px; background: @base@; border: 2px solid @textSecondary@; border-radius: 5px; }
+QRadioButton::indicator { border-radius: 10px; }
+QCheckBox::indicator:hover, QRadioButton::indicator:hover { border-color: @accent@; }
+QCheckBox::indicator:focus, QRadioButton::indicator:focus { border-color: @accent@; }
+QCheckBox::indicator:checked, QAbstractItemView::indicator:checked {
+    background: @accent@; border-color: @accent@; image: url(/etc/calamares/branding/debian/check.svg); }
+QRadioButton::indicator:checked { border: 6px solid @accent@; width: 8px; height: 8px; background: @onAccent@; }
+/* O Calamares escreve esta legenda em preto e cinza fixos. */
+PartitionLabelsView { background: #F5F5F7; border-radius: 6px; }
+QWidget:disabled { color: @outline@; }
+#sidebarApp { background: @base@; }
+#logoApp { background: transparent; }
+#sidebarApp QListView { border: none; border-radius: 0; padding: 0; }
+#sidebarApp QPushButton, #aboutButton, #debugButton { color: @textSecondary@; background: transparent; border: none; }
+#aboutButton:hover, #aboutButton:focus { color: @accent@; }
+QLineEdit, QComboBox, QSpinBox, QTextEdit, QPlainTextEdit, QListView, QTreeView, QTableView, QTextBrowser {
+    background: @base@; color: @text@; border: 1px solid @outline@; border-radius: 6px; padding: 4px;
+    selection-background-color: @accent@; selection-color: @onAccent@; }
+QLineEdit:focus, QComboBox:focus, QListView:focus, QTreeView:focus { border: 1px solid @accent@; }
+QListView::item:selected, QTreeView::item:selected { background: @accent@; color: @onAccent@; }
+QComboBox QAbstractItemView { background: @raised@; color: @text@; }
+QHeaderView::section { background: @raised@; color: @text@; border: none; padding: 4px; }
+QPushButton { background: @raised@; color: @text@; border: 1px solid @outline@; border-radius: 8px; padding: 7px 16px; }
+QPushButton:hover { background: @border@; }
+QPushButton:focus { border: 2px solid @accent@; padding: 6px 15px; }
+QPushButton:pressed { background: @base@; }
+QPushButton:disabled { color: @outline@; border-color: @border@; }
+QProgressBar { background: @base@; color: @text@; border: 1px solid @border@; border-radius: 6px; text-align: center; min-height: 18px; }
+QProgressBar::chunk { background: @accentDim@; border-radius: 5px; }
+QScrollBar { background: @window@; }
+QToolTip { background: @raised@; color: @text@; border: 1px solid @outline@; }
+#summaryWidget QWidget, #summaryStep QWidget { background: transparent; }
