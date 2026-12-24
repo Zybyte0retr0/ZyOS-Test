@@ -43,12 +43,12 @@
 - [ ] `bios-cd-early.png` e `bios-usb-early.png` da Release saíram pretas: a captura ocorre em 10 s fixos e pegou o modo texto. Trocar por espera pela tela gráfica em `tests/next/boot.py`.
 - [ ] Avisos nas notas das Alphas 1 e 2 não aplicados: a API recusa com 403. O texto é entregue ao proprietário.
 
-- [ ] **Alpha 5, assinatura CEZBYTE com a logo**: `Signature.qml` no rodapé do menu e nome em `linux/calamares/show.qml`. O proprietário decidiu em 24/12/2026 não usar assinatura digital com chave secreta; o código dela foi removido e está no histórico, commit `a9453a2`. Não pedir chave de novo sem que o proprietário queira. Candidata `8dc7a02`, execução 51558337187, quatro cenários em 33 a 36 s, capturas inspecionadas, ISO de 1.945.495.552 bytes, SHA-256 `a8673689a7a94a293849d01dbb3214f71ebec389d05357052e753df387327f76`. README, notas e galeria atualizados. Falta autorização para publicar por `next/linux` com `[preview]`.
+- [ ] **Alpha 5, assinatura CEZBYTE com a logo**: `Signature.qml` no rodapé do menu e nome em `linux/calamares/show.qml`. O proprietário decidiu em 24/12/2026 não usar assinatura digital com chave secreta; o código dela foi removido e está no histórico, commit `a9453a2`. Não pedir chave de novo sem que o proprietário queira. Candidata `8dc7a02`, execução 51558337187, quatro cenários em 33 a 36 s, capturas inspecionadas, ISO de 1.945.495.552 bytes, SHA-256 `a8673689a7a94a293849d01dbb3214f71ebec389d05357052e753df387327f76`. README, notas e galeria atualizados. Publicação autorizada pelo proprietário em 24/12/2026 e enviada por `next/linux`; conferir a Release `v1.0.0-alpha.5`.
 - [x] **Alpha 4 publicada** em https://github.com/Zybyte0retr0/ZyOS-Test/releases/tag/v1.0.0-alpha.4, commit `7243e68`, execução 51482752226. ISO de 1.945.425.920 bytes, SHA-256 `eebd30ffe1e1f2a8e5fa7f8890d39d8e96f90de909b3fe8ec3c4a22186cd0887`. Nunca mover a tag.
 - [x] **Alpha 4, vidro nas janelas**: estilo `desktop/glass/`, perfis em `zyos-visual`, lâmina `Glass.qml`. README, notas e relatório atualizados. Candidata `d807b15`, execução 51456013515, quatro cenários em 32 a 34 s, capturas inspecionadas, ISO de 1.945.503.744 bytes, SHA-256 `2b5dde840a8c22362f4186bfd4fdeeffd733c92dadc427922207918416e63787`. Publicação autorizada pelo proprietário em 24/12/2026 (UTC) e enviada por `next/linux`; conferir a Release `v1.0.0-alpha.4`. A pull request 2 usa essa branch e passa a incluir a Alpha 4.
 
 ## Próximos passos (em ordem)
-1. Alpha 5: pronta. Publicar só com autorização.
+1. Conferir a Release da Alpha 5.
 2. Integrar a pull request 2 na `main` é decisão do proprietário. Não fazer merge automático.
 3. Medir desfoque, quadros e latência em máquina física com aceleração (`docs/design/PERFORMANCE.md`).
 4. Separar validação e promoção do artefato em `linux.yml`, para revisar as capturas antes de publicar.
