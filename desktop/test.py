@@ -397,6 +397,9 @@ with tempfile.TemporaryDirectory() as folder:
 # a seleção invisível.
 from PySide6.QtWidgets import QCheckBox, QRadioButton
 installer = here.parent / "linux/calamares"
+# O Calamares só lê a apresentação durante a cópia: um erro aqui passaria pelo build.
+slides = re.sub(r'/\*.*?\*/|//[^\n]*|"[^"\n]*"', "", (installer / "show.qml").read_text(), flags=re.S)
+assert slides.count("{") == slides.count("}"), "show.qml tem chaves desequilibradas"
 sheet = re.sub(r"@(\w+)@", lambda found: colors[found[1]], (installer / "stylesheet.qss").read_text(encoding="utf-8"))
 sheet = sheet.replace("/etc/calamares/branding/debian/", f"{installer}/")
 for kind in (QCheckBox, QRadioButton):

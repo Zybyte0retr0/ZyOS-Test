@@ -42,24 +42,15 @@ Presentation {
                     horizontalAlignment: Text.AlignHCenter
                 }
             }
-            Row {
+            Text {
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: 24
                 anchors.horizontalCenter: parent.horizontalCenter
-                spacing: 10
-
-                Rectangle {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 20; height: 2; radius: 1
-                    color: "@accent@"
-                }
-                Text {
-                    text: "CEZBYTE"
-                    color: "@textSecondary@"
-                    font.pixelSize: 13
-                    font.weight: Font.DemiBold
-                    font.letterSpacing: 4
-                }
+                text: "CEZBYTE"
+                color: "@textSecondary@"
+                font.pixelSize: 13
+                font.weight: Font.DemiBold
+                font.letterSpacing: 4
             }
         }
     }

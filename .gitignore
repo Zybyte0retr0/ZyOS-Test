@@ -15,7 +15,3 @@ __pycache__/
 /dados/
 /test-results/
 /node_modules/
-
-# Chaves secretas de assinatura
-SECRETA-*
-zyos-chave/

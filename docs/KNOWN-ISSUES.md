@@ -9,5 +9,5 @@
 - O sistema instalado fica sem os pacotes grub-pc ou grub-efi-amd64, só com os binários. Atualizações do GRUB não são regravadas no disco. Confirmado nas duas instalações de teste, que iniciam normalmente.
 - Os firmwares NVIDIA, Broadcom e de áudio Intel SOF acompanham a imagem, sem teste em hardware físico.
 - A opção de vídeo seguro pode não funcionar em GPUs que requerem KMS.
-- As versões até a Alpha 4 não têm [assinatura digital](ASSINATURA.md). Sem repositório CEZBYTE, inferência ou agentes pré-autenticados. O suporte dos provedores depende de software, licença e conta do usuário.
+- As ISOs não têm assinatura digital; a conferência é pela soma SHA-256. Sem repositório CEZBYTE, inferência ou agentes pré-autenticados. O suporte dos provedores depende de software, licença e conta do usuário.
 - O resumo do instalador em português mostra "Configure timezone para 1" e "modelo teclado foi configurado para 1". É um defeito de texto: o fuso e o teclado escolhidos são aplicados.

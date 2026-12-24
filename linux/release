@@ -8,7 +8,6 @@ dest=out/next/release
 test ! -L out && test ! -L out/next
 rm -rf -- "$dest"
 mkdir "$dest"
-if [[ -f assets/cezbyte-release.asc ]]; then cp assets/cezbyte-release.asc docs/ASSINATURA.md "$dest/"; fi
 cp VERSION docs/{RELEASE-NOTES,INSTALLATION,HARDWARE-COMPATIBILITY,TEST-REPORT}.md out/next/{PACKAGE-MANIFEST,structure}.txt "$dest/"
 for fw in bios uefi; do
   for media in cd usb; do

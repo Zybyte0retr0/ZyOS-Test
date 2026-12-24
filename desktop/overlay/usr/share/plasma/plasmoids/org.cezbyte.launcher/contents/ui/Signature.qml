@@ -1,4 +1,4 @@
-// Assinatura tipográfica da CEZBYTE. É texto, não controle: não recebe foco nem clique.
+// Assinatura da CEZBYTE: logo oficial e nome. É informação, não controle: não recebe foco nem clique.
 import QtQuick
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PC3
@@ -8,14 +8,15 @@ Row {
     Accessible.role: Accessible.StaticText
     Accessible.name: "Desenvolvido por CEZBYTE"
 
-    Rectangle {
+    Kirigami.Icon {
         anchors.verticalCenter: parent.verticalCenter
-        width: Zy.group
-        height: 2
-        radius: 1
-        color: Kirigami.Theme.highlightColor
+        width: Kirigami.Units.iconSizes.smallMedium
+        height: width
+        source: "zyos"
+        Accessible.ignored: true
     }
     PC3.Label {
+        anchors.verticalCenter: parent.verticalCenter
         text: "CEZBYTE"
         font.pointSize: Kirigami.Theme.smallFont.pointSize
         font.weight: Font.DemiBold
