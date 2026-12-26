@@ -1,0 +1,20 @@
+#!/bin/sh
+# Usa as ações do próprio Plasma, inclusive no monitor selecionado pelo usuário.
+set -eu
+usage() {
+    printf '%s\n' 'Uso: zyos-widgets [--edit | --done | --help]' \
+        'Sem argumentos, abre ou fecha o catálogo de widgets do Plasma.' \
+        '--edit inicia a edição do desktop e --done encerra a edição.'
+}
+[ "$#" -le 1 ] || { usage >&2; exit 2; }
+case "${1-}" in
+    -h|--help) usage; exit 0 ;;
+    '') set -- org.kde.PlasmaShell.toggleWidgetExplorer ;;
+    --edit|--done)
+        state=false
+        if [ "$1" = --edit ]; then state=true; fi
+        set -- org.freedesktop.DBus.Properties.Set string:org.kde.PlasmaShell string:editMode "variant:boolean:$state"
+        ;;
+    *) usage >&2; exit 2 ;;
+esac
+exec dbus-send --session --print-reply --reply-timeout=5000 --dest=org.kde.plasmashell /PlasmaShell "$@" >/dev/null

@@ -1,0 +1,108 @@
+#!/usr/bin/python3 -I
+"""Prepara um clipe silencioso fora do KScreenLocker. Nada é instalado como serviço."""
+import argparse
+import os
+from pathlib import Path
+import re
+import shutil
+import stat
+import subprocess
+import sys
+import tempfile
+import uuid
+
+FORMATS = {".mp4": "mov", ".webm": "matroska", ".mkv": "matroska"}
+MIB = 1024 * 1024
+MAX_FRAMES = 150
+
+
+def library():
+    data = Path(os.environ.get("XDG_DATA_HOME") or "~/.local/share").expanduser()
+    folder = data / "zyos-motion"
+    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    info = folder.lstat()
+    if not data.is_absolute() or not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
+        raise ValueError("Diretório de clipes inseguro.")
+    return folder
+
+
+def remove(folder, keep=""):
+    for clip in folder.iterdir():
+        if re.fullmatch(r"[a-f0-9]{32}-[0-9]{1,3}", clip.name) and clip.name != keep:
+            if not clip.is_symlink() and clip.is_dir():
+                shutil.rmtree(clip)
+
+
+def convert(source, folder):
+    if 0 in (os.getuid(), os.geteuid()):
+        raise ValueError("Execute com sua conta de usuário.")
+    if source.suffix.lower() not in FORMATS:
+        raise ValueError("Escolha um arquivo MP4, WebM ou MKV local.")
+    with os.fdopen(os.open(source, os.O_RDONLY | os.O_NONBLOCK | os.O_NOFOLLOW), "rb") as stream:
+        info = os.fstat(stream.fileno())
+        if not stat.S_ISREG(info.st_mode) or not 0 < info.st_size <= 512 * MIB:
+            raise ValueError("Escolha um arquivo regular de até 512 MiB.")
+        with tempfile.TemporaryDirectory(dir=folder) as temp:
+            # O único arquivo pessoal disponível ao decodificador é a entrada padrão.
+            command = [
+                "/usr/bin/prlimit", "--as=1610612736", "--cpu=30", "--fsize=1048576", "--core=0", "--",
+                "/usr/bin/bwrap", "--unshare-all", "--new-session", "--die-with-parent",
+                "--ro-bind", "/usr", "/usr", "--symlink", "usr/lib", "/lib",
+                "--symlink", "usr/lib64", "/lib64", "--dev", "/dev",
+                "--ro-bind", "/etc/alternatives", "/etc/alternatives",
+                "--ro-bind", "/etc/ld.so.cache", "/etc/ld.so.cache", "--bind", temp, "/out",
+                "--chdir", "/out", "--", "/usr/bin/ffmpeg", "-nostdin", "-loglevel", "error",
+                "-xerror", "-max_alloc", "134217728", "-threads", "2", "-filter_threads", "1",
+                "-protocol_whitelist", "fd", "-f", FORMATS[source.suffix.lower()], "-fd", "0", "-i", "fd:",
+                "-map", "0:V:0", "-an", "-sn", "-dn", "-map_metadata", "-1", "-map_chapters", "-1",
+                "-vf", "fps=30,scale='min(1280,iw)':'min(720,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2",
+                "-frames:v", str(MAX_FRAMES), "-c:v", "mjpeg", "-threads", "1", "-q:v", "4", "%03d.jpg",
+            ]
+            subprocess.run(command, stdin=stream, stdout=subprocess.DEVNULL, check=True, timeout=45,
+                           env={"PATH": "/usr/bin", "OPENBLAS_NUM_THREADS": "1"})
+            frames = sorted(Path(temp).iterdir())
+            if not 2 <= len(frames) <= MAX_FRAMES:
+                raise ValueError("Duração insuficiente ou vídeo inválido.")
+            for index, frame in enumerate(frames, 1):
+                entry = frame.lstat()
+                if (frame.name != f"{index:03}.jpg" or not stat.S_ISREG(entry.st_mode)
+                        or not 0 < entry.st_size <= MIB):
+                    raise ValueError("Quadro inválido.")
+            token = f"{uuid.uuid4().hex}-{len(frames)}"
+            Path(temp).rename(folder / token)
+            return token
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--remove", action="store_true", help="apaga os clipes preparados, preservando os originais")
+    args = parser.parse_args()
+    if 0 in (os.getuid(), os.geteuid()):
+        parser.error("Execute com sua conta de usuário.")
+    from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox
+    app = QApplication(sys.argv[:1])
+    title = "ZyOS Motion Wallpaper"
+    try:
+        folder = library()
+        if args.remove:
+            if QMessageBox.question(None, title, "Apagar agora todos os clipes preparados? Os vídeos originais serão mantidos.") == QMessageBox.Yes:
+                remove(folder)
+                print("removed")
+            return 0
+        path, _ = QFileDialog.getOpenFileName(None, "Escolher vídeo local • até 5 segundos iniciais", "",
+                                               "Vídeos (*.mp4 *.webm *.mkv *.MP4 *.WEBM *.MKV)")
+        if not path:
+            return 0
+        active = subprocess.check_output(["/usr/bin/kreadconfig6", "--file", "kscreenlockerrc", "--group", "Greeter",
+                                          "--group", "Wallpaper", "--group", "org.cezbyte.motion",
+                                          "--group", "General", "--key", "Clip"], text=True, timeout=5).strip()
+        remove(folder, active)
+        print(convert(Path(path), folder))
+        return 0
+    except (OSError, ValueError, subprocess.SubprocessError):
+        QMessageBox.warning(None, title, "Não foi possível importar ou remover o clipe. Verifique o formato, o limite de 512 MiB, o espaço livre e a disponibilidade do isolamento Bubblewrap.")
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
