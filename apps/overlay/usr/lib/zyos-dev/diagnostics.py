@@ -6,7 +6,7 @@ import platform
 import shutil
 import subprocess as sp
 
-SECTIONS = ('hardware', 'graphics', 'network', 'boot', 'storage')
+SECTIONS = ('hardware', 'graphics', 'network', 'boot', 'storage', 'session', 'performance', 'auth')
 
 
 def run(*args):
@@ -83,11 +83,79 @@ def storage():
                   'Montagem restrita ou erro de disco.', 'Consulte os logs de armazenamento e faça backup.')
 
 
+def auth():
+    import grp
+    live = 'boot=live' in Path('/proc/cmdline').read_text().split()
+    try:
+        member = grp.getgrnam('sudo').gr_gid in {os.getgid(), *os.getgroups()}
+    except KeyError:
+        member = False
+    yield finding('Administração', None if live else member,
+                  ('Live · ' if live else 'disco · ') + ('grupo sudo' if member else 'fora do grupo sudo'),
+                  'Sessão Live sem sudo geral.' if live else 'Grupo ausente ou permissão por outra regra.',
+                  'Confira sudo -l após iniciar o sistema instalado.')
+    # passwd -S queries status only. Never read shadow or include names/dates.
+    status = run('passwd', '-S', 'root') if os.geteuid() == 0 else None
+    fields = status.split() if status else []
+    code = fields[1] if len(fields) > 1 else ''
+    yield finding('Conta root', {'L': True, 'P': True, 'NP': False}.get(code),
+                  {'L': 'bloqueada', 'P': 'senha definida', 'NP': 'sem senha'}.get(code, 'requer consulta administrativa'),
+                  'A instalação usa sudo. su pede a senha de root.',
+                  'Administrador instalado: use sudo -i e consulte sudo passwd -S root.', 'alta')
+    for file in ['su', 'sudo', 'sddm', 'common-auth', 'common-account', 'common-session']:
+        yield finding('PAM ' + file, Path('/etc/pam.d', file).is_file(), '/etc/pam.d/' + file,
+                      'Configuração ausente.', 'Verifique o pacote responsável antes de encerrar a sessão.', 'alta')
+    for pkg in ('sudo', 'libpam-modules', 'libpam-runtime', 'login', 'passwd', 'util-linux'):
+        yield finding('Pacote ' + pkg, installed(pkg), 'dpkg-query', 'Pacote não confirmado.',
+                      'Confira dpkg --audit e a versão do pacote.')
+    keyboard = Path('/etc/default/keyboard')
+    if keyboard.exists():
+        text = keyboard.read_text(errors='replace')
+        yield finding('Teclado do sistema', None, 'ABNT2' if 'abnt2' in text.lower() else 'ABNT2 não confirmado',
+                      'O layout efetivo pode variar por sessão.', 'Confira Caps Lock e o layout sem digitar a senha em texto aberto.')
+
+
+def session():
+    kind = os.environ.get('XDG_SESSION_TYPE', '')
+    yield finding('Sessão gráfica', kind in ('x11', 'wayland'),
+                  kind if kind in ('x11', 'wayland', 'tty') else 'não identificada',
+                  'Consulta fora de uma sessão gráfica.', 'Repita pelo Zynsole.')
+    failed = run('systemctl', '--user', '--failed', '--no-legend', '--no-pager', '--plain')
+    yield finding('Serviços de usuário', not failed if failed is not None else None,
+                  'sem barramento' if failed is None else f'{len(failed.splitlines())} unidades com falha',
+                  'D-Bus ou unidade de sessão indisponível.', 'Consulte systemctl --user --failed.')
+    for proc in ('plasmashell', 'kwin_wayland' if kind == 'wayland' else 'kwin_x11'):
+        present = run('pgrep', '-u', str(os.getuid()), '-x', proc)
+        yield finding(proc, True if present else None, 'processo local' if present else 'não detectado',
+                      'Processo ausente ou outra sessão.', 'Confira journalctl --user -b sem compartilhar o log bruto.')
+
+
+def performance():
+    import re
+    mem = dict(re.findall(r'^(MemTotal|MemAvailable|SwapTotal|SwapFree):\s+(\d+)', Path('/proc/meminfo').read_text(), re.M))
+    free = int(mem.get('MemAvailable', 0))
+    yield finding('RAM e swap', free > int(mem.get('MemTotal', 0)) // 10,
+                  ' · '.join(f'{k} {int(v)//1024} MiB' for k, v in mem.items()),
+                  'Pouca memória disponível.', 'Confira os processos por RSS. Use zyos-build para limitar tarefas.')
+    for key in ('cpu', 'io', 'memory'):
+        file = Path('/proc/pressure', key)
+        if file.exists():
+            avg = re.search(r'some avg10=([0-9.]+)', file.read_text())
+            if avg:
+                value = float(avg[1])
+                yield finding('PSI ' + key, value < 10, f'espera em 10 s · {value:.2f}%',
+                              'Disputa pelo recurso na amostra.', 'Repita em repouso e sob carga. Verifique vmstat.')
+    for path in ('/sys/block/zram0/disksize',):
+        if Path(path).exists():
+            yield finding('ZRAM', True, f'{int(Path(path).read_text())//1048576} MiB configurados', '', '')
+
+
 def collect(sections):
     from devices import hardware, graphics
     from connectivity import network
     checks = {'boot': boot, 'storage': storage, 'hardware': hardware,
-              'graphics': graphics, 'network': network}
+              'graphics': graphics, 'network': network, 'session': session,
+              'performance': performance, 'auth': auth}
     rows = []
     for section in sections or SECTIONS:
         try:

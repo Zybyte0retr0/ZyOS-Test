@@ -18,6 +18,8 @@ if [[ -f assets/cezbyte-logo.png ]]; then inputs+=(assets/cezbyte-logo.png); fi
 tar --exclude='__pycache__' --exclude='.env*' --exclude='.git' --owner=0 --group=0 -cf - "${inputs[@]}" | docker exec -i "$box" tar -xf - -C /stage
 docker exec "$box" bash /stage/linux/prepare
 docker exec "$box" python3 /stage/apps/tests/test_developer.py
+docker exec "$box" python3 /stage/apps/tests/test_doctor.py
+docker exec "$box" python3 /stage/apps/tests/test_devices.py
 docker exec "$box" python3 /stage/desktop/test.py
 docker exec "$box" bash /stage/linux/configure
 bash linux/export "$box"

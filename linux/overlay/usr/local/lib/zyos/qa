@@ -22,6 +22,12 @@ for attempt in {1..5}; do
 done
 /usr/local/lib/zyos/input-test
 chromium --version
+for app in zynsole zyscript zyrchives; do
+    "$app" --version
+done
+for name in ZyScript Zynsole Zyrchives; do
+    grep -qx "Name=$name" /usr/local/share/applications/org.kde.*.desktop
+done
 zyos --version
 test -s /usr/share/calamares/lang/calamares_pt_BR.qm
 for t in git python3 node npm gcc make curl; do "$t" --version; done
@@ -110,7 +116,7 @@ locked=$(saver GetActive)
 [[ $locked == *false* ]]
 echo ZYOS_THEME_OK
 zyos doctor --report --output "$tmp/doctor.json"
-jq -e '.schema == "zyos.doctor/2" and ([.checks[].section]|unique|length == 5)' "$tmp/doctor.json"
+jq -e '.schema == "zyos.doctor/2" and ([.checks[].section]|unique|length == 8)' "$tmp/doctor.json"
 echo ZYOS_DOCTOR_OK
 if [[ $(cat /sys/class/dmi/id/product_version) == Review ]]; then
     /usr/local/lib/zyos/review

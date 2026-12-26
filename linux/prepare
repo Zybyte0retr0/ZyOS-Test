@@ -10,7 +10,7 @@ sources=/etc/apt/sources.list.d/zyos-build.sources
 sed 's/^Types: deb$/Types: deb-src/;s/^Components: .*/Components: main/' \
     /etc/apt/sources.list.d/debian.sources >"$sources"
 apt-get -o Acquire::Retries=3 update
-mapfile -t packages < <(cat /stage/{linux,desktop,apps}/packages | tr ' ' '\n' | sort -u)
+mapfile -t packages < <(cat /stage/{linux,desktop,apps}/packages /stage/linux/personalization-packages | tr ' ' '\n' | sort -u)
 apt-get -o Acquire::Retries=3 install -y --no-install-recommends "${packages[@]}"
 
 # Use APT's authenticated package indexes while they are still available.

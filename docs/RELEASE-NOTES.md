@@ -1,3 +1,14 @@
+# ZyOS 1.0.0-alpha.6 · CEZBYTE
+
+Candidata de engenharia para laboratório. Valide em VM descartável antes de qualquer instalação. Use a imagem híbrida em modo DD no Rufus. Confira o SHA-256 da ISO completa em ISO-SHA256.txt.
+
+- Integração offline do GRUB por firmware, testes de instalação e novos diagnósticos em `zyos doctor`.
+- ZyScript, Zynsole e Zyrchives preservam os aplicativos KDE e seus comandos originais.
+- Compilação adaptativa opcional, perfis de energia, vídeo de bloqueio e widgets sob demanda.
+- Black Glass conferido contra o manifesto da Alpha 5. Sem nova assinatura criptográfica da CEZBYTE.
+
+Consulte TEST-REPORT.md e KNOWN-ISSUES.md para os limites. Os registros abaixo são históricos.
+
 # ZyOS 1.0.0-alpha.5 · CEZBYTE
 
 Prévia Linux x86-64 para teste em VM, com Debian 13 e Plasma Wayland.

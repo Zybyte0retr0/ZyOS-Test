@@ -1,3 +1,9 @@
+# Alpha 6 · engineering/alpha6-stability
+
+A partir de d4f36ed. Checkpoints b1dabb6, 1cbab63, c20bb14, 4a36df1, 9d80f22, 588722c e bc5fcf6 recuperam integridade visual, desempenho, GRUB, identidade, piloto do Calamares, dispositivos e personalização. Sem alteração de main ou tags.
+
+Conferidos em Debian 13 os quatro testes do ambiente de desenvolvimento, oito do Doctor e dispositivos, testes de desktop e plano APT offline de cada pacote de manutenção do GRUB, isoladamente, sem remoções. Pendente executar a candidata nas quatro combinações Live e instalar em QCOW2. O histórico anterior continua abaixo.
+
 # ZyOS Linux · 1.0.0-alpha.5
 
 A Alpha 5 acrescenta a assinatura CEZBYTE com a logo no menu e na instalação. A Alpha 4 leva o vidro às janelas do sistema. A Alpha 3 acrescenta o Black Glass e um instalador que abre. Veja docs/design/REPORT.md. A Alpha 2 acrescentou o tema CEZBYTE, a logo oficial e correções do instalador, da sessão Live e das atualizações. O estado detalhado e os próximos passos ficam em handoff.md. O histórico abaixo é da Alpha 1.

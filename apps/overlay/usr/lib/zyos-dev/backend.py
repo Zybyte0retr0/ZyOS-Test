@@ -156,13 +156,14 @@ def main():
                               ('update', 'Atualizar índices e pacotes com sudo')]:
         commands.add_parser(name, help=description, description=description)
     # -I deliberately excludes the script directory. Import only our packaged siblings.
-    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    if str(Path(__file__).resolve().parent) not in sys.path:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
     import diagnostics
     doc = commands.add_parser('doctor', help='Diagnóstico de leitura com consulta DNS Debian')
     for section in diagnostics.SECTIONS:
-        doc.add_argument('--' + section, dest='sections', action='append_const', const=section)
+        doc.add_argument('--' + section, dest='sections', action='append_const', const=section, help='Verificar ' + section)
     doc.add_argument('--report', action='store_true', help='Gerar relatório JSON por padrão')
-    doc.add_argument('--format', choices=['text', 'json'])
+    doc.add_argument('--format', choices=['text', 'json'], help='Formato da saída')
     doc.add_argument('--output', metavar='ARQUIVO', help='Criar arquivo privado sem sobrescrever')
     ai = commands.add_parser('ai', help='Recursos locais e modelos Ollama')
     ai.add_argument('action', choices=['status', 'list'])
