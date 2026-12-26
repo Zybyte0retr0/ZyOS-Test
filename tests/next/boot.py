@@ -19,6 +19,8 @@ cmd = ['qemu-system-x86_64','-L',str(share/'seabios'),'-L',str(share/'qemu'),
        '-smp','2','-m','4096','-device','qemu-xhci,id=x','-device','usb-tablet,bus=x.0',
        '-smbios','type=1,product=ZyOS-QA','-nic','user,model=virtio-net-pci','-vga','virtio',
        '-serial','file:'+str(serial),'-display','none','-no-reboot','-monitor','stdio']
+if name == 'bios-usb' and accel == 'kvm':
+    cmd[cmd.index('-cpu') + 1] = 'IvyBridge'
 review = name == 'uefi-usb'
 if review:
     cmd[cmd.index('type=1,product=ZyOS-QA')] += ',version=Review'

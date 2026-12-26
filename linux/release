@@ -8,7 +8,7 @@ dest=out/next/release
 test ! -L out && test ! -L out/next
 rm -rf -- "$dest"
 mkdir "$dest"
-cp VERSION docs/{RELEASE-NOTES,INSTALLATION,HARDWARE-COMPATIBILITY,TEST-REPORT}.md out/next/{PACKAGE-MANIFEST,structure}.txt "$dest/"
+cp VERSION docs/{RELEASE-NOTES,INSTALLATION,HARDWARE-COMPATIBILITY,TEST-REPORT,PERFORMANCE-REPORT,BOOT-ANALYSIS,SESSION-PERFORMANCE,AUTHENTICATION,VISUAL-REGRESSION,KNOWN-ISSUES}.md out/next/{PACKAGE-MANIFEST,structure}.txt "$dest/"
 for fw in bios uefi; do
   for media in cd usb; do
     grep -q "ZYOS_PASS" "out/next/$fw-$media.txt"
@@ -17,6 +17,13 @@ for fw in bios uefi; do
     sed -E 's/\x1B\[[0-9;]*m//g' "out/next/$fw-$media.txt" | grep -E 'Modes:|^default via|ZYOS_|^Chromium |^git version|^Python |^v[0-9]+\.|^gcc |^Output:' >>"$dest/$fw-$media.log"
   done
 done
+if grep -aq '^ZYOS_PERF ' out/next/uefi-usb.txt; then
+  {
+    printf '\n## Amostra da própria imagem no QEMU UEFI USB\n\n```text\n'
+    grep -aE '^(ZYOS_PERF|PERF_DETAIL) ' out/next/uefi-usb.txt | tr -d '\r'
+    echo '```'
+  } >>"$dest/PERFORMANCE-REPORT.md"
+fi
 echo "Build $(git rev-parse HEAD)" >>"$dest/TEST-REPORT.md"
 if [[ -f vm.log ]]; then
   printf '\nTempos em segundos desde o início de cada VM, incluindo a rotina de teste após o login\n\n```text\n' >>"$dest/TEST-REPORT.md"
