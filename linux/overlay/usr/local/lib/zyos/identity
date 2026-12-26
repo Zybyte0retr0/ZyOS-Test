@@ -1,0 +1,56 @@
+#!/usr/bin/python3 -I
+"""Override only launcher metadata, reusing the desktop file ID and native actions."""
+import os
+from pathlib import Path
+import re
+import tempfile
+
+APPS = {
+    'kate': ('ZyScript', 'Editor de texto e código do ZyOS.'),
+    'konsole': ('Zynsole', 'Terminal do ZyOS.'),
+    'dolphin': ('Zyrchives', 'Gerenciador de arquivos do ZyOS.'),
+}
+
+
+def overlay(text, name, description, original):
+    lines = []
+    main = False
+    for line in text.splitlines():
+        if line.startswith('['):
+            main = line == '[Desktop Entry]'
+        if main:
+            if re.match(r'^Name(?:\[.*?\])?=', line):
+                line = line.split('=', 1)[0] + '=' + name
+            elif line.startswith('Comment[pt_BR]='):
+                continue
+            elif re.match(r'^Keywords(?:\[.*?\])?=', line):
+                line = line.rstrip(';') + ';' + original + ';' + name + ';'
+        lines.append(line)
+        if line == '[Desktop Entry]':
+            lines.append('Comment[pt_BR]=' + description)
+    if 'Name=' + name not in lines or not any(line.startswith('Exec=') for line in lines):
+        raise ValueError('Entrada de aplicativo inválida')
+    return '\n'.join(lines) + '\n'
+
+
+def refresh(root):
+    dest = root / 'usr/local/share/applications'
+    dest.mkdir(parents=True, exist_ok=True)
+    for cmd, (name, comment) in APPS.items():
+        filename = f'org.kde.{cmd}.desktop'
+        source = root / 'usr/share/applications' / filename
+        target = dest / filename
+        if not source.exists():
+            target.unlink(missing_ok=True)
+            continue
+        text = overlay(source.read_text(), name, comment, cmd)
+        if target.exists() and target.read_text() == text:
+            continue
+        with tempfile.NamedTemporaryFile(mode='w', dir=dest, delete=False) as f:
+            f.write(text)
+            os.fchmod(f.fileno(), 0o644)
+        os.replace(f.name, target)
+
+
+if __name__ == '__main__':
+    refresh(Path('/'))

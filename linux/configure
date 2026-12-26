@@ -11,6 +11,11 @@ if test -f assets/cezbyte-logo.png; then
     install -m644 assets/cezbyte-logo.png /usr/share/plymouth/themes/zyos/
 fi
 sh desktop/activate.sh
+/usr/local/lib/zyos/identity
+python3 -I linux/check-identity
+# O overlay adiciona ícones depois dos gatilhos dos pacotes. Gere só caches globais.
+gtk-update-icon-cache -f -t /usr/share/icons/hicolor
+fc-cache -s
 chmod 0755 /usr/local/bin/zyos-visual
 # Sem os arquivos do tema o Plasma cairia no padrão sem avisar: melhor falhar aqui.
 for f in color-schemes/CEZBYTE.colors konsole/CEZBYTE.colorscheme konsole/CEZBYTE.profile \

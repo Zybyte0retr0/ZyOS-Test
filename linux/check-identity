@@ -1,0 +1,25 @@
+from pathlib import Path
+import runpy
+import tempfile
+
+identity = runpy.run_path('/stage/linux/overlay/usr/local/lib/zyos/identity')
+with tempfile.TemporaryDirectory() as folder:
+    root = Path(folder)
+    src = root/'usr/share/applications'
+    src.mkdir(parents=True)
+    for cmd in identity['APPS']:
+        name = f'org.kde.{cmd}.desktop'
+        (src/name).write_bytes((Path('/usr/share/applications')/name).read_bytes())
+    for revision in (1, 2):
+        for entry in src.glob('*.desktop'):
+            entry.write_text(entry.read_text() + f'# revision {revision}\n')
+        identity['refresh'](root)
+        for cmd, (title, desc) in identity['APPS'].items():
+            name = f'org.kde.{cmd}.desktop'
+            before = (src/name).read_text().splitlines()
+            after = (root/'usr/local/share/applications'/name).read_text().splitlines()
+            assert 'Name='+title in after and 'Name[pt_BR]='+title in after and 'Comment[pt_BR]='+desc in after
+            assert after[-1] == f'# revision {revision}'
+            for field in ('Exec=', 'MimeType=', 'Icon=', 'X-KDE-Shortcuts=', 'StartupWMClass=', 'Actions='):
+                assert [s for s in before if s.startswith(field)] == [s for s in after if s.startswith(field)]
+print('ZyScript, Zynsole e Zyrchives · IDs, ações e associações preservados')

@@ -1,0 +1,1 @@
+DPkg::Post-Invoke { "if [ -x /usr/local/lib/zyos/identity ]; then /usr/local/lib/zyos/identity || echo 'ZyOS: confira os atalhos dos aplicativos' >&2; fi"; };
