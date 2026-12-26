@@ -1,0 +1,29 @@
+# Desempenho da candidata Alpha 6
+
+## Compilação por escolha do usuário
+
+Na raiz de um projeto Make confiável, rode `zyos-build --jobs-only` para consultar o limite sugerido ou `zyos-build` para compilar. Os argumentos adicionais são do GNU Make. Confira se o projeto suporta execução paralela. O Make original continua disponível para compilações sequenciais.
+
+A ferramenta calcula o número de tarefas antes da execução, respeitando a afinidade e as cotas de CPU e memória do cgroup v2. Em máquinas com mais de dois processadores lógicos disponíveis, reserva capacidade equivalente a um. O teto é de oito tarefas, com um orçamento estimado de 768 MiB por tarefa e reserva de 1 GiB. Estes valores não impõem limites rígidos. Com pressão PSI média em dez segundos de pelo menos 2% na memória ou 10% na E/S, a ferramenta sugere uma tarefa. Se não houver PSI, usa CPU e RAM. O processo e seus filhos recebem um acréscimo de 5 no valor nice. Isso não altera o agendador global, os serviços ou a configuração do compositor.
+
+## Ensaio A/B reproduzível
+
+Em Debian amd64, como usuário comum com GCC e Make, rode `python3 tests/next/test_performance.py`. O ensaio gera oito unidades C de 32 funções cada em uma pasta temporária, recompila todas com GCC -O2 e compara o SHA-256 dos oito objetos a cada rodada. A ordem é A, B, B, A para reduzir o efeito do aquecimento de cache. A usa `make -j1` e B usa `zyos-build`. Os tempos incluem o custo do script. Não há alteração permanente da configuração entre as rodadas.
+
+| Ambiente | A, ms | B, ms | Medianas A / B |
+| --- | --- | --- | --- |
+| Contêiner de desenvolvimento, GCC 14.2.0, cota de 4 CPUs, B com 3 tarefas | 408 e 424 | 235 e 208 | 416 / 221,5 ms |
+
+A medição acima é um ensaio local curto. O ganho observado nesse projeto não demonstra aceleração de uso geral, de jogos ou do hardware dos notebooks. A suíte não impõe um limiar de velocidade em runners compartilhados.
+
+## VM de controle
+
+Somente na VM de teste com DMI `ZyOS-QA`, a rotina `/usr/local/lib/zyos/performance` coleta a linha de base na sessão já aberta, antes da compilação. O arquivo serial contém as linhas `PERF_DETAIL` e um resumo JSON em `ZYOS_PERF`. A carga prévia da suíte inclui Chromium e Konsole. Não é uma medição de desktop ocioso.
+
+- Os detalhes incluem systemd-analyze time, blame e critical-chain, memória livre, contagem de processos, maiores RSS, CPU média por processo, vmstat e pressão de CPU, memória e disco. Valores indisponíveis ficam ausentes, vazios ou nulos.
+- Sem iostat, os contadores do kernel mostram por dispositivo os setores lidos, os setores gravados e os milissegundos ocupados desde o boot. Discos virtuais não caracterizam um HD mecânico.
+- O relatório registra a contagem de serviços em falha e de linhas dos últimos cem erros do kernel, sem transcrever o diário. O RSS do KWin pode incluir memória compartilhada.
+- `konsole_ms` vai do início do processo separado à execução de um comando na sessão, com sondagem a cada 10 ms. `chromium_ms` mede o processo headless completo até encerrar após JavaScript local em perfil temporário com sandbox. Nenhum dos dois mede apresentação do primeiro quadro.
+- `zram_mib` soma as capacidades existentes. `zram_trial_mib` calcula para ensaio futuro um quarto da RAM, limitado a 2 GiB. Sem dados comparáveis de pressão sustentada e latência de disco, a candidata não ativa swap adicional automaticamente. Não há alteração de sysctl.
+
+Pendentes de laboratório físico incluem autonomia, latência interativa sob carga, desempenho do compositor acelerado, custo da ZRAM, HD rotativo e medição de abertura a frio.

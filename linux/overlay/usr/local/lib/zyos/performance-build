@@ -1,0 +1,66 @@
+#!/usr/bin/python3 -I
+"""Run GNU Make with modest, resource-aware parallelism. Opt in per build."""
+import os
+from pathlib import Path
+import sys
+
+
+def read(path):
+    try:
+        return Path(path).read_text().strip()
+    except OSError:
+        return ""
+
+
+def pressure(kind):
+    for line in read('/proc/pressure/' + kind).splitlines():
+        if line.startswith('some '):
+            return float(line.split()[1].split('=')[1])
+    return None
+
+
+def resources():
+    meminfo = {s.split(':')[0]: int(s.split()[1]) // 1024
+               for s in read('/proc/meminfo').splitlines() if s.startswith('MemAvailable:')}
+    available = meminfo.get('MemAvailable', 0)
+    cpus = len(os.sched_getaffinity(0))
+    # Include parent limits, not just the unconstrained leaf of a user slice.
+    for line in read('/proc/self/cgroup').splitlines():
+        if not line.startswith('0::/'):
+            continue
+        root = Path('/sys/fs/cgroup')
+        group = root / line[4:].lstrip('/')
+        if '..' in group.parts or not group.is_dir():
+            group = root
+        while True:
+            cpu = read(group / 'cpu.max').split()
+            if len(cpu) == 2 and cpu[0].isdigit():
+                cpus = min(cpus, max(1, int(cpu[0]) // int(cpu[1])))
+            current = read(group / 'memory.current')
+            for filename in ['memory.max', 'memory.high']:
+                limit = read(group / filename)
+                if limit.isdigit() and current.isdigit():
+                    available = min(available, max(0, (int(limit) - int(current)) // 1048576))
+            if group == root:
+                break
+            group = group.parent
+    return cpus, available, pressure('memory'), pressure('io')
+
+
+def workers(cpus, available, memory_psi, io_psi):
+    if (memory_psi or 0) >= 2 or (io_psi or 0) >= 10:
+        return 1
+    # Reserve 1 GiB for interactive work; leave one CPU on larger machines.
+    return max(1, min(8, cpus - (cpus > 2), (available - 1024) // 768))
+
+
+if __name__ == '__main__':
+    if os.geteuid() == 0:
+        sys.exit("Execute zyos-build como usuário comum.")
+    jobs = workers(*resources())
+    if sys.argv[1:] == ['--jobs-only']:
+        print(jobs)
+        sys.exit(0)
+    print(f"ZyOS · make -j{jobs} · prioridade reduzida", flush=True)
+    os.nice(5)
+    os.execv('/usr/bin/make', ['make', f'-j{jobs}', *sys.argv[1:]])
