@@ -25,7 +25,7 @@ static void mark(const char *s) {
         trace.write("LAB " + QByteArray(s) + "\n");
 }
 static void failure(const char *s) {
-    mark(s);
+    mark(("pilot " + QByteArray(s)).constData());
     std::_Exit(2);
 }
 static void shot(QWidget *w, const char *name) {
@@ -57,7 +57,8 @@ public:
 private:
     int step = 0, ticks = 0;
     void advance() {
-        if (++ticks > (step >= 8 ? 600 : 100)) failure("ERROR page timeout");
+        if (++ticks > (step >= 8 ? 600 : 100))
+            failure(("ERROR page timeout " + QByteArray::number(step)).constData());
         QWidget *w = nullptr;
         for (auto *window : QApplication::topLevelWidgets())
             if (window->objectName() == "mainApp" && window->isVisible()) w = window;
@@ -142,7 +143,6 @@ private:
             auto password = QString::fromLatin1(readFile("/opt/zyoslab/password"));
             for (auto name : {"textBoxUserPassword","textBoxUserVerifiedPassword"}) field(name,password);
             if (auto *box=w->findChild<QCheckBox *>("checkBoxDoAutoLogin")) box->setChecked(false);
-            if (auto *box=w->findChild<QCheckBox *>("checkBoxReusePassword")) box->setChecked(true);
             mark("account");
             ++step;
             return;

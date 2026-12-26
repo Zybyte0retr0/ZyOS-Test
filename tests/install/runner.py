@@ -1,0 +1,192 @@
+"""Run the installer and boot only its disposable disk, retaining OVMF state."""
+import base64
+import os
+from pathlib import Path
+import re
+import select
+import shutil
+import subprocess
+import sys
+import time
+
+OUT = Path("out/next")
+PAGES = ("welcome", "keyboard", "partition", "summary", "finished")
+LIVE = ("boot=live components username=zyos hostname=zyos locales=pt_BR.UTF-8 "
+        "keyboard-layouts=br keyboard-model=abnt2 live-config.nocomponents=sudo,policykit "
+        "systemd.unit=multi-user.target quiet noeject noprompt")
+
+
+def collect_images(work, dest):
+    source = work / "images"
+    if not source.exists() or source.stat().st_size > 64 * 1024 * 1024:
+        return
+    lines = source.read_bytes().splitlines()
+    for title, encoded in zip(lines[::2], lines[1::2]):
+        if title.decode("ascii") not in PAGES:
+            raise RuntimeError("Página de captura desconhecida")
+        data = base64.b64decode(encoded, validate=True)
+        if not data.startswith(b"\x89PNG\r\n\x1a\n") or data[-8:-4] != b"IEND":
+            raise RuntimeError("Captura PNG incompleta")
+        (dest / (title.decode("ascii") + ".png")).write_bytes(data)
+
+
+def command(work, firmware, live):
+    # QEMU accepts suboptions after commas. Never interpret a path as flags.
+    if "," in str(work) or not work.is_absolute():
+        raise ValueError("TMPDIR incompatível com o QEMU")
+    disk = work / "disk.qcow2"
+    if disk.is_symlink() or not disk.is_file():
+        raise ValueError("Esperado disco de teste regular")
+    args = ["qemu-system-x86_64", "-nodefaults", "-machine", "q35", "-accel", "kvm",
+            "-cpu", "host", "-m", "4096", "-smp", "2", "-display", "none",
+            "-device", "virtio-vga", "-monitor", "none", "-serial", "stdio",
+            "-smbios", "type=1,product=ZyOS-Install-QA",
+            "-drive", f"file={disk},if=none,id=lab,format=qcow2",
+            "-device", "virtio-blk-pci,drive=lab,serial=ZYOSLAB"]
+    if firmware == "uefi":
+        folder = Path("/usr/share/OVMF")
+        nvram = work / "VARS.fd"
+        if live:
+            shutil.copyfile(folder / "OVMF_VARS_4M.fd", nvram)
+        args += ["-drive", f"if=pflash,format=raw,readonly=on,file={folder}/OVMF_CODE_4M.fd",
+                 "-drive", f"if=pflash,format=raw,file={nvram}"]
+    if live:
+        iso, = OUT.glob("*.iso")
+        if "," in str(iso) or not iso.is_file():
+            raise ValueError("ISO inválida")
+        args += ["-no-reboot", "-nic", "none", "-cdrom", str(iso),
+                 "-kernel", str(OUT / "tree/live/vmlinuz"), "-initrd", str(work / "ram.img"),
+                 "-append", LIVE, "-device", "virtio-serial-pci",
+                 "-chardev", f"file,id=images,path={work}/images",
+                 "-device", "virtserialport,chardev=images,name=zy-images"]
+    else:
+        args += ["-nic", "user,model=virtio-net-pci"]
+    return args
+
+
+class Serial:
+    """Keep raw serial traffic in memory only. Emit test milestones exclusively."""
+    def __init__(self, vm):
+        self.vm = vm
+        self.data = b""
+        self.started = time.monotonic()
+
+    def send(self, data):
+        self.vm.stdin.write(data + b"\r")
+        self.vm.stdin.flush()
+
+    def expect(self, pattern, label, timeout=40):
+        end = time.monotonic() + timeout
+        while True:
+            match = re.search(pattern, self.data)
+            if match:
+                self.data = self.data[match.end():]
+                return match
+            remaining = end - time.monotonic()
+            if remaining <= 0 or not select.select([self.vm.stdout], [], [], remaining)[0]:
+                raise RuntimeError("Tempo esgotado em " + label)
+            data = os.read(self.vm.stdout.fileno(), 65536)
+            if not data:
+                raise RuntimeError("A VM encerrou em " + label)
+            self.data = self.data[-65536:] + data
+
+    def until(self, target, timeout):
+        end = time.monotonic() + timeout
+        seen = set()
+        while True:
+            match = self.expect(rb"LAB ([A-Za-z0-9 ._=+/-]{1,110})\r*\n", target,
+                                end - time.monotonic())
+            line = match[1].decode("ascii")
+            print(f"{time.monotonic() - self.started:.1f}s LAB {line}")
+            if line.startswith("ERROR"):
+                raise RuntimeError("Falha na VM ao verificar " + target)
+            seen.add(line)
+            if line == target:
+                return seen
+
+    def login(self, password, first):
+        self.expect(rb"login:\s*", "getty", 240)
+        self.send(b"labuser")
+        self.expect(rb"(?i)(password|senha):", "autenticação")
+        self.send(password)
+        self.expect(rb"\$ ", "shell")
+        self.send(b"stty -echo; export LC_ALL=C; printf 'READY-%s\\n' QA")
+        self.expect(rb"READY-QA", "shell sem eco")
+        self.send(b"sudo -k; sudo -p 'AUTH-QA:' -v && echo SUDO-VALID")
+        self.expect(rb"AUTH-QA:", "sudo -v")
+        if first:
+            self.send(b"incorrect-" + password)
+            self.expect(rb"AUTH-QA:", "rejeição da senha incorreta")
+            print("LAB sudo-wrong-password-rejected")
+        self.send(password)
+        self.expect(rb"SUDO-VALID", "sudo -v autenticado")
+        self.send(b'test "$(sudo -n whoami)" = root && test "$(sudo -n -i id -u)" = 0 && echo SUDO-OK')
+        self.expect(rb"SUDO-OK", "sudo whoami e sudo -i")
+        if first:
+            self.send(b"su - -c 'id -u' || echo SU-REJECTED")
+            self.expect(rb"Password:", "su -")
+            self.send(password)
+            self.expect(rb"su: Authentication failure\r*\nSU-REJECTED", "su com root bloqueado")
+            print("LAB su-locked-rejected")
+
+
+def installed(tty, password, firmware, cycles):
+    stages = ["first", "update", "default"] + ["cycle"] * cycles
+    boot_ids = set()
+    index = 0
+    while index < len(stages):
+        stage = stages[index]
+        print(f"Boot {index + 1}, {stage}")
+        tty.login(password, index == 0)
+        following = stages[index + 1] if index + 1 < len(stages) else "off"
+        # The update may discover a second kernel. Try that entry on the next boot.
+        next_arg = "alternate" if stage == "update" else following
+        tty.send(f"sudo -n /usr/local/sbin/zyos-lab {stage} {next_arg} {firmware}".encode())
+        seen = tty.until("done", 1800 if stage == "update" else 120)
+        ids = {s for s in seen if s.startswith("boot-id ")}
+        if len(ids) != 1 or ids & boot_ids:
+            raise RuntimeError("Reinicialização não confirmada")
+        boot_ids.update(ids)
+        if stage == "update" and "no-alternate-available" not in seen:
+            stages[index + 1:index + 1] = ["alternate", "original"]
+        index += 1
+    print(f"LAB boots-confirmed {len(boot_ids)}")
+
+
+def main(firmware, work):
+    if firmware not in ("bios", "uefi"):
+        raise ValueError("Firmware inválido")
+    cycles = int(os.getenv("ZYOS_REBOOTS", "0"))
+    if not 0 <= cycles <= 20:
+        raise ValueError("ZYOS_REBOOTS deve ser de 0 a 20")
+    dest = OUT / ("install-" + firmware)
+    for page in PAGES:
+        (dest / (page + ".png")).unlink(missing_ok=True)
+    password = (work / "ram/lab/password").read_bytes().strip()
+    for live in (True, False):
+        print(f"QEMU KVM {firmware}", "Live offline" if live else "instalado sem ISO")
+        args = command(work, firmware, live)
+        with subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as vm:
+            tty = Serial(vm)
+            try:
+                if live:
+                    seen = tty.until("installed", 900)
+                    if not {"driver", "erase-new-qcow2", "summary-ok", "finished"} <= seen:
+                        raise RuntimeError("Etapas do instalador ausentes")
+                else:
+                    installed(tty, password, firmware, cycles)
+                if vm.wait(timeout=150):
+                    raise RuntimeError("Falha ao desligar a VM")
+            finally:
+                if vm.poll() is None:
+                    vm.kill()
+                    vm.wait()
+                if live:
+                    collect_images(work, dest)
+        if live and not all((dest / (p + ".png")).exists() for p in PAGES):
+            raise RuntimeError("Capturas ausentes")
+    print("ZYOS_INSTALL_PASS", firmware)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1], Path(sys.argv[2]))

@@ -7,16 +7,26 @@ trap 'mark "ERROR installed line $LINENO"' ERR
 [[ $(cat /sys/class/block/vda/serial) == ZYOSLAB ]]
 [[ $SUDO_USER == labuser && $EUID == 0 && ! -e /dev/sr0 ]]
 [[ $(findmnt -no SOURCE /) == /dev/vda* ]]
+mark "boot-id $(cat /proc/sys/kernel/random/boot_id)"
 mark "login-sudo kernel=$(uname -r)"
-grep -qi pt_BR /etc/default/locale /etc/locale.conf 2>/dev/null || grep -qi pt_BR /etc/default/locale
+grep -qis pt_BR /etc/default/locale || grep -qi pt_BR /etc/locale.conf
+[[ $(passwd -S root | awk '{print $2}') == L ]]
+[[ $(passwd -S labuser | awk '{print $2}') == P ]]
+id -nG labuser | grep -qw sudo
+visudo -c >/dev/null
+if getent passwd zyos >/dev/null; then mark "ERROR live user"; exit 1; fi
+[[ ! -e /etc/polkit-1/rules.d/49-zyos-live.rules ]]
+mark policy-root-locked
 [[ $(readlink -f /etc/localtime) == */America/Sao_Paulo ]]
 grep -qE '^XKBLAYOUT=.*br' /etc/default/keyboard
 if grep -qi 'abnt2' /etc/default/keyboard; then mark model-abnt2; else mark layout-br; fi
 if [[ -d /sys/firmware/efi ]]; then
+    [[ $3 == uefi ]]
     package=grub-efi-amd64
     [[ $(findmnt -no FSTYPE /boot/efi) == vfat ]]
     efibootmgr | grep -qi ZyOS
 else
+    [[ $3 == bios ]]
     package=grub-pc
 fi
 [[ $(dpkg-query -W -f='${db:Status-Status}' "$package") == installed ]]
@@ -25,7 +35,41 @@ grub-script-check /boot/grub/grub.cfg
 mark "grub $package"
 state=/var/lib/zyoslab
 if [[ $1 == first ]]; then
-    mkdir "$state"
+    # Only under the guarded disposable VM. Secrets stay in anonymous pipes.
+    mkdir -m700 "$state"
+    python3 -I - <<'AUTH'
+import secrets
+import subprocess as sp
+
+def check(*cmd, data=None, expected=0):
+    result = sp.run(cmd, input=data, capture_output=True, start_new_session=True,
+                    text=True, timeout=20)
+    if result.returncode != expected:
+        raise SystemExit(1)
+    return result.stdout.strip()
+
+check("useradd", "-M", "labplain")
+try:
+    secret = secrets.token_urlsafe(24) + "!4Aa"
+    check("chpasswd", data="labplain:" + secret + "\n")
+    check("runuser", "-u", "labplain", "--", "sudo", "-S", "-k", "id", "-u",
+          data=secret+"\n", expected=1)
+    print("LAB standard-account-denied")
+    # Account initially locked. Always remove the temporary root password.
+    try:
+        secret = secrets.token_urlsafe(24) + "!4Aa"
+        check("chpasswd", data="root:" + secret + "\n")
+        if check("runuser", "-u", "labuser", "--", "su", "-", "-c", "id -u",
+                 data=secret+"\n") != "0":
+            raise SystemExit(1)
+        print("LAB su-independent-root-ok")
+    finally:
+        check("usermod", "-p", "!", "root")
+finally:
+    check("userdel", "labplain")
+AUTH
+    [[ $(passwd -S root | awk '{print $2}') == L ]]
+    mark root-relocked
     uname -r >"$state/original"
     printf '%s\n' zyospersist >"$state/probe"
     mark first-boot
@@ -37,10 +81,12 @@ elif [[ $1 == update ]]; then
     getent hosts deb.debian.org >/dev/null
     mark network
     apt=(apt-get -o Acquire::Retries=2 -o Dpkg::Options::=--force-confold -y --no-remove)
+    mark apt-start
     "${apt[@]}" update --error-on=any
     mark apt-index
     "${apt[@]}" upgrade --with-new-pkgs
     mark apt-upgrade
+    "${apt[@]}" install --reinstall linux-image-amd64
     "${apt[@]}" install --reinstall "$package"
     mark grub-reinstall
     current=$(uname -r)
@@ -54,8 +100,10 @@ elif [[ $1 == update ]]; then
         mark no-alternate-available
     fi
     update-initramfs -u -k all
+    test -s "/boot/initrd.img-$current"
     update-grub
     grub-script-check /boot/grub/grub.cfg
+    grep -F "initrd.img-$current" /boot/grub/grub.cfg >/dev/null
     grep -F "vmlinuz-$current" /boot/grub/grub.cfg >/dev/null
     [[ -z $(dpkg --audit) ]]
     mark regenerated
@@ -71,7 +119,9 @@ if [[ ${2:-} == alternate || ${2:-} == original ]]; then
         revision=$(cat "$state/$2")
         config=/boot/grub/grub.cfg
         submenu=$(grep -oE 'gnulinux-advanced-[[:alnum:]-]+' "$config"|head -1)
-        entry=$(grep -oE "gnulinux-$revision-advanced-[[:alnum:]-]+" "$config"|head -1)
+        entry=$(awk -F"'" -v prefix="gnulinux-$revision-advanced-" '
+            {for (i=1; i<=NF; i++) if (index($i, prefix)==1) {print $i; exit}}
+        ' "$config")
         [[ -n $entry && -n $submenu ]]
         grub-reboot "$submenu>$entry"
         mark "scheduled $revision"
@@ -79,3 +129,8 @@ if [[ ${2:-} == alternate || ${2:-} == original ]]; then
 fi
 sync
 mark done
+if [[ $2 == off ]]; then
+    systemctl poweroff --no-block
+else
+    systemctl reboot --no-block
+fi

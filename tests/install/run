@@ -15,15 +15,17 @@ g++ -std=c++17 -fPIC -shared -I"$work" tests/install/pilot.cpp $(pkg-config --cf
     -o "$lab/plugins/generic/libzyoslab.so"
 cp tests/install/{guest,installed} "$lab/"
 # Credentials are generated per VM and excluded from logs and screenshots.
-python3 -c 'import secrets; print("T7x"+secrets.token_hex(14))' >"$lab/password"
+python3 -c 'import secrets; print("T7x!@"+secrets.token_hex(14))' >"$lab/password"
 cat > "$root/conf/conf.d/zyoslab" <<'INIT'
 # Debian initramfs-tools processes this before sourcing scripts/init-bottom/ORDER.
 cat >> /scripts/init-bottom/ORDER <<'FINAL'
 
 if grep -qx ZyOS-Install-QA /sys/class/dmi/id/product_name; then
+    mkdir -p "${rootmnt}/opt"
     cp -a /lab "${rootmnt}/opt/zyoslab"
     mkdir -p "${rootmnt}/etc/systemd/system/multi-user.target.wants"
-    cp /lab/lab.service "${rootmnt}/etc/systemd/system/multi-user.target.wants/"
+    cp /lab/lab.service "${rootmnt}/etc/systemd/system/"
+    ln -s ../lab.service "${rootmnt}/etc/systemd/system/multi-user.target.wants/lab.service"
     echo 'LAB injected' >/dev/ttyS0
 fi
 FINAL

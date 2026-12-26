@@ -27,10 +27,10 @@ for name in welcome keyboard partition summary finished; do
     fi
 done
 if (( code != 0 )) || [[ ! -s finished.png ]]; then
+    # The last job name helps locate failures without copying Calamares logs.
+    job=$(grep -oE 'Starting job "[A-Za-z0-9_-]+"' private.log | tail -1 | cut -d'"' -f2 || :)
+    [[ -z $job ]] || mark "last-job $job"
     mark "ERROR installer exit $code"
-    grep -E 'ERROR|FAILED|WARNING|Starting job' private.log |
-        grep -Eiv 'password|passwd|credential|secret|crypt|token|key|hash' |
-        tail -8 | cut -c1-180 | sed 's/^/LAB detail /' >/dev/ttyS0 || :
     exit 1
 fi
 # Calamares has unmounted the target. Only add the test serial console and
