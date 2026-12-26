@@ -1,0 +1,55 @@
+#!/bin/bash
+set -euo pipefail
+cd /opt/zyoslab
+mark() { echo "LAB $*" >/dev/ttyS0; }
+trap 'mark "ERROR guest line $LINENO"' ERR
+mark start
+[[ $(cat /sys/class/dmi/id/product_name) == ZyOS-Install-QA ]]
+[[ $(cat /sys/class/block/vda/serial) == ZYOSLAB ]]
+[[ $(lsblk -nd -o NAME,TYPE | awk '$2=="disk"{print $1}') == vda ]]
+[[ $(blockdev --getsize64 /dev/vda) == 34359738368 ]]
+[[ ! -e /sys/class/block/vda1 ]]
+[[ -z $(wipefs -n /dev/vda) ]]
+[[ -s /usr/share/calamares/lang/calamares_pt_BR.qm ]]
+touch authorized
+export HOME=/root XDG_RUNTIME_DIR=/opt/zyoslab/runtime
+mkdir -m700 "$XDG_RUNTIME_DIR"
+export LC_ALL=pt_BR.UTF-8 QT_PLUGIN_PATH=/opt/zyoslab/plugins QT_QPA_PLATFORM=offscreen
+export QT_QPA_GENERIC_PLUGINS=zyoslab QT_QUICK_BACKEND=software
+mark launch
+code=0
+timeout -k 4 640 dbus-run-session calamares -D8 >private.log 2>&1 || code=$?
+unset QT_PLUGIN_PATH QT_QPA_GENERIC_PLUGINS QT_QPA_PLATFORM
+# Send only images of selected pages, never the user form or the full debug log.
+for name in welcome keyboard partition summary finished; do
+    if [[ -f $name.png ]]; then
+        { echo "$name"; base64 -w0 "$name.png"; echo; } >/dev/virtio-ports/zy-images
+    fi
+done
+if (( code != 0 )) || [[ ! -s finished.png ]]; then
+    mark "ERROR installer exit $code"
+    grep -E 'ERROR|FAILED|WARNING|Starting job' private.log |
+        grep -Eiv 'password|passwd|credential|secret|crypt|token|key|hash' |
+        tail -8 | cut -c1-180 | sed 's/^/LAB detail /' >/dev/ttyS0 || :
+    exit 1
+fi
+# Calamares has unmounted the target. Only add the test serial console and
+# its read-only harness on this disposable disk, without changing GRUB.
+root=
+for part in /dev/vda[0-9]*; do
+    [[ $(blkid -s TYPE -o value "$part") == ext4 ]] || continue
+    mount "$part" /mnt
+    if [[ -f /mnt/etc/fstab && -d /mnt/home/labuser ]]; then
+        root=$part
+        break
+    fi
+    umount /mnt
+done
+[[ -n $root ]]
+mkdir -p /mnt/etc/systemd/system/getty.target.wants
+ln -sf /lib/systemd/system/serial-getty@.service /mnt/etc/systemd/system/getty.target.wants/serial-getty@ttyS0.service
+install -m755 installed /mnt/usr/local/sbin/zyos-lab
+umount /mnt
+sync
+mark installed
+systemctl poweroff --no-block

@@ -1,0 +1,44 @@
+#!/bin/bash
+# Disposable integration test. No pre-existing disk image accepted.
+set -euo pipefail
+[[ $1 == bios || $1 == uefi ]]
+test -w /dev/kvm
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+work=$(realpath "$work")
+root=$work/ram
+lab=$root/lab
+mkdir -p "$root/conf/conf.d" "$lab/plugins/generic"
+umask 077
+/usr/lib/qt6/libexec/moc $(pkg-config --cflags Qt6Widgets) tests/install/pilot.cpp -o "$work/pilot.moc"
+g++ -std=c++17 -fPIC -shared -I"$work" tests/install/pilot.cpp $(pkg-config --cflags --libs Qt6Widgets) \
+    -o "$lab/plugins/generic/libzyoslab.so"
+cp tests/install/{guest,installed} "$lab/"
+# Credentials are generated per VM and excluded from logs and screenshots.
+python3 -c 'import secrets; print("T7x"+secrets.token_hex(14))' >"$lab/password"
+cat > "$root/conf/conf.d/zyoslab" <<'INIT'
+# Debian initramfs-tools processes this before sourcing scripts/init-bottom/ORDER.
+cat >> /scripts/init-bottom/ORDER <<'FINAL'
+
+if grep -qx ZyOS-Install-QA /sys/class/dmi/id/product_name; then
+    cp -a /lab "${rootmnt}/opt/zyoslab"
+    mkdir -p "${rootmnt}/etc/systemd/system/multi-user.target.wants"
+    cp /lab/lab.service "${rootmnt}/etc/systemd/system/multi-user.target.wants/"
+    echo 'LAB injected' >/dev/ttyS0
+fi
+FINAL
+INIT
+cat > "$lab/lab.service" <<'UNIT'
+[Unit]
+After=live-config.service
+[Service]
+Type=simple
+ExecStart=/bin/bash /opt/zyoslab/guest
+UNIT
+cp out/next/tree/live/initrd.img "$work/ram.img"
+# Linux unpacks concatenated archives. Pad to a 4-byte boundary.
+truncate -s %4 "$work/ram.img"
+(cd "$root"; find . -print0 | cpio --null -o --owner=0:0 -H newc | gzip -1) >> "$work/ram.img"
+qemu-img create -f qcow2 "$work/disk.qcow2" 32G
+mkdir -p "out/next/install-$1"
+python3 -u tests/install/runner.py "$1" "$work" | tee "out/next/install-$1/result.log"

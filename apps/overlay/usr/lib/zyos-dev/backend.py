@@ -151,11 +151,19 @@ def main():
     parser.add_argument('--version', action='version', version=version())
     commands = parser.add_subparsers(dest='command', required=True)
     for name, description in [('help', 'Mostrar comandos'), ('info', 'Sistema e ferramentas'),
-                              ('doctor', 'Diagnóstico de leitura, inclui consulta DNS Debian'),
                               ('hardware', 'Dispositivos, telas e temperaturas'),
                               ('drivers', 'Drivers ativos e firmware'), ('logs', 'Avisos do boot'),
                               ('update', 'Atualizar índices e pacotes com sudo')]:
         commands.add_parser(name, help=description, description=description)
+    # -I deliberately excludes the script directory. Import only our packaged siblings.
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import diagnostics
+    doc = commands.add_parser('doctor', help='Diagnóstico de leitura com consulta DNS Debian')
+    for section in diagnostics.SECTIONS:
+        doc.add_argument('--' + section, dest='sections', action='append_const', const=section)
+    doc.add_argument('--report', action='store_true', help='Gerar relatório JSON por padrão')
+    doc.add_argument('--format', choices=['text', 'json'])
+    doc.add_argument('--output', metavar='ARQUIVO', help='Criar arquivo privado sem sobrescrever')
     ai = commands.add_parser('ai', help='Recursos locais e modelos Ollama')
     ai.add_argument('action', choices=['status', 'list'])
     dev = commands.add_parser('dev', help='Perfis APT e versões dos runtimes')
@@ -172,6 +180,8 @@ def main():
             parser.error('Selecione um perfil com zyos dev list.')
         else:
             profile(args.profile, args.action)
+    elif args.command == 'doctor':
+        diagnostics.execute(args)
     elif args.command == 'logs':
         sp.run(['journalctl', '-b', '-p', 'warning', '-n', '80', '--no-pager'], check=True)
     elif args.command == 'ai' and args.action == 'list':

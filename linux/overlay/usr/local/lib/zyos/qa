@@ -44,7 +44,7 @@ ip route
 ip -4 route show default | grep default
 getent hosts localhost
 nmcli general status
-echo '<script>document.write(137*13)</script>' >index.html
+echo '<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>ZyOS · Teste local</title><h1>ZyOS · CEZBYTE</h1><p>Chromium · HTTP local</p><p>137 × 13 = <script>document.write(137*13)</script></p></html>' >index.html
 python3 -m http.server 8091 --bind 127.0.0.1 &
 server=$!
 trap 'kill "$server"' EXIT
@@ -109,6 +109,12 @@ sleep 2
 locked=$(saver GetActive)
 [[ $locked == *false* ]]
 echo ZYOS_THEME_OK
+zyos doctor --report --output "$tmp/doctor.json"
+jq -e '.schema == "zyos.doctor/2" and ([.checks[].section]|unique|length == 5)' "$tmp/doctor.json"
+echo ZYOS_DOCTOR_OK
+if [[ $(cat /sys/class/dmi/id/product_version) == Review ]]; then
+    /usr/local/lib/zyos/review
+fi
 # Konsole closes its pty on exit and may hang up tee before its last write.
 # Send completion synchronously and leave the window up for QMP capture.
 echo ZYOS_PASS >/dev/ttyS0

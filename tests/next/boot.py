@@ -19,6 +19,9 @@ cmd = ['qemu-system-x86_64','-L',str(share/'seabios'),'-L',str(share/'qemu'),
        '-smp','2','-m','4096','-device','qemu-xhci,id=x','-device','usb-tablet,bus=x.0',
        '-smbios','type=1,product=ZyOS-QA','-nic','user,model=virtio-net-pci','-vga','virtio',
        '-serial','file:'+str(serial),'-display','none','-no-reboot','-monitor','stdio']
+review = name == 'uefi-usb'
+if review:
+    cmd[cmd.index('type=1,product=ZyOS-QA')] += ',version=Review'
 runtime = tempfile.TemporaryDirectory()
 qmp = runtime.name + '/monitor'
 cmd += ['-qmp', 'unix:'+qmp+',server=on,wait=off']
@@ -37,7 +40,10 @@ def monitor():
                 if 'return' in reply: break
         assert 'QMP' in json.loads(stream.readline())
         request('qmp_capabilities', {})
-        yield request
+        try:
+            yield request
+        finally:
+            stream.close()
 
 def click():
     with monitor() as request:
@@ -74,12 +80,26 @@ with sp.Popen(cmd,stdin=sp.PIPE,stdout=sp.DEVNULL,text=True) as vm:
     (out / f"{name}-early.png").unlink(missing_ok=True)
     try:
         seen=set()
+        views = set()
         while vm.poll() is None and time.monotonic()-start < (320 if accel=='kvm' else 1800):
             elapsed=int(time.monotonic()-start)
             data=serial.read_text(errors='replace')
+            if 'ZYOS_ERROR' in data: raise RuntimeError(data[-800:])
+            if review:
+                for label in ('files', 'desktop', 'launcher', 'terminal', 'chromium'):
+                    if f'ZYOS_VIEW_{label}' in data and label not in views:
+                        if label == 'launcher':
+                            vm.stdin.write('sendkey alt-f1 100\n')
+                            vm.stdin.flush()
+                            time.sleep(.7)
+                        capture(label)
+                        if label == 'launcher':
+                            vm.stdin.write('sendkey esc 100\n')
+                            vm.stdin.flush()
+                        views.add(label)
             if 'ZYOS_INPUT_READY' in data and 'ZYOS_INPUT_OK' not in data:
                 click()
-            for mark in ['ZYOS_LIVE','ZYOS_INPUT_OK','ZYOS_SESSION','ZYOS_TERMINAL','ZYOS_DEV_OK','ZYOS_BROWSER_OK','ZYOS_THEME_OK','ZYOS_PASS']:
+            for mark in ['ZYOS_LIVE','ZYOS_INPUT_OK','ZYOS_SESSION','ZYOS_TERMINAL','ZYOS_DEV_OK','ZYOS_BROWSER_OK','ZYOS_THEME_OK','ZYOS_DOCTOR_OK','ZYOS_PASS']:
                 if mark in data and mark not in seen:
                     print(mark,elapsed,'s',flush=True)
                     seen.add(mark)
@@ -88,13 +108,14 @@ with sp.Popen(cmd,stdin=sp.PIPE,stdout=sp.DEVNULL,text=True) as vm:
             if 'ZYOS_SESSION' in seen and 'early' not in seen:
                 raise RuntimeError(f"{name}: sessão iniciada sem captura válida do Plymouth")
             if 'ZYOS_PASS' in seen:
-                assert len(seen - {'early'})==8
+                assert len(seen - {'early'}) == 9
+                if review:
+                    assert len(views) == 5 and 'ZYOS_PERF ' in data
                 break
-            if 'ZYOS_ERROR' in data: raise RuntimeError(data[-800:])
             if elapsed >= 4 and 'early' not in seen and capture('early'):
                 print('ZYOS_SPLASH_OK', elapsed, 's', flush=True)
                 seen.add('early')
-            time.sleep(1 if 'early' in seen or accel == 'tcg' else .4)
+            time.sleep(.25 if review and 'ZYOS_THEME_OK' in seen else (1 if 'early' in seen or accel == 'tcg' else .4))
         else:
             raise RuntimeError('Sem confirmação no prazo: '+serial.read_text(errors='replace')[-800:])
     finally:

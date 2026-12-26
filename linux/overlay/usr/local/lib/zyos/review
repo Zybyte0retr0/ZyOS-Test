@@ -1,0 +1,33 @@
+#!/bin/bash
+# Extra coverage on the disposable guest. Never change the user's panel or layout.
+set -euo pipefail
+[[ $(cat /sys/class/dmi/id/product_name) == ZyOS-QA &&
+   $(cat /sys/class/dmi/id/product_version) == Review && $(id -u) != 0 ]]
+screen() { echo "ZYOS_VIEW_$1" >/dev/ttyS0; sleep 2; }
+desk() {
+    dbus-send --session --print-reply --dest=org.kde.KWin /KWin org.kde.KWin.showDesktop boolean:"$1" >/dev/null
+    sleep 1
+}
+screen files
+/usr/local/lib/zyos/performance
+desk true
+screen desktop
+# QEMU sends Alt+F1 on the virtual keyboard, then Esc.
+screen launcher
+sleep 1
+desk false
+konsole --separate -e bash -c 'zyos --version; git --version; python3 --version; node --version; gcc --version; sleep 6' &
+terminal=$!
+sleep 2
+screen terminal
+wait "$terminal"
+chromium --no-first-run --no-default-browser-check --disable-background-networking \
+    --disable-features=OptimizationGuideModelDownloading,MediaRouter \
+    --password-store=basic --user-data-dir="$PWD/visual-profile" \
+    'http://127.0.0.1:8091/' >browser.log 2>&1 &
+browser=$!
+sleep 5
+kill -0 "$browser"
+screen chromium
+kill "$browser" || true
+wait "$browser" || true

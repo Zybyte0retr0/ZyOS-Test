@@ -1,0 +1,81 @@
+#!/bin/bash
+set -euo pipefail
+export LC_ALL=C DEBIAN_FRONTEND=noninteractive
+mark() { echo "LAB $*"; }
+trap 'mark "ERROR installed line $LINENO"' ERR
+[[ $(cat /sys/class/dmi/id/product_name) == ZyOS-Install-QA ]]
+[[ $(cat /sys/class/block/vda/serial) == ZYOSLAB ]]
+[[ $SUDO_USER == labuser && $EUID == 0 && ! -e /dev/sr0 ]]
+[[ $(findmnt -no SOURCE /) == /dev/vda* ]]
+mark "login-sudo kernel=$(uname -r)"
+grep -qi pt_BR /etc/default/locale /etc/locale.conf 2>/dev/null || grep -qi pt_BR /etc/default/locale
+[[ $(readlink -f /etc/localtime) == */America/Sao_Paulo ]]
+grep -qE '^XKBLAYOUT=.*br' /etc/default/keyboard
+if grep -qi 'abnt2' /etc/default/keyboard; then mark model-abnt2; else mark layout-br; fi
+if [[ -d /sys/firmware/efi ]]; then
+    package=grub-efi-amd64
+    [[ $(findmnt -no FSTYPE /boot/efi) == vfat ]]
+    efibootmgr | grep -qi ZyOS
+else
+    package=grub-pc
+fi
+[[ $(dpkg-query -W -f='${db:Status-Status}' "$package") == installed ]]
+debconf-show "$package" |grep -E 'install_devices:|update_nvram:' || :
+grub-script-check /boot/grub/grub.cfg
+mark "grub $package"
+state=/var/lib/zyoslab
+if [[ $1 == first ]]; then
+    mkdir "$state"
+    uname -r >"$state/original"
+    printf '%s\n' zyospersist >"$state/probe"
+    mark first-boot
+elif [[ $1 == update ]]; then
+    grep -qx zyospersist "$state/probe"
+    mark persistence
+    timeout 45 nm-online -q
+    ip route show default |grep -q default
+    getent hosts deb.debian.org >/dev/null
+    mark network
+    apt=(apt-get -o Acquire::Retries=2 -o Dpkg::Options::=--force-confold -y --no-remove)
+    "${apt[@]}" update --error-on=any
+    mark apt-index
+    "${apt[@]}" upgrade --with-new-pkgs
+    mark apt-upgrade
+    "${apt[@]}" install --reinstall "$package"
+    mark grub-reinstall
+    current=$(uname -r)
+    other=$(apt-cache pkgnames linux-image- |grep -E '^linux-image-[0-9].*-amd64$' |
+        grep -Ev 'rt-amd64|cloud-amd64' |grep -vxF "linux-image-$current" |sort -V |tail -1 || :)
+    if [[ -n $other ]]; then
+        "${apt[@]}" install "$other"
+        echo "${other#linux-image-}" >"$state/alternate"
+        mark "new $other"
+    else
+        mark no-alternate-available
+    fi
+    update-initramfs -u -k all
+    update-grub
+    grub-script-check /boot/grub/grub.cfg
+    grep -F "vmlinuz-$current" /boot/grub/grub.cfg >/dev/null
+    [[ -z $(dpkg --audit) ]]
+    mark regenerated
+else
+    grep -qx zyospersist "$state/probe"
+    if [[ $1 == alternate || $1 == original ]]; then
+        [[ $(uname -r) == $(cat "$state/$1") ]]
+    fi
+    mark "persisted $1"
+fi
+if [[ ${2:-} == alternate || ${2:-} == original ]]; then
+    if [[ -e $state/alternate ]]; then
+        revision=$(cat "$state/$2")
+        config=/boot/grub/grub.cfg
+        submenu=$(grep -oE 'gnulinux-advanced-[[:alnum:]-]+' "$config"|head -1)
+        entry=$(grep -oE "gnulinux-$revision-advanced-[[:alnum:]-]+" "$config"|head -1)
+        [[ -n $entry && -n $submenu ]]
+        grub-reboot "$submenu>$entry"
+        mark "scheduled $revision"
+    fi
+fi
+sync
+mark done

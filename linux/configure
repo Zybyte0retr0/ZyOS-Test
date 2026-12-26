@@ -74,7 +74,12 @@ echo /usr/bin/sddm >/etc/X11/default-display-manager
 ln -sf /lib/systemd/system/sddm.service /etc/systemd/system/display-manager.service
 systemctl set-default graphical.target
 systemctl enable NetworkManager
-# GRUB binaries for both platforms are already installed, no unsigned local APT source.
+# Replace Debian's online bootloader-config with a per-target offline install.
+install -Dm755 linux/calamares/install-grub.py /usr/local/lib/zyos/install-grub
+loader=/etc/calamares/modules/bootloader.conf
+sed -i -E 's|^grubInstall:.*|grubInstall: "/usr/local/lib/zyos/install-grub"|;s/^installEFIFallback:.*/installEFIFallback: false/' "$loader"
+grep -qx 'grubInstall: "/usr/local/lib/zyos/install-grub"' "$loader"
+grep -qx 'installEFIFallback: false' "$loader"
 sed -i -E '/^  - (sources-media|sources-media-unmount|sources-final|bootloader-config)$/d' /etc/calamares/settings.conf
 # O APT da imagem não tem índices: um nome não instalado na lista de remoção
 # aborta a etapa "packages" com o disco já particionado.
@@ -142,12 +147,16 @@ for name in ('show.qml', 'stylesheet.qss'):
         target.write(text)
 PY
 install -m644 linux/calamares/locale.conf /etc/calamares/modules/locale.conf
+grep -qE '^ +bootloaderEntryName: +ZyOS$' /etc/calamares/branding/debian/branding.desc
 # Só ler a configuração não basta: o Calamares precisa abrir e montar as telas.
 bash linux/calamares/check
 if ! test -e /etc/default/grub; then cp /usr/share/grub/default/grub /etc/default/grub; fi
 mkdir -p /etc/default/grub.d
 # grub.d vale mais que /etc/default/grub: a linha do kernel fica só no arquivo
 # principal, onde o Calamares grava resume= e o usuário acrescenta opções.
+# grub-install determines its EFI vendor ID from the main file on upgrades.
+sed -i 's/^GRUB_DISTRIBUTOR=.*/GRUB_DISTRIBUTOR=ZyOS/' /etc/default/grub
+grep -qx GRUB_DISTRIBUTOR=ZyOS /etc/default/grub
 sed -i 's/^GRUB_CMDLINE_LINUX_DEFAULT=.*/GRUB_CMDLINE_LINUX_DEFAULT="quiet splash"/' /etc/default/grub
 grep -q '^GRUB_CMDLINE_LINUX_DEFAULT="quiet splash"$' /etc/default/grub
 printf 'GRUB_DISTRIBUTOR=ZyOS\nGRUB_DISABLE_OS_PROBER=false\n' >/etc/default/grub.d/zyos.cfg
@@ -178,6 +187,15 @@ simulation=$(apt-get -s --purge remove "${removal[@]}")
 if grep -E '^(Remv|Purg) (linux-image|initramfs-tools|plasma-|sddm|network-manager|grub)' <<<"$simulation"; then
     echo 'O instalador removeria pacotes essenciais.'; exit 1
 fi
+# Offline: each package must work in isolation, without removals or downloads.
+for package in grub-pc grub-efi-amd64; do
+    plan=$(LC_ALL=C apt-get -s --no-download --no-remove --no-install-recommends install "/usr/share/zyos/grub/$package.deb")
+    test "$(awk '/^Inst / {print $2}' <<<"$plan")" = "$package"
+done
+for stage in postinst postrm; do
+    test -x "/etc/kernel/$stage.d/zz-update-grub"
+    test -x "/etc/kernel/$stage.d/initramfs-tools"
+done
 find /var/log -type f -exec truncate -s0 {} +
 truncate -s0 /etc/machine-id
 mkdir -p /var/lib/dbus
