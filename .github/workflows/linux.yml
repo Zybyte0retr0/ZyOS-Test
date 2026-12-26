@@ -2,7 +2,7 @@ name: ZyOS Linux
 on:
   workflow_dispatch:
   push:
-    branches: [main, next/linux, claude/nifty-volta-0xuzb6, feature/black-glass-design]
+    branches: [main, next/linux, claude/nifty-volta-0xuzb6, feature/black-glass-design, 'engenharia/linux-*']
   pull_request:
     paths: ['VERSION','Makefile','assets/**','scripts/**','docs/RELEASE-NOTES.md','linux/**','apps/**','boot/**','desktop/**','tests/next/**','.github/workflows/linux.yml']
 permissions:
@@ -18,9 +18,11 @@ jobs:
       - name: Preparar ferramentas e aceleração da VM
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends acl grub-common grub-pc-bin grub-efi-amd64-bin xorriso mtools squashfs-tools qemu-system-x86 ovmf seabios
+          sudo apt-get install -y --no-install-recommends acl grub-common grub-pc-bin grub-efi-amd64-bin xorriso mtools squashfs-tools qemu-system-x86 ovmf seabios python3-pil
           if test -e /dev/kvm; then sudo setfacl -m "u:$USER:rw" /dev/kvm; fi
           df -h .
+          python3 tests/next/test_splash.py
+          make theme-check
       - name: Gerar o sistema Live e verificar o catálogo
         shell: bash
         run: |

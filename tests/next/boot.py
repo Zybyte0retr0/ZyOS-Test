@@ -1,5 +1,7 @@
 """Run the unmodified ISO, wait for assertions from Konsole and capture the framebuffer."""
+from contextlib import contextmanager
 from pathlib import Path
+from splash import verify
 import os, subprocess as sp, sys, time, socket, json, tempfile
 mode, medium = sys.argv[1:]
 assert mode in ('bios','uefi') and medium in ('cd','usb')
@@ -21,7 +23,8 @@ runtime = tempfile.TemporaryDirectory()
 qmp = runtime.name + '/monitor'
 cmd += ['-qmp', 'unix:'+qmp+',server=on,wait=off']
 
-def click():
+@contextmanager
+def monitor():
     with socket.socket(socket.AF_UNIX) as channel:
         channel.settimeout(10)
         channel.connect(qmp)
@@ -34,6 +37,10 @@ def click():
                 if 'return' in reply: break
         assert 'QMP' in json.loads(stream.readline())
         request('qmp_capabilities', {})
+        yield request
+
+def click():
+    with monitor() as request:
         request('input-send-event', {'events':[
             dict(type='abs',data=dict(axis=axis,value=16384)) for axis in 'xy']})
         for down in (True,False):
@@ -54,12 +61,17 @@ start = time.monotonic()
 print(name,accel,flush=True)
 with sp.Popen(cmd,stdin=sp.PIPE,stdout=sp.DEVNULL,text=True) as vm:
     def capture(label):
-        path = out/(name+'-'+label+'.png')
-        path.unlink(missing_ok=True)
-        vm.stdin.write(f'screendump {path} -f png\n')
-        vm.stdin.flush()
-        time.sleep(1)
-        if not path.exists(): raise RuntimeError('Captura indisponível')
+        # QMP acknowledges only once the complete PNG is available.
+        frame = Path(runtime.name) / "frame.png"
+        with monitor() as request:
+            request("screendump", {"filename": str(frame), "format": "png"})
+        if label == "early" and not verify(frame):
+            return False
+        # The output directory may reside on a different filesystem.
+        (out / f"{name}-{label}.png").write_bytes(frame.read_bytes())
+        return True
+
+    (out / f"{name}-early.png").unlink(missing_ok=True)
     try:
         seen=set()
         while vm.poll() is None and time.monotonic()-start < (320 if accel=='kvm' else 1800):
@@ -73,14 +85,16 @@ with sp.Popen(cmd,stdin=sp.PIPE,stdout=sp.DEVNULL,text=True) as vm:
                     seen.add(mark)
                     if mark in ('ZYOS_SESSION','ZYOS_TERMINAL','ZYOS_PASS'):
                         capture(mark)
+            if 'ZYOS_SESSION' in seen and 'early' not in seen:
+                raise RuntimeError(f"{name}: sessão iniciada sem captura válida do Plymouth")
             if 'ZYOS_PASS' in seen:
                 assert len(seen - {'early'})==8
                 break
             if 'ZYOS_ERROR' in data: raise RuntimeError(data[-800:])
-            if elapsed >= (10 if accel=='kvm' else 75) and 'early' not in seen:
-                capture('early')
+            if elapsed >= 4 and 'early' not in seen and capture('early'):
+                print('ZYOS_SPLASH_OK', elapsed, 's', flush=True)
                 seen.add('early')
-            time.sleep(1)
+            time.sleep(1 if 'early' in seen or accel == 'tcg' else .4)
         else:
             raise RuntimeError('Sem confirmação no prazo: '+serial.read_text(errors='replace')[-800:])
     finally:

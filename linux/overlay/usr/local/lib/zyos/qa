@@ -23,6 +23,7 @@ done
 /usr/local/lib/zyos/input-test
 chromium --version
 zyos --version
+test -s /usr/share/calamares/lang/calamares_pt_BR.qm
 for t in git python3 node npm gcc make curl; do "$t" --version; done
 tmp=$(mktemp -d)
 cd "$tmp"
@@ -81,7 +82,11 @@ for widget in org.cezbyte.launcher org.kde.plasma.icontasks org.kde.plasma.syste
 done
 [[ $(setting kdeglobals Icons Theme) == cezbyte ]]
 # O shell e os plasmoides próprios precisam carregar sem erro de QML.
-! journalctl -b --user --no-pager 2>/dev/null | grep -E 'org\.cezbyte\..*(is not a type|not installed|TypeError|ReferenceError|Cannot assign)'
+journalctl -b --user --no-pager >"$tmp/session.log"
+if grep -E 'org\.cezbyte\..*(is not a type|not installed|TypeError|ReferenceError|Cannot assign)' "$tmp/session.log"; then
+    echo ZYOS_ERROR_QML >/dev/ttyS0
+    exit 1
+fi
 # Pastas do usuário na lateral do Dolphin e ícone do instalador na área de trabalho.
 desktop=$(xdg-user-dir DESKTOP)
 [[ $desktop != "$HOME" && -x $desktop/calamares-install-debian.desktop ]]

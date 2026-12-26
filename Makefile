@@ -5,6 +5,7 @@ help:
 dependencies:
 	@echo 'Debian 13 / Ubuntu 24.04 com Docker e pacote grub-common grub-pc-bin grub-efi-amd64-bin xorriso mtools squashfs-tools qemu-system-x86 ovmf seabios python3'
 doctor:
+	python3 -c "import PIL.Image"
 	@for t in docker grub-mkstandalone grub-script-check sqfstar unsquashfs xorriso mformat mmd mcopy python3 qemu-system-x86_64; do command -v $$t || exit 1; done
 	docker info >/dev/null
 build iso: doctor
