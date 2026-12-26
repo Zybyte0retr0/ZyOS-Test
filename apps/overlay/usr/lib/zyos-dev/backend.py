@@ -50,6 +50,22 @@ def installed(package):
     return probe('dpkg-query -W -f=${db:Status-Status} ' + package) == 'installed'
 
 
+def boot_report():
+    """Read-only check. The current boot mode alone cannot select an install disk."""
+    try:
+        live = 'boot=live' in Path('/proc/cmdline').read_text().split()
+    except OSError:
+        return 'GRUB · modo de inicialização indisponível'
+    if live:
+        return 'GRUB · sessão Live, verifique o carregador após iniciar pelo disco instalado'
+    uefi = Path('/sys/firmware/efi').is_dir()
+    mode, package = ('UEFI', 'grub-efi-amd64') if uefi else ('BIOS', 'grub-pc')
+    if installed(package):
+        return f'GRUB · {mode} · pacote {package} instalado'
+    return (f'GRUB · {mode} · pacote {package} não confirmado. Atualizações podem não '
+            'chegar ao disco. Confira o carregador em uso antes de fazer alterações.')
+
+
 def report(section):
     if section in ('info', 'doctor', 'hardware', 'drivers', 'ai'):
         print(platform.freedesktop_os_release()['PRETTY_NAME'], '·', platform.release())
@@ -63,6 +79,8 @@ def report(section):
                 print(vram.parents[1].name, int(vram.read_text()) // 1048576, 'MiB VRAM')
             except (OSError, ValueError):
                 continue
+    if section == 'doctor':
+        print(boot_report(), flush=True)
     groups = {
         'hardware': ['lsusb', 'kscreen-doctor -o', 'nmcli device status'],
         'drivers': ['glxinfo -B', 'vulkaninfo --summary', 'journalctl -k -b -g firmware -n 25 --no-pager'],
@@ -161,7 +179,7 @@ def main():
                env={**os.environ, 'OLLAMA_HOST': '127.0.0.1:11434'})
     elif args.command == 'update':
         # Cada kernel do Debian é um pacote novo; upgrade sozinho o deixaria retido.
-        for operation in (['update'], ['upgrade', '--with-new-pkgs']):
+        for operation in (['update', '--error-on=any'], ['upgrade', '--with-new-pkgs']):
             sp.run(['sudo', 'apt-get', *operation], check=True)
     else:
         report(args.command)

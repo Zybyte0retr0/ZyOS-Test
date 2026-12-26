@@ -29,11 +29,32 @@ class Developer(unittest.TestCase):
         with patch('subprocess.run') as run, patch.object(sys, 'argv', ['zyos', 'update']):
             backend.main()
         self.assertEqual([call.args[0] for call in run.call_args_list],
-                         [['sudo', 'apt-get', 'update'], ['sudo', 'apt-get', 'upgrade', '--with-new-pkgs']])
+                         [['sudo', 'apt-get', 'update', '--error-on=any'], ['sudo', 'apt-get', 'upgrade', '--with-new-pkgs']])
         self.assertNotEqual(self.cli('dev', 'install', '--allow-unauthenticated').returncode, 0)
         self.assertNotEqual(self.cli('dev', 'remove', 'python;echo').returncode, 0)
         self.assertNotEqual(self.cli('dev', 'install').returncode, 0)
         self.assertIn('indisponível', backend.probe('zyos-no-such-tool'))
+
+    def test_failed_index_update_stops_upgrade(self):
+        with patch('subprocess.run', side_effect=sp.CalledProcessError(100, 'apt-get')) as run, \
+                patch.object(sys, 'argv', ['zyos', 'update']):
+            with self.assertRaises(sp.CalledProcessError):
+                backend.main()
+        run.assert_called_once_with(['sudo', 'apt-get', 'update', '--error-on=any'], check=True)
+
+    def test_boot_report(self):
+        with patch.object(Path, 'read_text', return_value='quiet boot=live splash'), \
+                patch.object(backend, 'installed') as query:
+            self.assertIn('Live', backend.boot_report())
+            query.assert_not_called()
+        for efi, package in [(True, 'grub-efi-amd64'), (False, 'grub-pc')]:
+            with patch.object(Path, 'read_text', return_value='root=UUID=test'), \
+                    patch.object(Path, 'is_dir', return_value=efi), \
+                    patch.object(backend, 'installed', return_value=False) as query:
+                self.assertIn('Atualizações', backend.boot_report())
+                query.assert_called_once_with(package)
+                query.return_value = True
+                self.assertIn(package + ' instalado', backend.boot_report())
 
     def test_qt(self):
         os.environ['QT_QPA_PLATFORM'] = 'offscreen'
