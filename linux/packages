@@ -9,3 +9,4 @@ python3 python3-venv python3-pip pipx nodejs npm build-essential cmake pkg-confi
 x11-xserver-utils sddm-theme-breeze xserver-xorg-video-all kde-style-breeze fonts-dejavu-core
 firmware-amd-graphics firmware-intel-graphics firmware-iwlwifi firmware-realtek firmware-atheros firmware-mediatek firmware-misc-nonfree firmware-nvidia-graphics firmware-sof-signed firmware-brcm80211 intel-microcode amd64-microcode chromium-l10n
 linux-base dbus libpam-kwallet5 khelpcenter vim-tiny kde-config-updates xdg-desktop-portal-gtk
+power-profiles-daemon i965-va-driver intel-media-va-driver

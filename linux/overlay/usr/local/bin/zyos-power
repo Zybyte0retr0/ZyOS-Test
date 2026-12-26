@@ -1,0 +1,47 @@
+#!/bin/sh
+# PowerDevil e esta ferramenta usam o mesmo serviço. Nunca escreva nos
+# governadores da CPU ou desative limites térmicos diretamente.
+set -eu
+
+usage() {
+    echo 'Uso: zyos-power [list|economy|balanced|performance]'
+    echo 'Sem argumentos, lista os perfis disponíveis. * indica o perfil atual.'
+}
+[ "$#" -le 1 ] || { usage >&2; exit 2; }
+case "${1-list}" in
+    list) profile='' ;;
+    economy) profile=power-saver ;;
+    balanced|performance) profile=$1 ;;
+    -h|--help) usage; exit 0 ;;
+    *) usage >&2; exit 2 ;;
+esac
+
+# A ativação D-Bus do daemon pode interromper um gerenciador concorrente.
+if systemctl is-active --quiet tlp.service tuned.service auto-cpufreq.service \
+    system76-power.service laptop-mode.service; then
+    echo 'Outro gerenciador de energia está ativo. Nenhum perfil foi alterado.' >&2
+    exit 1
+else
+    case $? in
+        3|4) ;; # Unidades inativas ou inexistentes
+        *) echo 'Falha ao verificar os gerenciadores de energia.' >&2; exit 1 ;;
+    esac
+fi
+profiles=$(powerprofilesctl list) || {
+    echo 'Perfis indisponíveis. Verifique o serviço power-profiles-daemon.' >&2
+    exit 1
+}
+if [ -z "$profile" ]; then
+    printf '%s\n' "$profiles" | sed 's/^\([* ] \)power-saver:/\1economy:/'
+    exit 0
+fi
+if ! printf '%s\n' "$profiles" | grep -Eq "^[* ] $profile:$"; then
+    echo 'Perfil indisponível neste equipamento. Consulte zyos-power list.' >&2
+    exit 1
+fi
+powerprofilesctl set "$profile"
+if [ "$(powerprofilesctl get)" != "$profile" ]; then
+    echo 'Não foi possível confirmar o perfil ativo.' >&2
+    exit 1
+fi
+echo "Perfil ativo · $1"
