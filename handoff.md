@@ -1,12 +1,13 @@
 # Handoff
 
 ## Contexto e objetivo atual
-- **Resumo:** ZyOS é uma ISO Live Linux x86-64 (Debian 13 + Plasma 6). O objetivo é produzir, testar e publicar a pré-release `v1.0.0-alpha.2` com a identidade visual CEZBYTE: vidro fumê, foco amarelo e vermelho contido. A Alpha 2 está publicada. Objetivo imediato: PROJECT BLACK GLASS, o sistema de design próprio, na branch `feature/black-glass-design`.
-- **Arquivos de referência:**
-  - Especificação: `ZyOS-Alpha-2-Prompt-Codex.md`, em posse do proprietário. **Não está no repositório.** Os "§" abaixo se referem a ela.
-  - Branch de trabalho: `feature/black-glass-design`, criada de `claude/nifty-volta-0xuzb6`. Base: `fcb2ecbe3d9818a1b30b2618e4eba73d97d0311b`, que é a ponta de `next/linux` e a tag `v1.0.0-alpha.1`.
-  - `docs/DESIGN.md`, `docs/TEST-REPORT.md`, `docs/KNOWN-ISSUES.md`, `docs/BUILD.md`, `docs/IMPLEMENTATION-STATUS.md`.
-- **Atualizado em:** 2026-12-23 20:45 UTC
+- A Alpha 5 foi integrada à `main` em `ad90d15`. A tag publicada aponta para `42fa648`. O histórico abaixo descreve as etapas anteriores.
+- A branch `engenharia/linux-confiabilidade` parte dessa base e incorpora os registros até `aa9a344`. Sem nova versão, alterações no Black Glass ou mudanças na linha Core.
+- Referências de manutenção em `docs/BUILD.md`, `docs/KNOWN-ISSUES.md`, `docs/TEST-REPORT.md` e `docs/DEVELOPER-GUIDE.md`.
+
+## Manutenção de 26/12/2026
+
+`42dd7cc` corrige os marcadores do instalador em pt_BR. `4897342` acrescenta o diagnóstico do pacote GRUB e interrompe a atualização se faltar um índice. `9ecf4c5` valida o Plymouth antes da sessão e torna os erros de QML detectados uma falha explícita. As duas suítes passaram. Consulte [o relatório](docs/TEST-REPORT.md#revisão-de-manutenção-de-26122026) para distinguir a ISO de teste da Alpha 5 publicada. A próxima validação é conferir visualmente as novas capturas e o resumo do instalador na VM.
 
 ## Concluído e validado
 - [x] Base conferida: `next/linux` não avançou além da referência, e a Alpha 1 está publicada como pré-release — nenhum arquivo alterado
@@ -37,10 +38,10 @@
 
 - [x] ISO de `0542b2e` instalada sem alterações em BIOS e UEFI, pela tela, com boot pelo disco e login — `docs/TEST-REPORT.md`
 
-## Em andamento / Alterações parciais
+## Histórico de entregas e pendências
 - [x] **Alpha 3 publicada** em https://github.com/Zybyte0retr0/ZyOS-Test/releases/tag/v1.0.0-alpha.3, commit `00e1050`. Pull request para a `main`: https://github.com/Zybyte0retr0/ZyOS-Test/pull/2, aberta a partir de `next/linux`.
 - [x] Pull request 2 integrada à `main` em 24/12/2026, por pedido do proprietário, commit `ad90d15`. A página inicial mostra o README do ZyOS Linux.
-- [ ] `bios-cd-early.png` e `bios-usb-early.png` da Release saíram pretas: a captura ocorre em 10 s fixos e pegou o modo texto. Trocar por espera pela tela gráfica em `tests/next/boot.py`.
+- [x] Capturas intermitentes em BIOS. A Alpha 5 publicada tem quatro PNGs iniciais válidos. A espera fixa deu lugar à verificação do quadro em `tests/next/splash.py`.
 - [ ] Avisos nas notas das Alphas 1 e 2 não aplicados: a API recusa com 403. O texto é entregue ao proprietário.
 
 - [x] **Alpha 5 publicada** em https://github.com/Zybyte0retr0/ZyOS-Test/releases/tag/v1.0.0-alpha.5, commit `42fa648`, execução 51560694216, 22 anexos. ISO de 1.945.499.648 bytes, SHA-256 `bf5af211dc25ccf01fc58947151c5973a1bc69749591093ffb45d4f44f434e4b`. Nunca mover a tag.
@@ -48,7 +49,9 @@
 - [x] **Alpha 4 publicada** em https://github.com/Zybyte0retr0/ZyOS-Test/releases/tag/v1.0.0-alpha.4, commit `7243e68`, execução 51482752226. ISO de 1.945.425.920 bytes, SHA-256 `eebd30ffe1e1f2a8e5fa7f8890d39d8e96f90de909b3fe8ec3c4a22186cd0887`. Nunca mover a tag.
 - [x] **Alpha 4, vidro nas janelas**: estilo `desktop/glass/`, perfis em `zyos-visual`, lâmina `Glass.qml`. README, notas e relatório atualizados. Candidata `d807b15`, execução 51456013515, quatro cenários em 32 a 34 s, capturas inspecionadas, ISO de 1.945.503.744 bytes, SHA-256 `2b5dde840a8c22362f4186bfd4fdeeffd733c92dadc427922207918416e63787`. Publicação autorizada pelo proprietário em 24/12/2026 (UTC) e enviada por `next/linux`; conferir a Release `v1.0.0-alpha.4`. A pull request 2 usa essa branch e passa a incluir a Alpha 4.
 
-## Próximos passos (em ordem)
+## Próximos passos
+1. Conferir o resumo do Calamares com escolhas diferentes de fuso e teclado, em disco virtual vazio.
+2. Validar uma atualização completa no sistema instalado e estudar a manutenção do GRUB por firmware sem presumir o disco de destino.
 3. Medir desfoque, quadros e latência em máquina física com aceleração (`docs/design/PERFORMANCE.md`).
 4. Separar validação e promoção do artefato em `linux.yml`, para revisar as capturas antes de publicar.
 
@@ -65,9 +68,8 @@ Seção escrita pelo subagente de auditoria. Cada item traz arquivo, linha e evi
 
 ## Decisões técnicas e restrições importantes
 - **Pedido do proprietário:** manter o papel de parede Black Glass. Layout de Windows 11 com acabamento de macOS e vidro nas superfícies do sistema: menu, central, arquivos e bordas.
-- A especificação exige commits em `next/linux`. A sessão Claude só pode enviar para `claude/nifty-volta-0xuzb6`, então falta integrar esta branch em `next/linux`.
 - `linux.yml` dispara por push em `main` e `next/linux`, por PR nos caminhos listados ou manualmente. As branches `claude/nifty-volta-0xuzb6` e `feature/black-glass-design` geram ISO, mas o job `publish` não roda nelas.
-- **Não use `[preview]` em commits antes do passo 7:** em `next/linux` ele publica assim que o job `live` passa, sem revisão visual.
+- **Não use `[preview]` sem autorização do proprietário.** Em `next/linux` ele publica assim que o job `live` passa, sem revisão visual.
 - **Regra do proprietário (23/12/2026):** a cada versão nova, atualizar o repositório inteiro, inclusive o README, com capturas, melhorias e comparações com as versões anteriores. Informar o que o GitHub não deixar editar e entregar o texto pronto.
 - Não mover tags, não usar force-push nem reset destrutivo, não alterar a política da `main`, não dar escrita ao job de teste.
 - Preservar Noite, Dia, temas personalizados, boot ZyOS/CEZBYTE, gráficos seguros, Wayland/X11, sandbox do Chromium e o Core 0.4.3. Não incluir ZyStore.

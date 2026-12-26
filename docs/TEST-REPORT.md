@@ -20,3 +20,19 @@ Em 23/12/2026, a ISO da Alpha 2 foi instalada em dois discos virtuais de 32 GB, 
 No mesmo dia, a ISO do commit `0542b2e`, já com o Black Glass, foi instalada sem nenhuma alteração em outros dois discos virtuais, BIOS e UEFI, somente pela tela. O instalador abriu, aceitou a senha, sugeriu São Paulo e concluiu. Os dois sistemas iniciaram pelo disco e o login abriu a área de trabalho.
 
 O teste mostrou caixas de seleção invisíveis e legenda ilegível no instalador. As duas foram corrigidas depois, junto com a suspensão automática da sessão Live. A Alpha 3 inclui essas correções, passou nos quatro cenários de boot e não repetiu a instalação completa. Nela, as caixas corrigidas foram vistas apenas em componentes Qt isolados.
+
+## Revisão de manutenção de 26/12/2026
+
+O [Actions do Linux](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/51886330163) aprovou a revisão `9ecf4c5` da branch `engenharia/linux-confiabilidade`. O job de publicação foi pulado. A imagem de teste mantém o nome da Alpha 5. Use o hash para distingui-la da ISO publicada.
+
+| Imagem | Bytes | SHA-256 |
+| --- | ---: | --- |
+| Alpha 5 publicada | 1.945.499.648 | `bf5af211dc25ccf01fc58947151c5973a1bc69749591093ffb45d4f44f434e4b` |
+| Revisão de teste | 1.945.524.224 | `ae1b74d29c93f46256bf5d58edcf32dad8a925d23301ea613a4fd96b476659b8` |
+
+A diferença entre imagens é de 24 KiB. O tempo de cada etapa do Actions inclui a inicialização e os testes até a saída do QEMU. UEFI/USB levou 34 s, BIOS/CD 31 s, UEFI/CD 33 s e BIOS/USB 34 s. Esses tempos não medem o tempo isolado de boot.
+
+- O build verificou a tradução pt_BR com Qt e a abertura do Calamares. No contêiner local, o catálogo carregou os marcadores do fuso e do teclado. Falta chegar ao resumo pela interface em uma instalação completa da revisão.
+- A validação de boot agora exige o quadro do Plymouth antes da sessão. O teste local reconheceu quatro PNGs iniciais da Alpha 5 publicada e recusou quatro da área de trabalho. Na nova revisão, os quatro testes automáticos passaram. Não houve inspeção visual dos novos PNGs, pois o armazenamento do Actions retornou HTTP 403 ao ambiente local.
+- Os testes da CLI cobrem falha dos índices antes do upgrade e o diagnóstico do GRUB em Live, BIOS e UEFI. Um APT com índice local indisponível também retornou erro com a opção estrita. Não houve atualização em disco instalado nem alteração do carregador.
+- O [Actions do Core e Web](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/51886330213) também passou. A comparação com `ad90d15` confirmou que os arquivos da interface, os recursos visuais, a tela de boot e o legado permanecem iguais.
