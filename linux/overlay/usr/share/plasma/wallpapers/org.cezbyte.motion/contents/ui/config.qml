@@ -17,6 +17,13 @@ Kirigami.FormLayout {
     property bool preview: false
     property string error: ""
 
+    Timer {
+        interval: 5000
+        running: form.preview
+        onTriggered: form.preview = false
+    }
+    onVisibleChanged: if (!visible) preview = false
+
     // Comandos fixos. O caminho escolhido nunca é passado ao shell ou ao bloqueio.
     Support.DataSource {
         id: importer
@@ -70,7 +77,7 @@ Kirigami.FormLayout {
         clipId: form.cfg_Clip
         rate: form.cfg_Rate
         crop: form.cfg_Crop
-        play: form.preview
+        play: form.preview && Qt.application.state === Qt.ApplicationActive
     }
     Controls.Label {
         visible: text !== ""

@@ -2,12 +2,12 @@
 
 ## ZyOS Motion Wallpaper
 
-Abra **Configurações do sistema → Bloqueio de tela → Aparência** e escolha **ZyOS Motion Wallpaper** em **Tipo de papel de parede**. Clique em **Escolher vídeo**, selecione um MP4, MKV ou WebM local e confira a prévia. Ajuste o preenchimento e o limite de quadros. **Aplicar** grava a escolha pelo KDE. A prévia só roda nessa janela quando solicitada ou após a importação. O plugin protege o desktop de reprodução acidental caso também apareça no catálogo de fundos do Plasma.
+Abra **Configurações do sistema → Bloqueio de tela → Aparência** e escolha **ZyOS Motion Wallpaper** em **Tipo de papel de parede**. Clique em **Escolher vídeo**, selecione um MP4, MKV ou WebM local e confira a prévia. Ajuste o preenchimento e o limite de quadros. **Aplicar** grava a escolha pelo KDE. A prévia roda por até cinco segundos na janela ativa quando solicitada ou após a importação. O plugin protege o desktop de reprodução acidental caso também apareça no catálogo de fundos do Plasma.
 
 - O padrão continua sendo a imagem Black Glass. O vídeo fica restrito ao bloqueio da sessão do usuário. A tela pública do SDDM permanece inalterada.
 - A importação gera um loop silencioso dos primeiros cinco segundos, com dimensões máximas de 1280 × 720. O limite de entrada é 512 MiB. O FFmpeg instalado precisa conseguir decodificar a primeira faixa de vídeo. Arquivos incompatíveis, remotos, links simbólicos ou clipes curtos demais podem ser rejeitados.
 - O limite padrão é 15 FPS. Há opções de 24 e 30 FPS. Na bateria, o modo econômico exibe a imagem padrão. Desmarque a opção de preenchimento para ajustar o quadro inteiro à tela.
-- **Substituir vídeo** prepara outra prévia. A importação seguinte descarta prévias antigas e preserva o clipe aplicado. Remover o arquivo de origem não apaga o trecho preparado.
+- **Substituir vídeo** prepara outra prévia. Uma nova importação bem-sucedida descarta prévias antigas e preserva o clipe aplicado. Remover o arquivo de origem não apaga o trecho preparado.
 - **Remover clipes** ou `zyos-motion --remove` apaga as cópias preparadas em `$XDG_DATA_HOME/zyos-motion` (normalmente `~/.local/share/zyos-motion`) após confirmação. A exclusão é imediata, inclusive se cancelar as configurações depois. O arquivo original é preservado. Para restaurar o fundo padrão, selecione **Imagem → ZyOS Black Glass** e aplique.
 
 ### Isolamento e limites
@@ -28,4 +28,4 @@ O catálogo Debian inclui relógio digital, calendário, monitor do sistema, bat
 
 Execute `python3 tests/next/test_personalization.py -v` como usuário comum. A conversão requer FFmpeg 7 e Bubblewrap. O teste opcional de prévia usa PyQt6 com Qt 6.8 ou superior.
 
-A imagem de referência contém Plasma 6.3.6, libkscreenlocker6 6.3.5 e os widgets listados. O teste local cobre importação em três contêineres, entrada 4K, rejeição de conteúdo inválido, remoção, controles D-Bus simulados e prévia Qt fora da tela. Ainda é necessário verificar em uma sessão real a seleção pelo módulo do KDE, o bloqueio e desbloqueio, a pausa com DPMS e suspensão, a bateria, monitores múltiplos e a persistência dos widgets após reiniciar. Não há medições de consumo em hardware.
+A imagem de referência contém Plasma 6.3.6, libkscreenlocker6 6.3.5 e os widgets listados. Os oito testes locais cobrem importação em três contêineres, entrada 4K, rejeição de conteúdo inválido, substituição com falha, remoção, controles D-Bus simulados e prévia Qt fora da tela. O teste da prévia compara o fundo Black Glass renderizado em pausa com o exibido após a remoção dos quadros. Ainda é necessário verificar em uma sessão real a seleção pelo módulo do KDE, o bloqueio e desbloqueio, a pausa com DPMS e suspensão, a bateria, monitores múltiplos e a persistência dos widgets após reiniciar. Não há medições de consumo em hardware.

@@ -61,7 +61,11 @@ class Personalization(unittest.TestCase):
                      "Requer usuário comum, FFmpeg 7 e Bubblewrap")
 class Conversion(unittest.TestCase):
     def setUp(self):
-        if subprocess.run(["bwrap", "--unshare-all", "--ro-bind", "/", "/", "--", "/bin/true"],
+        protocols = subprocess.check_output(["ffmpeg", "-hide_banner", "-protocols"], text=True)
+        if "fd" not in protocols.split():
+            self.skipTest("FFmpeg sem entrada por descritor")
+        if subprocess.run(["bwrap", "--unshare-all", "--ro-bind", "/usr", "/usr",
+                           "--symlink", "usr/lib", "/lib", "--symlink", "usr/lib64", "/lib64", "--", "/usr/bin/true"],
                           capture_output=True).returncode:
             self.skipTest("Namespaces indisponíveis")
         self.temp = tempfile.TemporaryDirectory()
@@ -95,27 +99,64 @@ class Conversion(unittest.TestCase):
             MOTION["convert"](corrupt, self.folder)
         self.assertFalse(list(self.folder.iterdir()))
 
+    def test_invalid_replacement(self):
+        original = self.video("mp4")
+        preview = self.video("mkv")
+        bad = self.data / "bad.mp4"
+        bad.write_bytes(b"invalid")
+        with self.assertRaises(subprocess.CalledProcessError):
+            MOTION["prepare"](bad, self.folder, original)
+        self.assertEqual({p.name for p in self.folder.iterdir()}, {original, preview})
+        new = MOTION["prepare"](self.data / "vídeo do teste.mp4", self.folder, original)
+        self.assertEqual({p.name for p in self.folder.iterdir()}, {original, new})
+
     def test_preview(self):
         try:
-            from PyQt6.QtCore import QUrl
+            from PyQt6.QtCore import QUrl, qVersion
             from PyQt6.QtQuick import QQuickView
+            from PyQt6.QtQml import QQmlAbstractUrlInterceptor
             from PyQt6.QtGui import QGuiApplication
             from PyQt6.QtTest import QTest
         except ImportError:
             self.skipTest("Prévia requer PyQt6")
+        if tuple(map(int, qVersion().split(".")[:2])) < (6, 8):
+            self.skipTest("Prévia requer Qt >= 6.8")
         with patch.dict(os.environ, XDG_DATA_HOME=str(self.data), QT_QPA_PLATFORM="offscreen",
                         QT_QUICK_BACKEND="software"):
             app = QGuiApplication([])
+            class Overlay(QQmlAbstractUrlInterceptor):
+                def intercept(self, url, kind):
+                    path = url.toLocalFile()
+                    if path.startswith("/usr/share/wallpapers/ZyOS-BlackGlass/"):
+                        return QUrl.fromLocalFile(str(ROOT / "desktop/overlay" / path.lstrip("/")))
+                    return url
+
+            overlay = Overlay()
             view = QQuickView()
+            view.engine().addUrlInterceptor(overlay)
             token = self.video("mp4")
             view.setInitialProperties(dict(clipId=token, rate=15, crop=True, play=True, width=320, height=180))
             view.setSource(QUrl.fromLocalFile(str(PLUGIN / "contents/ui/Motion.qml")))
             self.assertEqual(view.errors(), [])
             view.show()
             item = view.rootObject()
-            QTest.qWait(260)
+            for _ in range(40):
+                QTest.qWait(50)
+                if item.property("frame") > 0:
+                    break
             self.assertFalse(item.property("failed"))
             self.assertGreater(item.property("frame"), 0)
+            moving = view.grabWindow()
+            item.setProperty("play", False)
+            QTest.qWait(250)
+            fallback = view.grabWindow()
+            self.assertFalse(fallback.isNull())
+            self.assertNotEqual(fallback, moving)
+            self.assertGreater(len({fallback.pixel(x, 90) for x in range(320)}), 1)
+            self.assertFalse(item.property("active"))
+            item.setProperty("play", True)
+            QTest.qWait(80)
+            self.assertTrue(item.property("active"))
             view.hide()
             QTest.qWait(100)
             self.assertFalse(item.property("active"))
@@ -124,7 +165,9 @@ class Conversion(unittest.TestCase):
             QTest.qWait(220)
             self.assertTrue(item.property("failed"))
             self.assertFalse(item.property("active"))
+            self.assertEqual(view.grabWindow(), fallback)
             view.close()
+            view.engine().removeUrlInterceptor(overlay)
 
 
 if __name__ == "__main__":

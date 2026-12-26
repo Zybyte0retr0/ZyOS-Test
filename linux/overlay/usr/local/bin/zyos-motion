@@ -18,17 +18,19 @@ MAX_FRAMES = 150
 
 def library():
     data = Path(os.environ.get("XDG_DATA_HOME") or "~/.local/share").expanduser()
+    if not data.is_absolute():
+        raise ValueError("O diretório de dados precisa ter um caminho absoluto.")
     folder = data / "zyos-motion"
     folder.mkdir(mode=0o700, parents=True, exist_ok=True)
     info = folder.lstat()
-    if not data.is_absolute() or not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
+    if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o077:
         raise ValueError("Diretório de clipes inseguro.")
     return folder
 
 
-def remove(folder, keep=""):
+def remove(folder, *keep):
     for clip in folder.iterdir():
-        if re.fullmatch(r"[a-f0-9]{32}-[0-9]{1,3}", clip.name) and clip.name != keep:
+        if re.fullmatch(r"[a-f0-9]{32}-[0-9]{1,3}", clip.name) and clip.name not in keep:
             if not clip.is_symlink() and clip.is_dir():
                 shutil.rmtree(clip)
 
@@ -58,7 +60,8 @@ def convert(source, folder):
                 "-vf", "fps=30,scale='min(1280,iw)':'min(720,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2",
                 "-frames:v", str(MAX_FRAMES), "-c:v", "mjpeg", "-threads", "1", "-q:v", "4", "%03d.jpg",
             ]
-            subprocess.run(command, stdin=stream, stdout=subprocess.DEVNULL, check=True, timeout=45,
+            subprocess.run(command, stdin=stream, stdout=subprocess.DEVNULL,
+                           stderr=subprocess.DEVNULL, check=True, timeout=45,
                            env={"PATH": "/usr/bin", "OPENBLAS_NUM_THREADS": "1"})
             frames = sorted(Path(temp).iterdir())
             if not 2 <= len(frames) <= MAX_FRAMES:
@@ -71,6 +74,12 @@ def convert(source, folder):
             token = f"{uuid.uuid4().hex}-{len(frames)}"
             Path(temp).rename(folder / token)
             return token
+
+
+def prepare(source, folder, active):
+    token = convert(source, folder)
+    remove(folder, active, token)
+    return token
 
 
 def main():
@@ -96,12 +105,19 @@ def main():
         active = subprocess.check_output(["/usr/bin/kreadconfig6", "--file", "kscreenlockerrc", "--group", "Greeter",
                                           "--group", "Wallpaper", "--group", "org.cezbyte.motion",
                                           "--group", "General", "--key", "Clip"], text=True, timeout=5).strip()
-        remove(folder, active)
-        print(convert(Path(path), folder))
+        print(prepare(Path(path), folder, active))
         return 0
-    except (OSError, ValueError, subprocess.SubprocessError):
-        QMessageBox.warning(None, title, "Não foi possível importar ou remover o clipe. Verifique o formato, o limite de 512 MiB, o espaço livre e a disponibilidade do isolamento Bubblewrap.")
-        return 1
+    except ValueError as error:
+        message = str(error)
+    except subprocess.TimeoutExpired:
+        message = "O tempo de preparação foi excedido. Tente um vídeo menor."
+    except subprocess.CalledProcessError:
+        message = ("Formato ou codec incompatível, arquivo corrompido ou limite de recursos excedido. "
+                   "Verifique também se o isolamento Bubblewrap está disponível.")
+    except OSError:
+        message = "Não foi possível acessar os arquivos. Verifique o espaço livre e as permissões."
+    QMessageBox.warning(None, title, message)
+    return 1
 
 
 if __name__ == "__main__":
