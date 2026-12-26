@@ -4,7 +4,7 @@ import io
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import runner
 
@@ -50,10 +50,40 @@ class RunnerTests(unittest.TestCase):
             self.assertEqual(serial.until("installed", 1), {"installed"})
         self.assertNotIn("private", log.getvalue())
 
+    def test_keyboard_special_characters(self):
+        self.assertEqual(list(runner.key_sequence(b'A1!@x')),
+                         [['shift', 'a'], ['1'], ['shift', '1'], ['shift', '2'], ['x'], ['ret']])
+        with self.assertRaises(ValueError):
+            list(runner.key_sequence(b'~'))
+
+    def test_reboots_require_new_boot_id(self):
+        tty = Mock()
+        tty.until.return_value = {'boot-id old'}
+        with patch("sys.stdout", new_callable=io.StringIO), self.assertRaisesRegex(
+                RuntimeError, "Reinicialização"):
+            runner.installed(tty, b"", "bios", 0, Mock())
+
+    def test_reboot_plan(self):
+        for alternate in (False, True):
+            tty = Mock()
+            stages = ["first", "update"] + (["alternate", "original"] if alternate else [])
+            stages += ["default"] + ["cycle"] * 20
+            reports = [{"boot-id " + str(i)} for i in range(len(stages))]
+            if not alternate:
+                reports[1].add("no-alternate-available")
+            reports[stages.index("default")].update(
+                ("greeter-ready", "desktop-ready", "screen-locked", "screen-unlocked"))
+            tty.until.side_effect = reports
+            with patch("sys.stdout", new_callable=io.StringIO):
+                runner.installed(tty, b"", "uefi", 20, Mock())
+            commands = [args[0][0].decode().split() for args in tty.send.call_args_list]
+            self.assertEqual([cmd[-3] for cmd in commands], stages)
+            self.assertEqual(commands[-1][-2:], ["off", "uefi"])
+
     def test_vm_failure(self):
         serial = runner.Serial(None)
         serial.data = b"LAB ERROR guest line 12\nLAB installed\n"
-        with self.assertRaises(RuntimeError):
+        with patch("sys.stdout", new_callable=io.StringIO), self.assertRaises(RuntimeError):
             serial.until("installed", 1)
 
 

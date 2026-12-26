@@ -127,6 +127,58 @@ if [[ ${2:-} == alternate || ${2:-} == original ]]; then
         mark "scheduled $revision"
     fi
 fi
+# Interact with the unmodified SDDM greeter and the already running Plasma.
+# A serial login alone is never evidence of a graphical session.
+if [[ $1 == default ]]; then
+    active_session() { loginctl show-seat seat0 -p ActiveSession --value; }
+    session_property() { loginctl show-session "$sid" -p "$1" --value; }
+    for attempt in {1..90}; do
+        sid=$(active_session)
+        if [[ -n $sid && $(session_property Class) == greeter ]] &&
+            pgrep -u sddm -f 'sddm-greeter' >/dev/null; then break; fi
+        sleep 1
+    done
+    sleep 4
+    [[ -n $sid && $(active_session) == "$sid" && $(session_property Class) == greeter ]]
+    pgrep -u sddm -f 'sddm-greeter' >/dev/null
+    mark greeter-ready
+    account=$(id -u labuser)
+    desktop_bus() {
+        timeout 5 runuser -u labuser -- env XDG_RUNTIME_DIR="/run/user/$account" \
+            DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$account/bus" \
+            dbus-send --session --print-reply=literal --dest=org.kde.plasmashell /PlasmaShell \
+            org.kde.PlasmaShell.evaluateScript 'string:print("n=" + panels().length)'
+    }
+    for attempt in {1..90}; do
+        sid=$(active_session)
+        if [[ -n $sid && $(session_property Name) == labuser && $(session_property Type) == wayland ]] &&
+            [[ $(desktop_bus 2>/dev/null) == *n=1* ]]; then break; fi
+        sleep 1
+    done
+    [[ -n $sid && $(session_property Name) == labuser && $(session_property Type) == wayland ]]
+    [[ $(desktop_bus) == *n=1* ]]
+    plasma=$(pgrep -u labuser -x plasmashell)
+    sleep 4
+    mark desktop-ready
+    sleep 3
+    loginctl lock-session "$sid"
+    for attempt in {1..30}; do
+        if [[ $(session_property LockedHint) == yes ]] &&
+            pgrep -u labuser -f 'kscreenlocker_greet' >/dev/null; then break; fi
+        sleep 1
+    done
+    sleep 3
+    [[ $(active_session) == "$sid" && $(session_property LockedHint) == yes ]]
+    pgrep -u labuser -f 'kscreenlocker_greet' >/dev/null
+    mark screen-locked
+    for attempt in {1..40}; do
+        if [[ $(session_property LockedHint) == no ]]; then break; fi
+        sleep 1
+    done
+    [[ $(active_session) == "$sid" && $(session_property LockedHint) == no ]]
+    [[ $(pgrep -u labuser -x plasmashell) == "$plasma" && $(desktop_bus) == *n=1* ]]
+    mark screen-unlocked
+fi
 sync
 mark done
 if [[ $2 == off ]]; then

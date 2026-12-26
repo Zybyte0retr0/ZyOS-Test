@@ -1,5 +1,7 @@
 """Run the installer and boot only its disposable disk, retaining OVMF state."""
 import base64
+import json
+import socket
 import os
 from pathlib import Path
 import re
@@ -60,8 +62,59 @@ def command(work, firmware, live):
                  "-chardev", f"file,id=images,path={work}/images",
                  "-device", "virtserialport,chardev=images,name=zy-images"]
     else:
-        args += ["-nic", "user,model=virtio-net-pci"]
+        args += ["-nic", "user,model=virtio-net-pci",
+                 "-qmp", f"unix:{work}/monitor,server=on,wait=off"]
     return args
+
+
+class Display:
+    """QMP over a private socket. No frame is taken while a password is entered."""
+    def __init__(self, work, dest):
+        self.work = work
+        self.dest = dest
+
+    def handle(self, label, password):
+        if label not in ("greeter-ready", "desktop-ready", "screen-locked"):
+            return
+        with socket.socket(socket.AF_UNIX) as sock:
+            sock.settimeout(10)
+            sock.connect(str(self.work / "monitor"))
+            with sock.makefile("rb") as stream:
+                def request(name, **args):
+                    sock.sendall(json.dumps(dict(execute=name, arguments=args)).encode() + b"\n")
+                    while True:
+                        reply = json.loads(stream.readline())
+                        if "error" in reply:
+                            raise RuntimeError("Erro do QMP em " + name)
+                        if "return" in reply:
+                            return
+
+                if "QMP" not in json.loads(stream.readline()):
+                    raise RuntimeError("Sem saudação QMP")
+                request("qmp_capabilities")
+                if label != "screen-locked":
+                    name = "login" if label == "greeter-ready" else "desktop"
+                    frame = self.work / (name + ".png")
+                    request("screendump", filename=str(frame), format="png")
+                    shutil.copyfile(frame, self.dest / frame.name)
+                if label != "desktop-ready":
+                    for keys in key_sequence(password):
+                        request("send-key", keys=[dict(type="qcode", data=k) for k in keys],
+                                **{"hold-time": 40})
+                        time.sleep(.1)
+
+
+def key_sequence(password):
+    """Use only key positions shared by br (ABNT2) and us."""
+    shifted = {"!": "1", "@": "2"}
+    for char in password.decode("ascii"):
+        if char in shifted or char.isupper():
+            yield ["shift", shifted.get(char, char.lower())]
+        elif char.isalnum():
+            yield [char]
+        else:
+            raise ValueError("Caractere fora do mapa de teste")
+    yield ["ret"]
 
 
 class Serial:
@@ -90,7 +143,7 @@ class Serial:
                 raise RuntimeError("A VM encerrou em " + label)
             self.data = self.data[-65536:] + data
 
-    def until(self, target, timeout):
+    def until(self, target, timeout, on_marker=None):
         end = time.monotonic() + timeout
         seen = set()
         while True:
@@ -100,6 +153,8 @@ class Serial:
             print(f"{time.monotonic() - self.started:.1f}s LAB {line}")
             if line.startswith("ERROR"):
                 raise RuntimeError("Falha na VM ao verificar " + target)
+            if on_marker and line not in seen:
+                on_marker(line)
             seen.add(line)
             if line == target:
                 return seen
@@ -130,7 +185,7 @@ class Serial:
             print("LAB su-locked-rejected")
 
 
-def installed(tty, password, firmware, cycles):
+def installed(tty, password, firmware, cycles, display):
     stages = ["first", "update", "default"] + ["cycle"] * cycles
     boot_ids = set()
     index = 0
@@ -142,7 +197,12 @@ def installed(tty, password, firmware, cycles):
         # The update may discover a second kernel. Try that entry on the next boot.
         next_arg = "alternate" if stage == "update" else following
         tty.send(f"sudo -n /usr/local/sbin/zyos-lab {stage} {next_arg} {firmware}".encode())
-        seen = tty.until("done", 1800 if stage == "update" else 120)
+        if stage == "default":
+            seen = tty.until("done", 330, lambda event: display.handle(event, password))
+            if not {"greeter-ready", "desktop-ready", "screen-locked", "screen-unlocked"} <= seen:
+                raise RuntimeError("Sessão gráfica incompleta")
+        else:
+            seen = tty.until("done", 1800 if stage == "update" else 120)
         ids = {s for s in seen if s.startswith("boot-id ")}
         if len(ids) != 1 or ids & boot_ids:
             raise RuntimeError("Reinicialização não confirmada")
@@ -160,7 +220,7 @@ def main(firmware, work):
     if not 0 <= cycles <= 20:
         raise ValueError("ZYOS_REBOOTS deve ser de 0 a 20")
     dest = OUT / ("install-" + firmware)
-    for page in PAGES:
+    for page in (*PAGES, "login", "desktop"):
         (dest / (page + ".png")).unlink(missing_ok=True)
     password = (work / "ram/lab/password").read_bytes().strip()
     for live in (True, False):
@@ -174,7 +234,7 @@ def main(firmware, work):
                     if not {"driver", "erase-new-qcow2", "summary-ok", "finished"} <= seen:
                         raise RuntimeError("Etapas do instalador ausentes")
                 else:
-                    installed(tty, password, firmware, cycles)
+                    installed(tty, password, firmware, cycles, Display(work, dest))
                 if vm.wait(timeout=150):
                     raise RuntimeError("Falha ao desligar a VM")
             finally:
