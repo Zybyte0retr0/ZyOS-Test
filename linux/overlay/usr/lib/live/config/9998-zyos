@@ -21,6 +21,9 @@ fi
 # O instalador roda como root e não consegue inibir a suspensão da sessão. Sem
 # isto, um notebook parado poderia suspender no meio da cópia. Bateria fraca mantém o padrão.
 printf '[AC][SuspendAndShutdown]\nAutoSuspendAction=0\n\n[Battery][SuspendAndShutdown]\nAutoSuspendAction=0\n' >/etc/xdg/powerdevilrc
+# A tradução corrigida é específica do instalador desta mídia Live.
+mkdir -p /usr/share/calamares/lang
+ln -sfn /usr/share/zyos/calamares_pt_BR.qm /usr/share/calamares/lang/calamares_pt_BR.qm
 # Grant only the fixed graphical installer to a local active console.
 cat >/etc/polkit-1/rules.d/49-zyos-live.rules <<'RULE'
 polkit.addRule(function(action, subject) {

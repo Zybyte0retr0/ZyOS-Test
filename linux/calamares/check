@@ -4,7 +4,12 @@
 set -uo pipefail
 log=$(mktemp)
 home=$(mktemp -d)
-HOME=$home XDG_RUNTIME_DIR=$home QT_QPA_PLATFORM=offscreen \
+# Reproduzir o vínculo da sessão Live sem impor o catálogo ao sistema instalado.
+catalog=/usr/share/calamares/lang/calamares_pt_BR.qm
+mkdir -p "$(dirname "$catalog")" || exit 1
+ln -s /usr/share/zyos/calamares_pt_BR.qm "$catalog" || exit 1
+trap 'rm -f "$catalog"; rm -rf "$log" "$home"' EXIT
+HOME=$home XDG_RUNTIME_DIR=$home LC_ALL=pt_BR.UTF-8 QT_QPA_PLATFORM=offscreen \
     timeout -k 5 "${1:-25}" dbus-run-session calamares -d >"$log" 2>&1
 code=$?
 if [ "$code" != 124 ] || grep -E 'FATAL|key not found|not found in branding' "$log" || ! grep -q 'STARTUP: Window now visible' "$log"; then
@@ -12,7 +17,10 @@ if [ "$code" != 124 ] || grep -E 'FATAL|key not found|not found in branding' "$l
     tail -40 "$log"
     exit 1
 fi
-rm -rf "$log" "$home"
+grep -Fq 'Loaded appdata translation "calamares_" "pt_BR"' "$log" || {
+    echo "Catálogo brasileiro do instalador não carregado"
+    exit 1
+}
 # A tela de usuário recusa qualquer senha se o dicionário não existir.
 python3 -I - <<'PY' || exit 1
 import ctypes
