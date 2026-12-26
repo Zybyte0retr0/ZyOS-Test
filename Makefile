@@ -29,4 +29,5 @@ legacy:
 theme:
 	python3 desktop/theme/generate.py
 theme-check:
+	python3 tests/next/visual.py
 	python3 desktop/theme/generate.py --check
