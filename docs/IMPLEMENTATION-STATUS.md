@@ -1,3 +1,5 @@
+Confira [a retomada da Alpha 6](ALPHA6-RESUME.md) antes de executar novos testes.
+
 # Alpha 6 · engineering/alpha6-stability
 
 A partir de d4f36ed. Checkpoints b1dabb6, 1cbab63, c20bb14, 4a36df1, 9d80f22, 588722c e bc5fcf6 recuperam integridade visual, desempenho, GRUB, identidade, piloto do Calamares, dispositivos e personalização. Sem alteração de main ou tags.

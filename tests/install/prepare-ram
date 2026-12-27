@@ -1,0 +1,17 @@
+#!/bin/bash
+# Work only on a private copy. xorriso extracts initrd.img with read-only mode.
+set -euo pipefail
+umask 077
+src=$1
+dir=$2
+diagnose() {
+    printf 'initramfs: uid=%s gid=%s\n' "$(id -u)" "$(id -g)" >&2
+    stat -c '%n uid=%u gid=%g mode=%a' "$src" "$dir" "$dir/ram.img" >&2
+}
+trap diagnose ERR
+[[ -f $src && -r $src && -s $src ]]
+[[ -d $dir && -O $dir && ! -L $dir && -w $dir && $(stat -c %a "$dir") == 700 ]]
+set -C
+cat "$src" > "$dir/ram.img"
+[[ -O $dir/ram.img && -w $dir/ram.img && $(stat -c %a "$dir/ram.img") == 600 ]]
+truncate -s %4 "$dir/ram.img"

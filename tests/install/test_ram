@@ -1,0 +1,14 @@
+#!/bin/bash
+set -euo pipefail
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+mkdir -m700 "$work/test disk"
+printf 12345 >"$work/source"
+chmod 0444 "$work/source"
+bash tests/install/prepare-ram "$work/source" "$work/test disk"
+test "$(stat -c %s "$work/test disk/ram.img")" = 8
+echo ok >>"$work/test disk/ram.img"
+test "$(stat -c %a "$work/source")" = 444
+test "$(cat "$work/source")" = 12345
+if bash tests/install/prepare-ram "$work/source" "$work/test disk" 2>/dev/null; then exit 1; fi
+echo "initramfs privado gravável e original intacto"

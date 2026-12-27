@@ -3,7 +3,8 @@
 set -euo pipefail
 [[ $1 == bios || $1 == uefi ]]
 test -w /dev/kvm
-work=$(mktemp -d)
+umask 077
+work=$(mktemp -d -- "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/zyos-install.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 work=$(realpath "$work")
 root=$work/ram
@@ -37,7 +38,7 @@ After=live-config.service
 Type=simple
 ExecStart=/bin/bash /opt/zyoslab/guest
 UNIT
-cp out/next/tree/live/initrd.img "$work/ram.img"
+bash tests/install/prepare-ram out/next/tree/live/initrd.img "$work"
 # Linux unpacks concatenated archives. Pad to a 4-byte boundary.
 truncate -s %4 "$work/ram.img"
 (cd "$root"; find . -print0 | cpio --null -o --owner=0:0 -H newc | gzip -1) >> "$work/ram.img"
