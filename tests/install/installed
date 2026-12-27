@@ -25,13 +25,19 @@ if [[ -d /sys/firmware/efi ]]; then
     package=grub-efi-amd64
     [[ $(findmnt -no FSTYPE /boot/efi) == vfat ]]
     efibootmgr | grep -qi ZyOS
+    test -s /boot/efi/EFI/ZyOS/grubx64.efi
+    test -s /boot/efi/EFI/BOOT/BOOTX64.EFI
+    core=/boot/grub/x86_64-efi/core.efi
 else
     [[ $3 == bios ]]
     package=grub-pc
+    core=/boot/grub/i386-pc/core.img
+    debconf-show grub-pc | grep -E 'grub-pc/install_devices: .*/virtio-ZYOSLAB$'
 fi
 [[ $(dpkg-query -W -f='${db:Status-Status}' "$package") == installed ]]
 debconf-show "$package" |grep -E 'install_devices:|update_nvram:' || :
 grub-script-check /boot/grub/grub.cfg
+test -s "$core"
 mark "grub $package"
 state=/var/lib/zyoslab
 if [[ $1 == first ]]; then
@@ -87,7 +93,13 @@ elif [[ $1 == update ]]; then
     "${apt[@]}" upgrade --with-new-pkgs
     mark apt-upgrade
     "${apt[@]}" install --reinstall linux-image-amd64
+    touch "$state/reinstall-start"
+    sleep 1
     "${apt[@]}" install --reinstall "$package"
+    [[ $core -nt $state/reinstall-start ]]
+    if [[ $package == grub-efi-amd64 ]]; then
+        cmp "$core" /boot/efi/EFI/ZyOS/grubx64.efi
+    fi
     mark grub-reinstall
     current=$(uname -r)
     other=$(apt-cache pkgnames linux-image- |grep -E '^linux-image-[0-9].*-amd64$' |
@@ -95,6 +107,7 @@ elif [[ $1 == update ]]; then
     if [[ -n $other ]]; then
         "${apt[@]}" install "$other"
         echo "${other#linux-image-}" >"$state/alternate"
+        grep -F "vmlinuz-${other#linux-image-}" /boot/grub/grub.cfg >/dev/null
         mark "new $other"
     else
         mark no-alternate-available

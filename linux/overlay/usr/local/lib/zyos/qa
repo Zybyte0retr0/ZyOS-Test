@@ -4,6 +4,11 @@ set -euo pipefail
 [[ $(cat /sys/class/dmi/id/product_name) == ZyOS-QA && $(id -u) != 0 ]]
 if [[ $# == 0 ]]; then
     echo "ZYOS_SESSION $XDG_SESSION_TYPE" >/dev/ttyS0
+    if [[ $(cat /sys/class/dmi/id/product_version) == Review ]]; then
+        sleep 3
+        echo ZYOS_VIEW_desktop >/dev/ttyS0
+        sleep 2
+    fi
     exec konsole --separate -e "$0" terminal
 fi
 [[ -t 0 ]]

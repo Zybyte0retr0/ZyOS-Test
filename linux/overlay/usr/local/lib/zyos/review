@@ -11,7 +11,6 @@ desk() {
 screen files
 /usr/local/lib/zyos/performance
 desk true
-screen desktop
 # QEMU sends Alt+F1 on the virtual keyboard, then Esc.
 screen launcher
 sleep 1

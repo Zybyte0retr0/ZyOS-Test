@@ -35,6 +35,7 @@ jobs:
           python3 tests/next/test_splash.py
           bash tests/install/test_ram
           python3 tests/install/test_runner.py
+          python3 tests/next/test_integration6.py
           python3 tests/next/test_performance.py
           python3 tests/next/test_personalization.py
           make theme-check
@@ -164,7 +165,7 @@ jobs:
         run: |
           sudo setfacl -m "u:$USER:rw" /dev/kvm
           test -w /dev/kvm
-          trap 'echo "::error::$(tail -20 lab.log | tr "\n" " " | cut -c1-1700)"' ERR
+          trap 'echo "::error::$(grep -E "LAB |Error:|Boot |Permission denied|error:" lab.log | tail -30 | tr "\n" " " | cut -c1-1700)"' ERR
           bash tests/install/run "$FW" 2>&1 | tee lab.log
           echo "::notice::$(tail -25 lab.log | tr '\n' ' ' | cut -c1-1500)"
       - if: always()
@@ -202,13 +203,26 @@ jobs:
           (cd out/next; sha256sum -c SHA256SUMS.txt; if [ -f join.sh ]; then bash join.sh; fi; sha256sum -c ISO-SHA256.txt)
           trap 'echo "::error::$(tail -10 response.log | tr "\n" " " | cut -c1-800)"' ERR
           bash tests/response/run 2>&1 | tee response.log
+      - name: Registrar comparação e séries incompletas
+        if: always()
+        run: |
+          if [ -s out/next/RESPONSE.md ]; then
+            cat out/next/RESPONSE.md >> "$GITHUB_STEP_SUMMARY"
+            grep '^|' out/next/RESPONSE.md | paste -sd ' ' | sed 's/^/::notice::/'
+          fi
+          if [ -f response.log ]; then
+            awk '/ RESP (FAIL|APP|PANEL|ERROR|IDLE) / {print}' response.log | paste -sd ' ' | sed 's/^/::notice::/'
+          fi
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: response
-          path: response.log
+          path: |
+            response.log
+            out/next/RESPONSE.md
           retention-days: 7
   gallery:
+    # Only the branch gallery job can write approved filenames.
     needs: [live, install]
     if: >-
       always() && !cancelled() && github.repository == 'Zybyte0retr0/ZyOS-Test' &&
@@ -219,6 +233,8 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           pattern: 'install-*'
@@ -246,6 +262,9 @@ jobs:
           git add -- "$dest"
           git diff --cached --quiet && exit 0
           git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "Capturas do laboratório Alpha 6 · execução $GITHUB_RUN_ID [skip ci]"
+          # Only fast-forward. Preserve a newer engineering checkpoint and refuse conflicts.
+          git fetch origin refs/heads/engineering/alpha6-stability
+          git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com rebase FETCH_HEAD
           git push origin HEAD:refs/heads/engineering/alpha6-stability
   publish:
     needs: live

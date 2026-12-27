@@ -11,6 +11,11 @@ if test -f assets/cezbyte-logo.png; then
     install -m644 assets/cezbyte-logo.png /usr/share/plymouth/themes/zyos/
 fi
 sh desktop/activate.sh
+# KDE starts the welcome app on every login, even after its first-run marker was removed.
+welcome='/etc/systemd/user/app-zyos\x2dwelcome@autostart.service.d'
+install -d -m755 "$welcome"
+printf '%s\n' '[Unit]' 'ConditionPathExists=%E/zyos/primeira-sessao' >"$welcome/first-login.conf"
+test -f /etc/skel/.config/zyos/primeira-sessao
 /usr/local/lib/zyos/identity
 python3 -I linux/check-identity
 # O overlay adiciona ícones depois dos gatilhos dos pacotes. Gere só caches globais.

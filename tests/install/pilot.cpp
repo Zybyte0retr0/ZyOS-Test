@@ -81,8 +81,10 @@ private:
         auto *next = w->findChild<QPushButton *>("view-button-next");
         if (!next) return;
         if (step >= 8) {
-            auto *done = w->findChild<QLabel *>("mainText");
-            if (!done || !done->isVisible()) return;
+            QLabel *done = nullptr;
+            for (auto *item : w->findChildren<QLabel *>("mainText"))
+                if (item->isVisible()) done = item;
+            if (!done) return;
             shot(w, "finished");
             if (!done->text().contains("Tudo pronto")) failure("ERROR install failed");
             mark("finished");
