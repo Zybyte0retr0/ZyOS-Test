@@ -44,3 +44,7 @@ Somente na VM de teste com DMI `ZyOS-QA`, a rotina `/usr/local/lib/zyos/performa
 - `zram_mib` soma as capacidades existentes. `zram_trial_mib` calcula para ensaio futuro um quarto da RAM, limitado a 2 GiB. Sem dados comparáveis de pressão sustentada e latência de disco, a candidata não ativa swap adicional automaticamente. Não há alteração de sysctl.
 
 Pendentes de laboratório físico incluem autonomia, latência interativa sob carga, desempenho do compositor acelerado, custo da ZRAM, HD rotativo e medição de abertura a frio.
+
+## Diagnóstico de 52163127798
+
+No sistema instalado em TCG, o quinto boot da BIOS demorou 65,6 s até o prompt serial e o terceiro boot da UEFI demorou 84,4 s até esse mesmo ponto. A BIOS usava 6.12.122 e a UEFI, 6.12.121. São amostras com caminhos diferentes. A tentativa de benchmark KVM falhou na sonda, sem números comparáveis. Os ensaios posteriores medem separadamente a interface em XWayland e a resposta ao envio da senha em uma sessão instalada. O tempo da sondagem do acelerador é excluído.

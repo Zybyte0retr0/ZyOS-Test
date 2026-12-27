@@ -15,6 +15,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from accelerator import select_accelerator
 
 OUT = Path("out/next")
+GRAPHICAL_STAGES = {"greeter-ready", "auth-accepted", "wayland-created", "user-bus",
+                    "compositor-ready", "plasma-loaded", "session-responsive", "desktop-ready",
+                    "screen-locked", "screen-unlocked"}
 PAGES = ("welcome", "keyboard", "partition", "summary", "finished")
 LIVE = ("boot=live components username=zyos hostname=zyos locales=pt_BR.UTF-8 "
         "keyboard-layouts=br keyboard-model=abnt2 live-config.nocomponents=sudo,policykit "
@@ -67,31 +70,97 @@ def command(work, firmware, live, accel):
                  "-device", "virtserialport,chardev=images,name=zy-images"]
     else:
         args += ["-nic", "user,model=virtio-net-pci",
+                 "-device", "qemu-xhci,id=x", "-device", "usb-tablet,bus=x.0",
                  "-qmp", f"unix:{work}/monitor,server=on,wait=off"]
     return args
 
 
-def dominant(frame):
+def ppm(frame):
     header, dimensions, depth, pixels = frame.split(b"\n", 3)
     width, height = map(int, dimensions.split())
     if (header, depth) != (b"P6", b"255") or len(pixels) != 3 * width * height:
         raise ValueError("Quadro inválido")
+    return width, height, pixels
+
+
+def dominant(frame):
+    _, _, pixels = ppm(frame)
     diffs = [pixels[i] - pixels[i+2] for i in range(0, len(pixels), 3*137)]
     return sum(diffs) / len(diffs)
 
 
+def send_chord(request, keys):
+    # One ordered press/release sequence. send-key's virtual-time release
+    # timer can still be pending when the next host sleep expires under TCG.
+    events = [dict(type="key", data=dict(down=down, key=dict(type="qcode", data=k)))
+              for down, order in ((True, keys), (False, reversed(keys))) for k in order]
+    request("input-send-event", events=events)
+
+
+def password_field(frame):
+    """Find Breeze's empty password box below the centered account name."""
+    width, height, pixels = ppm(frame)
+    mid = width // 2
+    if width < 640:
+        return None
+    # The placeholder occupies the left edge of a long, nearly black box.
+    # Ignore the caret and the first glyph, where a single masked probe lands.
+    for y in range(height//2, 4*height//5 - 16, 3):
+        row = 3 * (y * width + mid)
+        if max(pixels[row-240:row+240:9]) > 32:
+            continue
+        points = [3*(j*width+mid+i)+1 for j in range(y, y+12)
+                  for i in range(-119, -89)]
+        if sum(pixels[i] > 90 for i in points) > 50:
+            return (width, height, y+6, points)
+    return None
+
+
+def focus_greeter(request, read_frame, scale, capture=None):
+    end = time.monotonic() + 12 * scale
+    while not (field := password_field(read_frame())):
+        if time.monotonic() >= end:
+            raise RuntimeError("Campo do SDDM ausente")
+        time.sleep(.25)
+    print("LAB greeter-visible")
+    if capture:
+        capture("login")
+    width, height, y, points = field
+    request("input-send-event", events=[
+        dict(type="abs", data=dict(axis="x", value=16384)),
+        dict(type="abs", data=dict(axis="y", value=32767*y//height))])
+    for down in (True, False):
+        time.sleep(.1 * scale)
+        request("input-send-event", events=[dict(type="btn", data=dict(button="left", down=down))])
+    time.sleep(.1 * scale)
+    # Non-secret probe. Require disappearance AND return of the placeholder.
+    for key, empty in (("x", False), ("backspace", True)):
+        send_chord(request, [key])
+        end = time.monotonic() + 4 * scale
+        while True:
+            time.sleep(.15)
+            w, h, pixels = ppm(read_frame())
+            if (w, h) != (width, height):
+                raise RuntimeError("Resolução alterada durante a sincronização")
+            bright = sum(pixels[i] > 90 for i in points)
+            if (bright > 50 if empty else bright < 8):
+                break
+            if time.monotonic() >= end:
+                raise RuntimeError("SDDM sem resposta ao teste de foco")
+    print("LAB greeter-interactive")
+
+
 class Display:
     """QMP over a private socket. No frame is taken while a password is entered."""
-    def __init__(self, work, dest):
+    def __init__(self, work, dest, scale=1):
+        self.scale = scale
         self.work = work
         self.dest = dest
 
     def handle(self, label, password):
-        if label == "motion-prepared":
-            self.motion = True
-        if label in ("session-responsive", "screen-unlocked") and hasattr(self, "submitted"):
+        if label in ("session-responsive", "screen-unlocked", "motion-unlocked") and hasattr(self, "submitted"):
             print(f"LAB {label}-observed-ms {round((time.monotonic()-self.submitted)*1000)}")
-        if label not in ("greeter-ready", "desktop-ready", "screen-locked"):
+        if label not in ("greeter-ready", "desktop-ready", "screen-locked", "motion-locked"):
             return
         with socket.socket(socket.AF_UNIX) as sock:
             sock.settimeout(10)
@@ -109,34 +178,51 @@ class Display:
                 if "QMP" not in json.loads(stream.readline()):
                     raise RuntimeError("Sem saudação QMP")
                 request("qmp_capabilities")
-                if label != "screen-locked":
-                    name = "login" if label == "greeter-ready" else "desktop"
+                def capture(name):
                     frame = self.work / (name + ".png")
                     request("screendump", filename=str(frame), format="png")
                     shutil.copyfile(frame, self.dest / frame.name)
-                if label == "screen-locked" and getattr(self, "motion", False):
+
+                if label == "greeter-ready":
+                    path = self.work / "probe.ppm"
+
+                    def read_frame():
+                        request("screendump", filename=str(path))
+                        return path.read_bytes()
+
+                    try:
+                        focus_greeter(request, read_frame, self.scale, capture)
+                    finally:
+                        path.unlink(missing_ok=True)
+                if label == "desktop-ready":
+                    capture("desktop")
+                if label == "motion-locked":
                     path = self.work / "private.ppm"
                     samples = []
                     try:
-                        for _ in range(18):
+                        for _ in range(18 * self.scale):
                             request("screendump", filename=str(path))
                             delta = dominant(path.read_bytes())
                             if abs(delta) > 25:
                                 samples.append(delta > 0)
+                            if sum(a != b for a, b in zip(samples, samples[1:])) >= 2:
+                                break
                             time.sleep(.16)
                     finally:
                         path.unlink(missing_ok=True)
-                    self.motion = False
                     if sum(a != b for a, b in zip(samples, samples[1:])) < 2:
                         raise RuntimeError("Não foi confirmado o loop de vídeo no bloqueio")
                     print("LAB motion-frames-confirmed")
                 if label != "desktop-ready":
+                    if label in ("screen-locked", "motion-locked"):
+                        send_chord(request, ["backspace"])
+                        time.sleep(.5 * self.scale)
                     for keys in key_sequence(password):
                         if keys == ["ret"]:
                             self.submitted = time.monotonic()
-                        request("send-key", keys=[dict(type="qcode", data=k) for k in keys],
-                                **{"hold-time": 40})
-                        time.sleep(.1)
+                        send_chord(request, keys)
+                        time.sleep(.06 * self.scale)
+                    print("LAB auth-submitted" if label == "greeter-ready" else "LAB unlock-submitted")
 
 
 def key_sequence(password):
@@ -226,9 +312,8 @@ class Serial:
 
 
 def installed(tty, password, firmware, cycles, display):
-    stages = ["first", "update", "default"] + ["cycle"] * cycles
-    if cycles:
-        stages[3] = "widgets"
+    # The short matrix also needs a real reboot to prove widget persistence.
+    stages = ["first", "update", "default", "widgets"] + ["cycle"] * max(0, cycles-1)
     boot_ids = set()
     blocked = False
     index = 0
@@ -240,14 +325,14 @@ def installed(tty, password, firmware, cycles, display):
         following = stages[index + 1] if index + 1 < len(stages) else "off"
         # The update may discover a second kernel. Try that entry on the next boot.
         next_arg = "alternate" if stage == "update" else following
-        tty.send(f"sudo -n /usr/local/sbin/zyos-lab {stage} {next_arg} {firmware}".encode())
+        tty.send(f"sudo -n ZYOS_ACCEL={tty.accel} /usr/local/sbin/zyos-lab {stage} {next_arg} {firmware}".encode())
         if stage in ("default", "widgets", "cycle"):
             seen = tty.until("done", 330, lambda event: display.handle(event, password))
-            if not {"greeter-ready", "desktop-ready", "screen-locked", "screen-unlocked"} <= seen:
+            if not GRAPHICAL_STAGES <= seen:
                 raise RuntimeError("Sessão gráfica incompleta")
             if stage == "widgets" and "widget-persisted-removed" not in seen:
                 raise RuntimeError("Persistência de widget não confirmada")
-            if following == "widgets" and not {"motion-prepared", "motion-restored"} <= seen:
+            if following == "widgets" and not {"motion-prepared", "motion-locked", "motion-unlocked", "motion-restored"} <= seen:
                 raise RuntimeError("Teste de personalização incompleto")
         else:
             seen = tty.until("done", 1800 if stage == "update" else 120)
@@ -288,7 +373,7 @@ def main(firmware, work):
                     if not {"driver", "erase-new-qcow2", "summary-ok", "finished"} <= seen:
                         raise RuntimeError("Etapas do instalador ausentes")
                 else:
-                    blocked = installed(tty, password, firmware, cycles, Display(work, dest))
+                    blocked = installed(tty, password, firmware, cycles, Display(work, dest, tty.scale))
                 if vm.wait(timeout=150 * tty.scale):
                     raise RuntimeError("Falha ao desligar a VM")
             finally:

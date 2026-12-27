@@ -101,18 +101,47 @@ class RunnerTests(unittest.TestCase):
             reports = [{"boot-id " + str(i)} for i in range(len(stages))]
             if not alternate:
                 reports[1].add("no-alternate-available")
-            reports[stages.index("default")].update(
-                ("greeter-ready", "desktop-ready", "screen-locked", "screen-unlocked"))
-            for report in reports[stages.index("widgets"):]:
-                report.update(("greeter-ready", "desktop-ready", "screen-locked", "screen-unlocked"))
+            for report in reports[stages.index("default"):]:
+                report.update(runner.GRAPHICAL_STAGES)
             reports[stages.index("widgets")].add("widget-persisted-removed")
-            reports[stages.index("default")].update(("motion-prepared", "motion-restored"))
+            reports[stages.index("default")].update(("motion-prepared", "motion-locked", "motion-unlocked", "motion-restored"))
             tty.until.side_effect = reports
             with patch("sys.stdout", new_callable=io.StringIO):
                 runner.installed(tty, b"", "uefi", 20, Mock())
             commands = [args[0][0].decode().split() for args in tty.send.call_args_list]
             self.assertEqual([cmd[-3] for cmd in commands], stages)
             self.assertEqual(commands[-1][-2:], ["off", "uefi"])
+
+    def test_short_run_needs_widget_reboot(self):
+        tty = Mock()
+        tty.until.side_effect = [{"boot-id a"}, {"boot-id b", "no-alternate-available"},
+            runner.GRAPHICAL_STAGES | {"boot-id c", "motion-prepared", "motion-locked",
+                                       "motion-unlocked", "motion-restored"},
+            runner.GRAPHICAL_STAGES | {"boot-id d"}]
+        with patch("sys.stdout", new_callable=io.StringIO), self.assertRaisesRegex(
+                RuntimeError, "Persistência de widget"):
+            runner.installed(tty, b"", "bios", 0, Mock())
+
+    def test_focus_requires_reversible_probe(self):
+        blank = b"P6\n640 480\n255\n" + bytes(640 * 480 * 3)
+        placeholder = bytearray(blank)
+        for y in range(300, 309):
+            start = len(b"P6\n640 480\n255\n") + (y*640+210)*3
+            placeholder[start:start+36] = b"\x99"*36
+        request = Mock()
+        with patch("time.sleep"), patch("sys.stdout", new_callable=io.StringIO):
+            runner.focus_greeter(request, Mock(side_effect=[placeholder, blank, placeholder]), 1)
+            with self.assertRaisesRegex(RuntimeError, "foco"):
+                runner.focus_greeter(request, Mock(return_value=placeholder), 0)
+            with self.assertRaisesRegex(RuntimeError, "foco"):
+                runner.focus_greeter(request, Mock(side_effect=[placeholder, blank, blank]), 0)
+
+    def test_chord_releases_modifiers_last(self):
+        request = Mock()
+        runner.send_chord(request, ["shift", "a"])
+        events = request.call_args.kwargs["events"]
+        self.assertEqual([(e["data"]["key"]["data"], e["data"]["down"]) for e in events],
+                         [("shift", True), ("a", True), ("a", False), ("shift", False)])
 
     def test_vm_failure(self):
         serial = runner.Serial(None)

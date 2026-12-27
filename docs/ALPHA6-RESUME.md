@@ -28,3 +28,5 @@ Checkpoint fa3dfaf enviado. A regressão do consumidor que encerra a leitura ced
 gh workflow run linux.yml --ref engineering/alpha6-stability -f reuse=52158154964 -f suite=response
 gh workflow run linux.yml --ref engineering/alpha6-stability -f reuse=52158154964 -f suite=install
 ```
+
+1a9b6a4 está no remoto. Comparação KVM em [52177210156](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/52177210156). A nova matriz curta usa interação reversível com o campo de senha, confirmação das etapas SDDM e Wayland, ciclo estático, vídeo e persistência do widget no mesmo disco. Foram aprovados localmente 12 testes do controlador e seis da validação EFI. Consultar as anotações dos jobs antes da rodada de 20 ciclos.
