@@ -25,8 +25,8 @@ class RunnerTests(unittest.TestCase):
     def test_disk_only(self):
         for firmware in ("bios", "uefi"):
             with patch("shutil.copyfile") as copy:
-                live = runner.command(self.work, firmware, True)
-                disk = runner.command(self.work, firmware, False)
+                live = runner.command(self.work, firmware, True, "kvm")
+                disk = runner.command(self.work, firmware, False, "kvm")
                 self.assertEqual(copy.call_count, int(firmware == "uefi"))
             for option in ("-kernel", "-initrd", "-cdrom", "-append", "-no-reboot"):
                 self.assertIn(option, live)
@@ -35,6 +35,30 @@ class RunnerTests(unittest.TestCase):
             self.assertIn("kvm", disk)
             self.assertEqual("VARS.fd" in " ".join(disk), firmware == "uefi")
             self.assertIn("virtio-blk-pci,drive=lab,serial=ZYOSLAB", disk)
+
+    def test_reprobe_after_live_exit(self):
+        dest = self.out / "install-bios"
+        dest.mkdir()
+        lab = self.work / "ram/lab"
+        lab.mkdir(parents=True)
+        (lab / "password").write_bytes(b"test")
+        def collect(*_):
+            for page in runner.PAGES:
+                (dest / (page + ".png")).touch()
+        with patch.object(runner, "select_accelerator", side_effect=["kvm", "tcg"]) as probe, \
+             patch.object(runner, "collect_images", side_effect=collect), \
+             patch.object(runner.Serial, "until", return_value={
+                 "driver", "erase-new-qcow2", "summary-ok", "finished", "installed"}), \
+             patch.object(runner, "installed", return_value=False), patch("subprocess.Popen") as spawn:
+            vm = spawn.return_value.__enter__.return_value
+            vm.wait.return_value = vm.poll.return_value = 0
+            with patch("sys.stdout", new_callable=io.StringIO):
+                runner.main("bios", self.work)
+            self.assertEqual(probe.call_count, 2)
+            for call, accel, cpu in zip(spawn.call_args_list, ("kvm", "tcg"), ("host", "max"), strict=True):
+                args = call.args[0]
+                self.assertEqual(args[args.index("-accel")+1], accel)
+                self.assertEqual(args[args.index("-cpu")+1], cpu)
 
     def test_no_arbitrary_capture(self):
         for page in (b"users", b"../password", b"finished"):
@@ -79,7 +103,8 @@ class RunnerTests(unittest.TestCase):
                 reports[1].add("no-alternate-available")
             reports[stages.index("default")].update(
                 ("greeter-ready", "desktop-ready", "screen-locked", "screen-unlocked"))
-            reports[stages.index("widgets")].update(reports[stages.index("default")] - {"boot-id " + str(stages.index("default"))})
+            for report in reports[stages.index("widgets"):]:
+                report.update(("greeter-ready", "desktop-ready", "screen-locked", "screen-unlocked"))
             reports[stages.index("widgets")].add("widget-persisted-removed")
             reports[stages.index("default")].update(("motion-prepared", "motion-restored"))
             tty.until.side_effect = reports

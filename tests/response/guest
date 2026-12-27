@@ -61,7 +61,8 @@ with open('/dev/ttyS0', 'w') as port:
              stalled / 1000, read / 2, busy)
         if Path('/sys/class/dmi/id/product_version').read_text().strip() == 'Apps':
             os.environ.update(QT_QPA_PLATFORM='xcb', GDK_BACKEND='x11')
-            commands = [['konsole', '--separate'], ['kate', '-n'], ['dolphin', '--new-window'],
+            # -b prevents Kate detaching from the PID checked by zy-ping.
+            commands = [['konsole', '--separate'], ['kate', '-n', '-b'], ['dolphin', '--new-window'],
                         ['chromium', '--ozone-platform=x11', '--no-first-run', '--no-default-browser-check',
                          '--user-data-dir=/tmp/zy-profile', '--disable-background-networking',
                          '--password-store=basic', 'data:text/html,<title>CEZBYTE</title><h1>ZyOS</h1>'],

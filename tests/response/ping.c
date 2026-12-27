@@ -64,7 +64,9 @@ int main(int argc, char **argv) {
     if (!dpy || !pid) return 2;
     XSetErrorHandler(ignored);
     Window root = DefaultRootWindow(dpy);
-    XSelectInput(dpy, root, SubstructureNotifyMask);
+    // Qt xcb sends its reply to StructureNotifyMask on the root, while
+    // Chromium uses SubstructureNotifyMask. Neither needs us to act as WM.
+    XSelectInput(dpy, root, StructureNotifyMask | SubstructureNotifyMask);
     Atom list = XInternAtom(dpy, "_NET_CLIENT_LIST", False);
     Atom owner = XInternAtom(dpy, "_NET_WM_PID", False);
     Atom protocols = XInternAtom(dpy, "WM_PROTOCOLS", False);

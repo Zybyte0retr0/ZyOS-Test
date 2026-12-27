@@ -1,7 +1,6 @@
 #!/bin/bash
 # Overlay in guest RAM only. Both images run the same probe, with no network or persistent disks.
 set -euo pipefail
-test -w /dev/kvm
 candidate=$(realpath out/next/ZyOS-1.0.0-alpha.6-x86_64.iso)
 ref=ZyOS-1.0.0-alpha.5-x86_64.iso
 work=$(mktemp -d)

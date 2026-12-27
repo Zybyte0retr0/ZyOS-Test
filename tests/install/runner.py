@@ -11,6 +11,9 @@ import subprocess
 import sys
 import time
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from accelerator import select_accelerator
+
 OUT = Path("out/next")
 PAGES = ("welcome", "keyboard", "partition", "summary", "finished")
 LIVE = ("boot=live components username=zyos hostname=zyos locales=pt_BR.UTF-8 "
@@ -32,15 +35,16 @@ def collect_images(work, dest):
         (dest / (title.decode("ascii") + ".png")).write_bytes(data)
 
 
-def command(work, firmware, live):
+def command(work, firmware, live, accel):
+    cpu = {"kvm": "host", "tcg": "max"}[accel]
     # QEMU accepts suboptions after commas. Never interpret a path as flags.
     if "," in str(work) or not work.is_absolute():
         raise ValueError("TMPDIR incompatível com o QEMU")
     disk = work / "disk.qcow2"
     if disk.is_symlink() or not disk.is_file():
         raise ValueError("Esperado disco de teste regular")
-    args = ["qemu-system-x86_64", "-nodefaults", "-machine", "q35", "-accel", "kvm",
-            "-cpu", "host", "-m", "4096", "-smp", "2", "-display", "none",
+    args = ["qemu-system-x86_64", "-nodefaults", "-machine", "q35", "-accel", accel,
+            "-cpu", cpu, "-m", "4096", "-smp", "2", "-display", "none",
             "-device", "virtio-vga", "-monitor", "none", "-serial", "stdio",
             "-smbios", "type=1,product=ZyOS-Install-QA",
             "-drive", f"file={disk},if=none,id=lab,format=qcow2",
@@ -58,7 +62,7 @@ def command(work, firmware, live):
             raise ValueError("ISO inválida")
         args += ["-no-reboot", "-nic", "none", "-cdrom", str(iso),
                  "-kernel", str(OUT / "tree/live/vmlinuz"), "-initrd", str(work / "ram.img"),
-                 "-append", LIVE, "-device", "virtio-serial-pci",
+                 "-append", LIVE + (" zyoslab_tcg=1" if accel == "tcg" else ""), "-device", "virtio-serial-pci",
                  "-chardev", f"file,id=images,path={work}/images",
                  "-device", "virtserialport,chardev=images,name=zy-images"]
     else:
@@ -150,16 +154,20 @@ def key_sequence(password):
 
 class Serial:
     """Keep raw serial traffic in memory only. Emit test milestones exclusively."""
-    def __init__(self, vm):
+    def __init__(self, vm, accel="kvm"):
+        self.accel = accel
+        self.scale = 4 if accel == "tcg" else 1
         self.vm = vm
         self.data = b""
-        self.started = time.monotonic()
+        self.started = self.boot_start = time.monotonic()
 
     def send(self, data):
         self.vm.stdin.write(data + b"\r")
         self.vm.stdin.flush()
 
-    def expect(self, pattern, label, timeout=40):
+    def expect(self, pattern, label, timeout=None):
+        if timeout is None:
+            timeout = 40 * self.scale
         end = time.monotonic() + timeout
         while True:
             match = re.search(pattern, self.data)
@@ -175,7 +183,7 @@ class Serial:
             self.data = self.data[-65536:] + data
 
     def until(self, target, timeout, on_marker=None):
-        end = time.monotonic() + timeout
+        end = time.monotonic() + timeout * self.scale
         seen = set()
         while True:
             match = self.expect(rb"LAB ([A-Za-z0-9 ._=+/-]{1,110})\r*\n", target,
@@ -191,7 +199,8 @@ class Serial:
                 return seen
 
     def login(self, password, first):
-        self.expect(rb"login:\s*", "getty", 240)
+        self.expect(rb"login:\s*", "getty", 240 * self.scale)
+        print(f"LAB getty boot-seconds={time.monotonic() - self.boot_start:.1f}")
         self.send(b"labuser")
         self.expect(rb"(?i)(password|senha):", "autenticação")
         self.send(password)
@@ -221,16 +230,18 @@ def installed(tty, password, firmware, cycles, display):
     if cycles:
         stages[3] = "widgets"
     boot_ids = set()
+    blocked = False
     index = 0
     while index < len(stages):
         stage = stages[index]
-        print(f"Boot {index + 1}, {stage}")
+        cycle = index - stages.index("widgets") + 1 if stage in ("widgets", "cycle") else 0
+        print(f"Boot {index + 1}, {stage} firmware={firmware} accel={tty.accel} cycle={cycle}")
         tty.login(password, index == 0)
         following = stages[index + 1] if index + 1 < len(stages) else "off"
         # The update may discover a second kernel. Try that entry on the next boot.
         next_arg = "alternate" if stage == "update" else following
         tty.send(f"sudo -n /usr/local/sbin/zyos-lab {stage} {next_arg} {firmware}".encode())
-        if stage in ("default", "widgets"):
+        if stage in ("default", "widgets", "cycle"):
             seen = tty.until("done", 330, lambda event: display.handle(event, password))
             if not {"greeter-ready", "desktop-ready", "screen-locked", "screen-unlocked"} <= seen:
                 raise RuntimeError("Sessão gráfica incompleta")
@@ -244,10 +255,15 @@ def installed(tty, password, firmware, cycles, display):
         if len(ids) != 1 or ids & boot_ids:
             raise RuntimeError("Reinicialização não confirmada")
         boot_ids.update(ids)
-        if stage == "update" and "no-alternate-available" not in seen:
+        if stage == "update":
+            blocked = any(s.startswith("BLOCKED apt-index ") for s in seen)
+        if stage == "update" and not blocked and "no-alternate-available" not in seen:
             stages[index + 1:index + 1] = ["alternate", "original"]
+        print(f"LAB boot-complete boot={index+1} cycle={cycle} exit=0")
+        tty.boot_start = time.monotonic()
         index += 1
     print(f"LAB boots-confirmed {len(boot_ids)}")
+    return blocked
 
 
 def main(firmware, work):
@@ -261,18 +277,19 @@ def main(firmware, work):
         (dest / (page + ".png")).unlink(missing_ok=True)
     password = (work / "ram/lab/password").read_bytes().strip()
     for live in (True, False):
-        print(f"QEMU KVM {firmware}", "Live offline" if live else "instalado sem ISO")
-        args = command(work, firmware, live)
+        accel = select_accelerator(require_kvm=False)
+        print(f"QEMU {accel} {firmware}", "Live offline" if live else "instalado sem ISO")
+        args = command(work, firmware, live, accel)
         with subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as vm:
-            tty = Serial(vm)
+            tty = Serial(vm, accel)
             try:
                 if live:
                     seen = tty.until("installed", 900)
                     if not {"driver", "erase-new-qcow2", "summary-ok", "finished"} <= seen:
                         raise RuntimeError("Etapas do instalador ausentes")
                 else:
-                    installed(tty, password, firmware, cycles, Display(work, dest))
-                if vm.wait(timeout=150):
+                    blocked = installed(tty, password, firmware, cycles, Display(work, dest))
+                if vm.wait(timeout=150 * tty.scale):
                     raise RuntimeError("Falha ao desligar a VM")
             finally:
                 if vm.poll() is None:
@@ -282,6 +299,8 @@ def main(firmware, work):
                     collect_images(work, dest)
         if live and not all((dest / (p + ".png")).exists() for p in PAGES):
             raise RuntimeError("Capturas ausentes")
+    if blocked:
+        raise RuntimeError("BLOCKED atualização dos índices APT na VM")
     print("ZYOS_INSTALL_PASS", firmware)
 
 

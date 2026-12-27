@@ -6,6 +6,10 @@ from statistics import median
 from display import observe
 import time
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from accelerator import select_accelerator
+
+report_path = Path('out/next/RESPONSE.md')
 samples = {}
 apps = {'konsole': 'Zynsole', 'kate': 'ZyScript', 'dolphin': 'Zyrchives', 'chromium': 'Chromium',
         'systemsettings': 'Configurações', 'menu': 'Menu', 'zyos-developer': 'Developer Center',
@@ -20,7 +24,16 @@ for number in range(5):
         serial = root / 'serial'
         serial.write_text('')
         (root / 'qmp').unlink(missing_ok=True)
-        cmd = ['qemu-system-x86_64', '-machine', 'q35', '-accel', 'kvm', '-cpu', 'host',
+        print(f'Alpha {version} · boot {number + 1}/5 · {mode}', flush=True)
+        try:
+            accel = select_accelerator(require_kvm=True)
+            if accel != 'kvm':
+                raise RuntimeError(f'acelerador incompatível: {accel}')
+        except RuntimeError as exc:
+            reason = f'BLOQUEADO — Alpha {version}, boot {number + 1}/5 exige KVM funcional. {exc}'
+            report_path.write_text(f'# Responsividade Live\n\n{reason}\n')
+            sys.exit(reason)
+        cmd = ['qemu-system-x86_64', '-machine', 'q35', '-accel', accel, '-cpu', 'host',
                '-m', '4096', '-smp', '2', '-nic', 'none', '-display', 'none', '-monitor', 'none',
                '-qmp', f'unix:{root}/qmp,server=on,wait=off',
                '-vga', 'virtio', '-serial', f'file:{serial}', '-smbios', f'type=1,product=ZyOS-QA,version={mode}',
@@ -55,11 +68,12 @@ for number in range(5):
                             samples[version, name] = list(map(int, values))
                         if key == 'DONE':
                             size, menu = observe(root, mode == 'Apps')
-                            print('QMP', size, menu)
+                            print(version, number, 'QMP', size)
                             if resolution is not None and size != resolution:
                                 raise RuntimeError(f'Resoluções divergentes {size} e {resolution}')
                             resolution = size
                             if mode == 'Apps':
+                                print(version, number, elapsed, 'RESP APP menu', *menu)
                                 samples[version, 'menu'] = menu
                             break
                     else:
@@ -72,12 +86,12 @@ for number in range(5):
                 vm.terminate()
 
 rows = ['# Responsividade Live', '',
-        f'KVM, 2 vCPUs, 4 GiB, virtio {resolution[0]}×{resolution[1]}, sem rede, CD e overlay em RAM.',
+        f'KVM, 2 vCPUs, 4 GiB, virtio {resolution[0]}×{resolution[1]}, sem rede, ISO em CD virtual e overlay em RAM.',
         'Medianas de cinco boots diretos até autostart e resposta do painel. '
         'Recursos coletados 12 s depois por 5 s. RAM ao fim da janela.',
         'Clientes XWayland com conteúdo e ping EWMH. Menu via Alt+F1 até mudança visual '
         'central confirmada por Esc. Uma estreia e mediana de dez reaberturas por programa.',
-        'Diferença = Alpha 6 − Alpha 5. Valores positivos indicam aumento. '
+        'Diferença = Alpha 6 − Alpha 5. Melhoria = redução relativa à Alpha 5. '
         'Login com senha e desbloqueio indisponíveis no Live.', '',
         '| Operação | Alpha 5 | Alpha 6 | Diferença | Melhoria % |',
         '|---|---:|---:|---:|---:|']
@@ -111,6 +125,6 @@ if missing:
     rows.extend(['', 'Séries incompletas — ' + ', '.join(missing)])
 report = '\n'.join(rows) + '\n'
 print(report)
-Path('out/next/RESPONSE.md').write_text(report)
+report_path.write_text(report)
 if missing:
     sys.exit('Amostras incompletas')

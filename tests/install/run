@@ -2,7 +2,6 @@
 # Disposable integration test. No pre-existing disk image accepted.
 set -euo pipefail
 [[ $1 == bios || $1 == uefi ]]
-test -w /dev/kvm
 umask 077
 work=$(mktemp -d -- "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/zyos-install.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT

@@ -1,0 +1,52 @@
+#!/bin/bash
+# Stage allowlisted screenshots on the latest branch, never rewrite a diverged ref.
+set -euo pipefail
+ref=refs/heads/engineering/alpha6-stability
+[[ $GITHUB_REF == "$ref" && $IMAGE_RUN =~ ^[0-9]+$ && $GITHUB_RUN_ID =~ ^[0-9]+$ ]]
+dest=docs/galeria/1.0.0/alpha6
+base=$(mktemp -d)
+tree=$base/checkout
+trap 'if [[ -e "$tree/.git" ]]; then git worktree remove "$tree"; fi; rmdir "$base"' EXIT
+copy() {
+    local src=$1 target=$2 last
+    if [[ ! -s $src || -L $src ]]; then return; fi
+    [[ $(od -An -tx1 -N8 "$src" | tr -d ' ') == 89504e470d0a1a0a ]]
+    if [[ -e $tree/$dest/$target ]]; then
+        last=$(git -C "$tree" log -1 --format=%ae -- "$dest/$target")
+        if [[ $last != '41898282+github-actions[bot]@users.noreply.github.com' ]]; then
+            echo "Preservada captura editada manualmente $target"
+            return
+        fi
+    fi
+    install -m644 "$src" "$tree/$dest/$target"
+}
+for attempt in 1 2 3; do
+    git fetch origin "$ref"
+    latest=$(git rev-parse FETCH_HEAD)
+    git merge-base --is-ancestor "$GITHUB_SHA" "$latest"
+    if ! git diff --quiet "$GITHUB_SHA" "$latest" -- "$dest" linux apps desktop assets boot VERSION Makefile; then
+        echo 'Fontes ou galeria atualizadas durante o teste. Capturas preservadas nos artefatos.'
+        exit 0
+    fi
+    git worktree add --detach "$tree" "$latest"
+    mkdir -p "$tree/$dest"
+    for file in pictures/live/out/next/{bios-cd-early,uefi-usb-{desktop,files,launcher,terminal,chromium}}.png; do
+        copy "$file" "${file##*/}"
+    done
+    for fw in bios uefi; do
+        for page in welcome keyboard partition summary finished login desktop; do
+            for sub in "out/next/install-$fw/" "install-$fw/" ''; do
+                file="pictures/install-$fw/$sub$page.png"
+                if [[ -s $file ]]; then copy "$file" "$fw-$page.png"; break; fi
+            done
+        done
+    done
+    git -C "$tree" add -- "$dest"
+    git -C "$tree" diff --cached --quiet && exit 0
+    git -C "$tree" -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit \
+        -m "Galeria Alpha 6 · execução $GITHUB_RUN_ID · ISO $IMAGE_RUN · testes $GITHUB_SHA [skip ci]"
+    if git -C "$tree" push origin "HEAD:$ref"; then exit 0; fi
+    git worktree remove "$tree"
+    sleep "$attempt"
+done
+exit 1

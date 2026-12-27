@@ -18,7 +18,9 @@ export LC_ALL=pt_BR.UTF-8 QT_PLUGIN_PATH=/opt/zyoslab/plugins QT_QPA_PLATFORM=of
 export QT_QPA_GENERIC_PLUGINS=zyoslab QT_QUICK_BACKEND=software
 mark launch
 code=0
-timeout -k 4 640 dbus-run-session calamares -D8 >private.log 2>&1 || code=$?
+limit=640
+if grep -qw zyoslab_tcg=1 /proc/cmdline; then limit=2560; fi
+timeout -k 4 "$limit" dbus-run-session calamares -D8 >private.log 2>&1 || code=$?
 unset QT_PLUGIN_PATH QT_QPA_GENERIC_PLUGINS QT_QPA_PLATFORM
 # Send only images of selected pages, never the user form or the full debug log.
 for name in welcome keyboard partition summary finished; do

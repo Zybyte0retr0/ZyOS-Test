@@ -2,13 +2,22 @@
 set -euo pipefail
 export LC_ALL=C DEBIAN_FRONTEND=noninteractive
 mark() { echo "LAB $*"; }
-trap 'mark "ERROR installed line $LINENO"' ERR
+trap 'mark "ERROR installed line $LINENO exit=$?"' ERR
 [[ $(cat /sys/class/dmi/id/product_name) == ZyOS-Install-QA ]]
 [[ $(cat /sys/class/block/vda/serial) == ZYOSLAB ]]
 [[ $SUDO_USER == labuser && $EUID == 0 && ! -e /dev/sr0 ]]
 [[ $(findmnt -no SOURCE /) == /dev/vda* ]]
 mark "boot-id $(cat /proc/sys/kernel/random/boot_id)"
-mark "login-sudo kernel=$(uname -r)"
+current=$(uname -r)
+mark "login-sudo kernel=$current"
+test -s "/boot/vmlinuz-$current"
+test -s "/boot/initrd.img-$current"
+test -s "/boot/config-$current"
+grep -q 'ZyOS.*CEZBYTE' /etc/os-release
+for app in zynsole zyscript zyrchives konsole kate dolphin chromium plasmashell; do
+    command -v "$app" >/dev/null
+done
+mark "CEZBYTE apps-present root=$(findmnt -no SOURCE /)"
 grep -qis pt_BR /etc/default/locale || grep -qi pt_BR /etc/locale.conf
 [[ $(passwd -S root | awk '{print $2}') == L ]]
 [[ $(passwd -S labuser | awk '{print $2}') == P ]]
@@ -34,8 +43,15 @@ else
     core=/boot/grub/i386-pc/core.img
     debconf-show grub-pc | grep -E 'grub-pc/install_devices: .*/virtio-ZYOSLAB$'
 fi
-[[ $(dpkg-query -W -f='${db:Status-Status}' "$package") == installed ]]
-debconf-show "$package" |grep -E 'install_devices:|update_nvram:' || :
+for pkg in "$package" grub-common grub2-common; do
+    [[ $(dpkg-query -W -f='${db:Status-Status}' "$pkg") == installed ]]
+    mark "package $pkg $(dpkg-query -W -f='${Version}' "$pkg")"
+done
+for hook in /etc/kernel/{postinst,postrm}.d/{zz-update-grub,initramfs-tools}; do
+    test -x "$hook"
+done
+grep -F "vmlinuz-$current" /boot/grub/grub.cfg >/dev/null
+grep -F "initrd.img-$current" /boot/grub/grub.cfg >/dev/null
 grub-script-check /boot/grub/grub.cfg
 test -s "$core"
 mark "grub $package"
@@ -84,33 +100,37 @@ elif [[ $1 == update ]]; then
     mark persistence
     timeout 45 nm-online -q
     ip route show default |grep -q default
-    getent hosts deb.debian.org >/dev/null
     mark network
     apt=(apt-get -o Acquire::Retries=2 -o Dpkg::Options::=--force-confold -y --no-remove)
     mark apt-start
-    "${apt[@]}" update --error-on=any
-    mark apt-index
-    "${apt[@]}" upgrade --with-new-pkgs
-    mark apt-upgrade
-    "${apt[@]}" install --reinstall linux-image-amd64
-    touch "$state/reinstall-start"
-    sleep 1
-    "${apt[@]}" install --reinstall "$package"
-    [[ $core -nt $state/reinstall-start ]]
-    if [[ $package == grub-efi-amd64 ]]; then
-        cmp "$core" /boot/efi/EFI/ZyOS/grubx64.efi
-    fi
-    mark grub-reinstall
-    current=$(uname -r)
-    other=$(apt-cache pkgnames linux-image- |grep -E '^linux-image-[0-9].*-amd64$' |
-        grep -Ev 'rt-amd64|cloud-amd64' |grep -vxF "linux-image-$current" |sort -V |tail -1 || :)
-    if [[ -n $other ]]; then
-        "${apt[@]}" install "$other"
-        echo "${other#linux-image-}" >"$state/alternate"
-        grep -F "vmlinuz-${other#linux-image-}" /boot/grub/grub.cfg >/dev/null
-        mark "new $other"
+    if "${apt[@]}" update --error-on=any; then
+        mark apt-index
+        available=$(apt list --upgradable | awk 'NR>1{n++} END{print n+0}')
+        mark "upgradable $available"
+        "${apt[@]}" upgrade --with-new-pkgs
+        mark apt-upgrade
+        "${apt[@]}" install --reinstall linux-image-amd64
+        touch "$state/reinstall-start"
+        sleep 1
+        "${apt[@]}" install --reinstall "$package"
+        [[ $core -nt $state/reinstall-start ]]
+        if [[ $package == grub-efi-amd64 ]]; then
+            cmp "$core" /boot/efi/EFI/ZyOS/grubx64.efi
+        fi
+        mark grub-reinstall
+        other=$(apt-cache pkgnames linux-image- |grep -E '^linux-image-[0-9].*-amd64$' |
+            grep -Ev 'rt-amd64|cloud-amd64' |grep -vxF "linux-image-$current" |sort -V |tail -1 || :)
+        if [[ -n $other ]]; then
+            "${apt[@]}" install "$other"
+            echo "${other#linux-image-}" >"$state/alternate"
+            grep -F "vmlinuz-${other#linux-image-}" /boot/grub/grub.cfg >/dev/null
+            mark "new $other"
+        else
+            mark no-alternate-available
+        fi
     else
-        mark no-alternate-available
+        mark "BLOCKED apt-index exit=$?"
+        mark no-alternate-tested
     fi
     update-initramfs -u -k all
     test -s "/boot/initrd.img-$current"
@@ -142,7 +162,7 @@ if [[ ${2:-} == alternate || ${2:-} == original ]]; then
 fi
 # Interact with the unmodified SDDM greeter and the already running Plasma.
 # A serial login alone is never evidence of a graphical session.
-if [[ $1 == default || $1 == widgets ]]; then
+if [[ $1 == default || $1 == widgets || $1 == cycle ]]; then
     active_session() { loginctl show-seat seat0 -p ActiveSession --value; }
     session_property() { loginctl show-session "$sid" -p "$1" --value; }
     for attempt in {1..90}; do
@@ -212,6 +232,13 @@ if [[ $1 == default || $1 == widgets ]]; then
         mark motion-restored
     fi
 fi
+failed=$(systemctl list-units --state=failed --type=service --no-legend --plain --no-pager)
+if [[ -n $failed ]]; then
+    while read -r unit _; do mark "failed-service $unit"; done <<<"$failed"
+    mark "ERROR failed services exit=1"
+    exit 1
+fi
+mark services-ok
 sync
 mark done
 if [[ $2 == off ]]; then

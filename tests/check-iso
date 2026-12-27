@@ -1,0 +1,11 @@
+#!/bin/bash
+set -euo pipefail
+cd out/next
+sha256sum -c SHA256SUMS.txt
+if [ -f join.sh ]; then bash join.sh; fi
+sha256sum -c ISO-SHA256.txt
+if [[ $1 == f64171848e7e411345e66fdefb6aa3472c856c78 ]]; then
+    test "$(stat -c %s ZyOS-1.0.0-alpha.6-x86_64.iso)" = 1955690496
+    echo '3fd22071fbb33a70c4176e75e74f600ea23847efb4ad43d23e1a52f4fe57e862  ZyOS-1.0.0-alpha.6-x86_64.iso' | sha256sum -c -
+fi
+echo "::notice::$(cat ISO-SHA256.txt) validado em $1"

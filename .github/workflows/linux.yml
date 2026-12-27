@@ -3,9 +3,14 @@ on:
   workflow_dispatch:
     inputs:
       reuse:
-        description: 'Run ID para repetir apenas a instalação da mesma ISO'
+        description: 'Run ID para reutilizar uma ISO com as mesmas fontes'
         required: false
         type: string
+      suite:
+        description: 'Escopo do laboratório'
+        type: choice
+        default: 'all'
+        options: ['all', 'install', 'response']
       cycles:
         description: 'Reinicializações extras no laboratório'
         type: choice
@@ -30,8 +35,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends acl grub-common grub-pc-bin grub-efi-amd64-bin xorriso mtools squashfs-tools qemu-system-x86 ovmf seabios python3-pil
-          if test -e /dev/kvm; then sudo setfacl -m "u:$USER:rw" /dev/kvm; fi
           df -h .
+          python3 tests/test_accelerator.py
           python3 tests/next/test_splash.py
           bash tests/install/test_ram
           python3 tests/install/test_runner.py
@@ -50,30 +55,22 @@ jobs:
         shell: bash
         run: |
           trap 'echo "::error::$(tail -18 vm.log 2>/dev/null | tr "\n" " " | cut -c1-1200)"' ERR
-          sudo setfacl -m "u:$USER:rw" /dev/kvm
-          test -w /dev/kvm
-          ZYOS_REQUIRE_KVM=1 python3 tests/next/boot.py uefi usb 2>&1 | tee -a vm.log
+          python3 tests/next/boot.py uefi usb 2>&1 | tee -a vm.log
       - name: QEMU BIOS · CD
         shell: bash
         run: |
           trap 'echo "::error::$(tail -18 vm.log 2>/dev/null | tr "\n" " " | cut -c1-1200)"' ERR
-          sudo setfacl -m "u:$USER:rw" /dev/kvm
-          test -w /dev/kvm
-          ZYOS_REQUIRE_KVM=1 python3 tests/next/boot.py bios cd 2>&1 | tee -a vm.log
+          python3 tests/next/boot.py bios cd 2>&1 | tee -a vm.log
       - name: QEMU UEFI · CD
         shell: bash
         run: |
           trap 'echo "::error::$(tail -18 vm.log 2>/dev/null | tr "\n" " " | cut -c1-1200)"' ERR
-          sudo setfacl -m "u:$USER:rw" /dev/kvm
-          test -w /dev/kvm
-          ZYOS_REQUIRE_KVM=1 python3 tests/next/boot.py uefi cd 2>&1 | tee -a vm.log
+          python3 tests/next/boot.py uefi cd 2>&1 | tee -a vm.log
       - name: QEMU BIOS · USB
         shell: bash
         run: |
           trap 'echo "::error::$(tail -18 vm.log 2>/dev/null | tr "\n" " " | cut -c1-1200)"' ERR
-          sudo setfacl -m "u:$USER:rw" /dev/kvm
-          test -w /dev/kvm
-          ZYOS_REQUIRE_KVM=1 python3 tests/next/boot.py bios usb 2>&1 | tee -a vm.log
+          python3 tests/next/boot.py bios usb 2>&1 | tee -a vm.log
       - name: Indicadores da VM
         if: always()
         run: |
@@ -102,7 +99,7 @@ jobs:
   install:
     needs: live
     if: >-
-      always() && !cancelled() && github.ref == 'refs/heads/engineering/alpha6-stability' &&
+      always() && !cancelled() && inputs.suite != 'response' && github.ref == 'refs/heads/engineering/alpha6-stability' &&
       (needs.live.result == 'success' || (github.event_name == 'workflow_dispatch' && inputs.reuse != ''))
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -124,35 +121,19 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           RUN: ${{ inputs.reuse || github.run_id }}
         run: |
-          [[ "$RUN" =~ ^[0-9]+$ ]]
-          info=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN")
-          jq -e '.head_branch=="engineering/alpha6-stability" and .path==".github/workflows/linux.yml" and (.event=="push" or .event=="workflow_dispatch")' <<<"$info"
-          sha=$(jq -r .head_sha <<<"$info")
-          git merge-base --is-ancestor "$sha" HEAD
+          python3 tests/test_accelerator.py
           bash tests/install/test_ram
-          # The original laboratory image predates the optional lock-screen preview fix.
-          if [[ $RUN == 51953136742 ]]; then
-            test "$sha" = 65f1c2064b5cbea143febad1dbbd5dfe11ed7105
-            echo "::notice::Teste da ISO histórica 65f1c20, não valida alterações posteriores na imagem"
-          else
-            git diff --exit-code "$sha" HEAD -- VERSION Makefile linux desktop assets boot apps
-          fi
-          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          bash tests/verify-candidate
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
           github-token: ${{ github.token }}
           run-id: ${{ inputs.reuse || github.run_id }}
           name: live-${{ steps.source.outputs.sha }}
           path: out/next
+      - run: bash tests/check-iso "${{ steps.source.outputs.sha }}"
       - name: Preparar disco descartável e kernel da mesma imagem
         working-directory: out/next
         run: |
-          sha256sum -c SHA256SUMS.txt
-          if [ -f join.sh ]; then bash join.sh; fi
-          sha256sum -c ISO-SHA256.txt
-          if [[ "${{ steps.source.outputs.sha }}" == 65f1c2064b5cbea143febad1dbbd5dfe11ed7105 ]]; then
-            echo 'b0bf4c0d89886fc95bc5ccad89c466f2bb3d7c144435cb4014d89b1be9e79fc6  ZyOS-1.0.0-alpha.6-x86_64.iso' | sha256sum -c -
-          fi
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends acl xorriso qt6-base-dev qemu-utils cpio gzip qemu-system-x86 seabios ovmf
           mkdir -p tree/live
@@ -163,11 +144,14 @@ jobs:
           FW: ${{ matrix.firmware }}
           ZYOS_REBOOTS: ${{ inputs.cycles || '0' }}
         run: |
-          sudo setfacl -m "u:$USER:rw" /dev/kvm
-          test -w /dev/kvm
           trap 'echo "::error::$(grep -E "LAB |Error:|Boot |Permission denied|error:" lab.log | tail -30 | tr "\n" " " | cut -c1-1700)"' ERR
           bash tests/install/run "$FW" 2>&1 | tee lab.log
-          echo "::notice::$(tail -25 lab.log | tr '\n' ' ' | cut -c1-1500)"
+          echo "::notice::$(grep -E 'LAB |Boot |ZYOS_INSTALL_PASS' lab.log | tail -32 | tr '\n' ' ' | cut -c1-1500)"
+      - if: always()
+        run: |
+          if [ -s lab.log ]; then
+            awk '/^ZYACCEL/ && ++n<=24 {print}' lab.log | paste -sd ' ' | sed 's/^/::notice::/'
+          fi
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -175,23 +159,41 @@ jobs:
           path: |
             out/next/install-*/*.png
             out/next/install-*/result.log
+            lab.log
           retention-days: 7
           if-no-files-found: warn
   response:
     needs: live
     if: >-
-      needs.live.result == 'success' && github.repository == 'Zybyte0retr0/ZyOS-Test' &&
+      always() && !cancelled() && inputs.suite != 'install' && inputs.cycles != '20' &&
+      (needs.live.result == 'success' || inputs.reuse != '') && github.repository == 'Zybyte0retr0/ZyOS-Test' &&
       github.ref == 'refs/heads/engineering/alpha6-stability'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    permissions:
+      actions: read
+      contents: read
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
+          fetch-depth: 0
           persist-credentials: false
+      - name: Conferir procedência e fontes da ISO
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.reuse || github.run_id }}
+        run: |
+          python3 tests/test_accelerator.py
+          bash tests/install/test_ram
+          bash tests/verify-candidate
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          name: live-${{ github.sha }}
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.reuse || github.run_id }}
+          name: live-${{ steps.source.outputs.sha }}
           path: out/next
+      - run: bash tests/check-iso "${{ steps.source.outputs.sha }}"
       - name: Comparar Alpha 5 e candidata na mesma máquina
         env:
           GH_TOKEN: ${{ github.token }}
@@ -199,8 +201,6 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y acl xorriso qemu-system-x86 seabios libx11-dev cpio gzip
-          sudo setfacl -m "u:$USER:rw" /dev/kvm
-          (cd out/next; sha256sum -c SHA256SUMS.txt; if [ -f join.sh ]; then bash join.sh; fi; sha256sum -c ISO-SHA256.txt)
           trap 'echo "::error::$(tail -10 response.log | tr "\n" " " | cut -c1-800)"' ERR
           bash tests/response/run 2>&1 | tee response.log
       - name: Registrar comparação e séries incompletas
@@ -211,6 +211,7 @@ jobs:
             grep '^|' out/next/RESPONSE.md | paste -sd ' ' | sed 's/^/::notice::/'
           fi
           if [ -f response.log ]; then
+            awk '/^ZYACCEL/ && ++n<=24 {print}' response.log | paste -sd ' ' | sed 's/^/::notice::/'
             awk '/ RESP (FAIL|APP|PANEL|ERROR|IDLE) / {print}' response.log | paste -sd ' ' | sed 's/^/::notice::/'
           fi
       - if: always()
@@ -224,8 +225,11 @@ jobs:
   gallery:
     # Only the branch gallery job can write approved filenames.
     needs: [live, install]
+    concurrency:
+      group: alpha6-gallery
+      cancel-in-progress: false
     if: >-
-      always() && !cancelled() && github.repository == 'Zybyte0retr0/ZyOS-Test' &&
+      always() && !cancelled() && inputs.suite != 'response' && github.repository == 'Zybyte0retr0/ZyOS-Test' &&
       github.ref == 'refs/heads/engineering/alpha6-stability' &&
       (needs.live.result == 'success' || inputs.reuse != '')
     runs-on: ubuntu-24.04
@@ -245,27 +249,9 @@ jobs:
           name: evidencias-${{ github.sha }}
           path: pictures/live
       - name: Arquivar apenas imagens de teste na branch de engenharia
-        run: |
-          set -eu
-          dest=docs/galeria/1.0.0/alpha6
-          mkdir -p "$dest"
-          for file in pictures/live/out/next/{bios-cd-early,uefi-usb-{desktop,files,launcher,terminal,chromium}}.png; do
-            if test -s "$file"; then install -m644 "$file" "$dest/"; fi
-          done
-          for fw in bios uefi; do
-            for page in welcome keyboard partition summary finished login desktop; do
-              file="pictures/install-$fw/install-$fw/$page.png"
-              test -s "$file" || file="pictures/install-$fw/$page.png"
-              if test -s "$file"; then install -m644 "$file" "$dest/$fw-$page.png"; fi
-            done
-          done
-          git add -- "$dest"
-          git diff --cached --quiet && exit 0
-          git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "Capturas do laboratório Alpha 6 · execução $GITHUB_RUN_ID [skip ci]"
-          # Only fast-forward. Preserve a newer engineering checkpoint and refuse conflicts.
-          git fetch origin refs/heads/engineering/alpha6-stability
-          git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com rebase FETCH_HEAD
-          git push origin HEAD:refs/heads/engineering/alpha6-stability
+        env:
+          IMAGE_RUN: ${{ inputs.reuse || github.run_id }}
+        run: bash tests/publish-gallery
   publish:
     needs: live
     if: (github.ref == 'refs/heads/main' || (github.ref == 'refs/heads/next/linux' && contains(github.event.head_commit.message, '[preview]'))) && github.event_name == 'push' && github.repository == 'Zybyte0retr0/ZyOS-Test'

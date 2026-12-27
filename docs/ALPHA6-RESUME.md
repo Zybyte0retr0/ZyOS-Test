@@ -11,3 +11,9 @@ Em 344b8f7 passou a regressão 0444 → 0600 e os sete testes do piloto. Execuç
 Próxima candidata incorpora o ajuste da prévia, captura de desktop antes do terminal e condição de primeira sessão. Files6 concluiu o ensaio com 50 mil itens. QA6 passou nos seis testes de contrato sem discos. Perf6 compilou o ping X11 e testa quadros renderizados com resposta a mensagem. Os resultados integrados dependem das execuções de instalação e response.
 
 A nova imagem é construída em [52158154964](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/52158154964) a partir de f641718. Para a rodada prolongada, use `gh workflow run linux.yml --ref engineering/alpha6-stability -f reuse=52158154964 -f cycles=20` depois de a matriz curta passar. O teste adicional usa apenas discos virtuais novos e o mesmo hash da imagem.
+
+## Recuperação em 27/12
+
+O remoto 8a8970d inclui 19ecff9. A fonte distribuída permanece f641718. A execução 52158154964 aprovou os quatro boots Live e a galeria. O artefato live-f64171848e7e411345e66fdefb6aa3472c856c78 (17995048265) contém a ISO de 1.955.690.496 bytes, SHA-256 3fd22071fbb33a70c4176e75e74f600ea23847efb4ad43d23e1a52f4fe57e862, disponível até 03/01/2027 19:24 UTC segundo o GitHub.
+
+Calamares concluiu BIOS e UEFI. A primeira partida independente e a segunda VM do benchmark pararam no acesso a /dev/kvm. A nova sonda verifica o dispositivo e a aceleração a cada processo. Também foram corrigidos a máscara de eventos Qt no ensaio e o controle de concorrência da galeria. Rodar `gh workflow run linux.yml --ref engineering/alpha6-stability -f reuse=52158154964 -f suite=all`. Aguardar aprovação de ambas as instalações antes de cycles=20.

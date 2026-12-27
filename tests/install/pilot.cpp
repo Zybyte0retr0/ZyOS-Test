@@ -57,7 +57,8 @@ public:
 private:
     int step = 0, ticks = 0;
     void advance() {
-        if (++ticks > (step >= 8 ? 600 : 100))
+        static const int scale = readFile("/proc/cmdline").contains("zyoslab_tcg=1") ? 4 : 1;
+        if (++ticks > (step >= 8 ? 600 : 100) * scale)
             failure(("ERROR page timeout " + QByteArray::number(step)).constData());
         QWidget *w = nullptr;
         for (auto *window : QApplication::topLevelWidgets())
