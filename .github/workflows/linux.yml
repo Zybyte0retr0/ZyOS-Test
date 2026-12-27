@@ -61,22 +61,22 @@ jobs:
         shell: bash
         run: |
           trap 'echo "::error::$(tail -18 vm.log 2>/dev/null | tr "\n" " " | cut -c1-1200)"' ERR
-          bash tests/with-kvm-group python3 tests/next/boot.py uefi usb 2>&1 | tee -a vm.log
+          ZYOS_RUNNER_KIND=${{ runner.environment }} bash tests/with-kvm-group python3 tests/next/boot.py uefi usb 2>&1 | tee -a vm.log
       - name: QEMU BIOS · CD
         shell: bash
         run: |
           trap 'echo "::error::$(tail -18 vm.log 2>/dev/null | tr "\n" " " | cut -c1-1200)"' ERR
-          bash tests/with-kvm-group python3 tests/next/boot.py bios cd 2>&1 | tee -a vm.log
+          ZYOS_RUNNER_KIND=${{ runner.environment }} bash tests/with-kvm-group python3 tests/next/boot.py bios cd 2>&1 | tee -a vm.log
       - name: QEMU UEFI · CD
         shell: bash
         run: |
           trap 'echo "::error::$(tail -18 vm.log 2>/dev/null | tr "\n" " " | cut -c1-1200)"' ERR
-          bash tests/with-kvm-group python3 tests/next/boot.py uefi cd 2>&1 | tee -a vm.log
+          ZYOS_RUNNER_KIND=${{ runner.environment }} bash tests/with-kvm-group python3 tests/next/boot.py uefi cd 2>&1 | tee -a vm.log
       - name: QEMU BIOS · USB
         shell: bash
         run: |
           trap 'echo "::error::$(tail -18 vm.log 2>/dev/null | tr "\n" " " | cut -c1-1200)"' ERR
-          bash tests/with-kvm-group python3 tests/next/boot.py bios usb 2>&1 | tee -a vm.log
+          ZYOS_RUNNER_KIND=${{ runner.environment }} bash tests/with-kvm-group python3 tests/next/boot.py bios usb 2>&1 | tee -a vm.log
       - name: Indicadores da VM
         if: always()
         run: |
@@ -149,6 +149,7 @@ jobs:
         shell: bash
         env:
           FW: ${{ matrix.firmware }}
+          ZYOS_RUNNER_KIND: ${{ runner.environment }}
           ZYOS_REBOOTS: ${{ inputs.cycles || '0' }}
         run: |
           trap 'echo "::error::$(grep -E "LAB |Error:|Boot |Permission denied|error:" lab.log | tail -30 | tr "\n" " " | cut -c1-1700)"' ERR
@@ -213,7 +214,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y acl xorriso qemu-system-x86 seabios libx11-dev cpio gzip
           trap 'echo "::error::$(tail -10 response.log | tr "\n" " " | cut -c1-800)"' ERR
-          ZYOS_BENCH_TCG=${{ inputs.bench_tcg && '1' || '0' }} bash tests/response/run 2>&1 | tee response.log
+          ZYOS_RUNNER_KIND=${{ runner.environment }} ZYOS_BENCH_TCG=${{ inputs.bench_tcg && '1' || '0' }} bash tests/response/run 2>&1 | tee response.log
       - name: Registrar comparação e séries incompletas
         if: always()
         run: |

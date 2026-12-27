@@ -30,3 +30,5 @@ gh workflow run linux.yml --ref engineering/alpha6-stability -f reuse=5215815496
 ```
 
 1a9b6a4 está no remoto. Comparação KVM em [52177210156](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/52177210156). A nova matriz curta usa interação reversível com o campo de senha, confirmação das etapas SDDM e Wayland, ciclo estático, vídeo e persistência do widget no mesmo disco. Foram aprovados localmente 12 testes do controlador e seis da validação EFI. Consultar as anotações dos jobs antes da rodada de 20 ciclos.
+
+Em 59aced1 começou 52177349319. A sonda de 52177210156 revelou ausência de permissão individual logo após o ioctl. A troca de grupo com sudo -g não ocorreu. O runner e o QEMU continuaram com UID 1001 e GID 1001, o dispositivo manteve inode 627 e GID 993. A nova tentativa usa associação padrão do usuário runner ao grupo kvm no executor descartável, com verificação do GID e UID antes de iniciar o processo. Nenhuma mudança na ISO.

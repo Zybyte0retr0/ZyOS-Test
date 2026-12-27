@@ -1,19 +1,25 @@
 #!/bin/bash
-# Use the runner's normal KVM group for the test process. Never launch a VM as root.
+# Only GitHub-hosted, disposable runners. Leave device ownership and global modes intact.
 set -euo pipefail
 [[ $# -gt 0 && $EUID != 0 ]]
-if [[ ${GITHUB_ACTIONS:-} != true || ! -c /dev/kvm || $(stat -c %G /dev/kvm) != kvm ]]; then
+if [[ ${GITHUB_ACTIONS:-} != true || ${ZYOS_RUNNER_KIND:-} != github-hosted ||
+      ! -c /dev/kvm || $(stat -c %G /dev/kvm) != kvm ]]; then
     exec "$@"
 fi
 user=$(id -un)
 gid=$(stat -c %g /dev/kvm)
 if [[ " $(id -G) " == *" $gid "* ]]; then exec "$@"; fi
 printf 'ZYACCEL runner uid=%s device_gid=%s\n' "$EUID" "$gid"
-# Use sudo's runas-group support, scoped to this command, preserving only the test switches.
-group=(sudo -n -u "$user" -g kvm --)
-if [[ $("${group[@]}" id -g) == "$gid" && $("${group[@]}" id -u) == "$EUID" ]]; then
-    exec "${group[@]}" env GITHUB_ACTIONS=true ZYOS_REBOOTS="${ZYOS_REBOOTS:-0}" \
-        ZYOS_BENCH_TCG="${ZYOS_BENCH_TCG:-0}" ZYOS_REQUIRE_KVM="${ZYOS_REQUIRE_KVM:-0}" "$@"
+# A supplementary device ACL disappears on this runner after KVM_CREATE_VM.
+# Enroll the job account in the device's existing group. sg refreshes credentials
+# in a child shell without changing the UID or granting access to other accounts.
+if [[ $user == runner && $gid != 0 ]] && command -v sg >/dev/null &&
+   sudo -n usermod -aG kvm "$user" &&
+   [[ $(sg kvm -c 'id -g') == "$gid" && $(sg kvm -c 'id -u') == "$EUID" ]]; then
+    # sg uses /bin/sh. Quote each argument without interpolating shell fragments.
+    cmd=$(python3 -c 'import shlex,sys; print(shlex.join(sys.argv[1:]))' "$@")
+    unset GH_TOKEN GITHUB_TOKEN
+    exec sg kvm -c "exec $cmd"
 fi
 echo 'ZYACCEL grupo kvm indisponível, mantendo a identidade original para a sonda' >&2
 exec "$@"
