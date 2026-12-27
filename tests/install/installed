@@ -142,7 +142,7 @@ if [[ ${2:-} == alternate || ${2:-} == original ]]; then
 fi
 # Interact with the unmodified SDDM greeter and the already running Plasma.
 # A serial login alone is never evidence of a graphical session.
-if [[ $1 == default ]]; then
+if [[ $1 == default || $1 == widgets ]]; then
     active_session() { loginctl show-seat seat0 -p ActiveSession --value; }
     session_property() { loginctl show-session "$sid" -p "$1" --value; }
     for attempt in {1..90}; do
@@ -171,9 +171,23 @@ if [[ $1 == default ]]; then
     [[ -n $sid && $(session_property Name) == labuser && $(session_property Type) == wayland ]]
     [[ $(desktop_bus) == *n=1* ]]
     plasma=$(pgrep -u labuser -x plasmashell)
+    mark session-responsive
     sleep 4
     mark desktop-ready
     sleep 3
+    personal() {
+        runuser -u labuser -- env HOME=/home/labuser XDG_RUNTIME_DIR="/run/user/$account" \
+            DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$account/bus" \
+            /usr/local/bin/zyos-lab-personalization "$1"
+    }
+    if [[ $1 == widgets ]]; then
+        personal verify
+        mark widget-persisted-removed
+    elif [[ $2 == widgets ]]; then
+        personal prepare
+        mark motion-prepared
+        sleep 8
+    fi
     loginctl lock-session "$sid"
     for attempt in {1..30}; do
         if [[ $(session_property LockedHint) == yes ]] &&
@@ -184,13 +198,19 @@ if [[ $1 == default ]]; then
     [[ $(active_session) == "$sid" && $(session_property LockedHint) == yes ]]
     pgrep -u labuser -f 'kscreenlocker_greet' >/dev/null
     mark screen-locked
-    for attempt in {1..40}; do
+    for attempt in {1..400}; do
         if [[ $(session_property LockedHint) == no ]]; then break; fi
-        sleep 1
+        sleep .1
     done
     [[ $(active_session) == "$sid" && $(session_property LockedHint) == no ]]
     [[ $(pgrep -u labuser -x plasmashell) == "$plasma" && $(desktop_bus) == *n=1* ]]
     mark screen-unlocked
+    if [[ $2 == widgets ]]; then
+        personal restore
+        sleep 2
+        ! pgrep -u labuser -f '^.*/kscreenlocker_greet( |$)' >/dev/null || exit 1
+        mark motion-restored
+    fi
 fi
 sync
 mark done

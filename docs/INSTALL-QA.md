@@ -66,3 +66,9 @@ virtual de caracteres especiais usa teclas comuns aos layouts brasileiro e
 americano. A certificação de um teclado ABNT2 físico, o particionamento manual,
 a suspensão, a instalação com outros sistemas presentes e a compatibilidade
 de hardware requerem ensaios específicos.
+
+### Ensaio com 20 reinicializações extras
+
+O primeiro ciclo extra verifica o widget persistido. No login anterior, a conta descartável importou um vídeo sintético mudo com duas cores e adicionou um relógio pelo Plasma. No bloqueio o QMP precisa observar pelo menos duas alternâncias das cores antes da digitação. O teste restaura a configuração, confere o fim do processo do bloqueador e, após reiniciar, confere e remove o relógio. A seleção por diálogo, posicionamento, bateria e suspensão são verificações independentes. A execução padrão preserva o bloqueio estático.
+
+O tempo de login vai do envio do Enter à resposta do painel. O tempo de desbloqueio termina quando a sessão anterior volta a responder ao teste, com amostragem de 100 ms do estado do bloqueio. O QMP só recebe quadros de uma conta de laboratório. Os quadros de cor ficam no diretório privado e são apagados antes de enviar qualquer tecla. O arquivo keys.json contém somente o nome Qt do plugin. A credencial aleatória nasce dentro do diretório temporário 0700. Nunca arquive o diretório, o disco nem o log interno do instalador.

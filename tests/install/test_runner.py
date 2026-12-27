@@ -50,6 +50,12 @@ class RunnerTests(unittest.TestCase):
             self.assertEqual(serial.until("installed", 1), {"installed"})
         self.assertNotIn("private", log.getvalue())
 
+    def test_video_samples(self):
+        for pixel, expected in [(b"\xff\0\0", 255), (b"\0\0\xff", -255)]:
+            self.assertEqual(runner.dominant(b"P6\n2 1\n255\n" + pixel * 2), expected)
+        with self.assertRaises(ValueError):
+            runner.dominant(b"P6\n2 2\n255\n")
+
     def test_keyboard_special_characters(self):
         self.assertEqual(list(runner.key_sequence(b'A1!@x')),
                          [['shift', 'a'], ['1'], ['shift', '1'], ['shift', '2'], ['x'], ['ret']])
@@ -67,12 +73,15 @@ class RunnerTests(unittest.TestCase):
         for alternate in (False, True):
             tty = Mock()
             stages = ["first", "update"] + (["alternate", "original"] if alternate else [])
-            stages += ["default"] + ["cycle"] * 20
+            stages += ["default", "widgets"] + ["cycle"] * 19
             reports = [{"boot-id " + str(i)} for i in range(len(stages))]
             if not alternate:
                 reports[1].add("no-alternate-available")
             reports[stages.index("default")].update(
                 ("greeter-ready", "desktop-ready", "screen-locked", "screen-unlocked"))
+            reports[stages.index("widgets")].update(reports[stages.index("default")] - {"boot-id " + str(stages.index("default"))})
+            reports[stages.index("widgets")].add("widget-persisted-removed")
+            reports[stages.index("default")].update(("motion-prepared", "motion-restored"))
             tty.until.side_effect = reports
             with patch("sys.stdout", new_callable=io.StringIO):
                 runner.installed(tty, b"", "uefi", 20, Mock())

@@ -67,6 +67,15 @@ def command(work, firmware, live):
     return args
 
 
+def dominant(frame):
+    header, dimensions, depth, pixels = frame.split(b"\n", 3)
+    width, height = map(int, dimensions.split())
+    if (header, depth) != (b"P6", b"255") or len(pixels) != 3 * width * height:
+        raise ValueError("Quadro inválido")
+    diffs = [pixels[i] - pixels[i+2] for i in range(0, len(pixels), 3*137)]
+    return sum(diffs) / len(diffs)
+
+
 class Display:
     """QMP over a private socket. No frame is taken while a password is entered."""
     def __init__(self, work, dest):
@@ -74,6 +83,10 @@ class Display:
         self.dest = dest
 
     def handle(self, label, password):
+        if label == "motion-prepared":
+            self.motion = True
+        if label in ("session-responsive", "screen-unlocked") and hasattr(self, "submitted"):
+            print(f"LAB {label}-observed-ms {round((time.monotonic()-self.submitted)*1000)}")
         if label not in ("greeter-ready", "desktop-ready", "screen-locked"):
             return
         with socket.socket(socket.AF_UNIX) as sock:
@@ -97,8 +110,26 @@ class Display:
                     frame = self.work / (name + ".png")
                     request("screendump", filename=str(frame), format="png")
                     shutil.copyfile(frame, self.dest / frame.name)
+                if label == "screen-locked" and getattr(self, "motion", False):
+                    path = self.work / "private.ppm"
+                    samples = []
+                    try:
+                        for _ in range(18):
+                            request("screendump", filename=str(path))
+                            delta = dominant(path.read_bytes())
+                            if abs(delta) > 25:
+                                samples.append(delta > 0)
+                            time.sleep(.16)
+                    finally:
+                        path.unlink(missing_ok=True)
+                    self.motion = False
+                    if sum(a != b for a, b in zip(samples, samples[1:])) < 2:
+                        raise RuntimeError("Não foi confirmado o loop de vídeo no bloqueio")
+                    print("LAB motion-frames-confirmed")
                 if label != "desktop-ready":
                     for keys in key_sequence(password):
+                        if keys == ["ret"]:
+                            self.submitted = time.monotonic()
                         request("send-key", keys=[dict(type="qcode", data=k) for k in keys],
                                 **{"hold-time": 40})
                         time.sleep(.1)
@@ -187,6 +218,8 @@ class Serial:
 
 def installed(tty, password, firmware, cycles, display):
     stages = ["first", "update", "default"] + ["cycle"] * cycles
+    if cycles:
+        stages[3] = "widgets"
     boot_ids = set()
     index = 0
     while index < len(stages):
@@ -197,10 +230,14 @@ def installed(tty, password, firmware, cycles, display):
         # The update may discover a second kernel. Try that entry on the next boot.
         next_arg = "alternate" if stage == "update" else following
         tty.send(f"sudo -n /usr/local/sbin/zyos-lab {stage} {next_arg} {firmware}".encode())
-        if stage == "default":
+        if stage in ("default", "widgets"):
             seen = tty.until("done", 330, lambda event: display.handle(event, password))
             if not {"greeter-ready", "desktop-ready", "screen-locked", "screen-unlocked"} <= seen:
                 raise RuntimeError("Sessão gráfica incompleta")
+            if stage == "widgets" and "widget-persisted-removed" not in seen:
+                raise RuntimeError("Persistência de widget não confirmada")
+            if following == "widgets" and not {"motion-prepared", "motion-restored"} <= seen:
+                raise RuntimeError("Teste de personalização incompleto")
         else:
             seen = tty.until("done", 1800 if stage == "update" else 120)
         ids = {s for s in seen if s.startswith("boot-id ")}
