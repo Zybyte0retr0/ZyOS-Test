@@ -2,6 +2,10 @@ name: ZyOS Linux
 on:
   workflow_dispatch:
     inputs:
+      audit:
+        description: 'ID de uma instalação concluída para auditar os logs sem reiniciar VMs. Deixe reuse vazio.'
+        type: string
+        required: false
       reuse:
         description: 'Run ID para reutilizar uma ISO com as mesmas fontes'
         required: false
@@ -27,8 +31,38 @@ on:
 permissions:
   contents: read
 jobs:
+  audit:
+    if: inputs.audit != '' && github.ref == 'refs/heads/engineering/alpha6-stability'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Conferir origem dos registros
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.audit }}
+        run: |
+          [[ $RUN =~ ^[0-9]+$ ]]
+          api=repos/$GITHUB_REPOSITORY/actions/runs/$RUN
+          gh api "$api" | jq -e '.head_branch=="engineering/alpha6-stability" and .path==".github/workflows/linux.yml" and .status=="completed" and .event=="workflow_dispatch"'
+          gh api "$api/jobs" | jq -e '[.jobs[]|select(.conclusion=="success")|.name] | contains(["install (bios)", "install (uefi)"])'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.audit }}
+          pattern: 'install-*'
+          path: records
+      - name: Verificar sequência, acelerador e identificadores de boot
+        env:
+          CYCLES: ${{ inputs.cycles }}
+        run: python3 tests/install/audit.py records "$CYCLES"
   live:
-    if: inputs.reuse == ''
+    if: inputs.reuse == '' && inputs.audit == ''
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -105,7 +139,7 @@ jobs:
   install:
     needs: live
     if: >-
-      always() && !cancelled() && inputs.suite != 'response' && github.ref == 'refs/heads/engineering/alpha6-stability' &&
+      always() && !cancelled() && inputs.audit == '' && inputs.suite != 'response' && github.ref == 'refs/heads/engineering/alpha6-stability' &&
       (needs.live.result == 'success' || (github.event_name == 'workflow_dispatch' && inputs.reuse != ''))
     runs-on: ubuntu-24.04
     timeout-minutes: ${{ inputs.cycles == '20' && 230 || 75 }}
@@ -176,7 +210,7 @@ jobs:
   response:
     needs: live
     if: >-
-      always() && !cancelled() && inputs.suite != 'install' && inputs.cycles != '20' &&
+      always() && !cancelled() && inputs.audit == '' && inputs.suite != 'install' && inputs.cycles != '20' &&
       (needs.live.result == 'success' || inputs.reuse != '') && github.repository == 'Zybyte0retr0/ZyOS-Test' &&
       github.ref == 'refs/heads/engineering/alpha6-stability'
     runs-on: ubuntu-24.04
@@ -243,7 +277,7 @@ jobs:
       group: alpha6-gallery
       cancel-in-progress: false
     if: >-
-      always() && !cancelled() && inputs.suite != 'response' && github.repository == 'Zybyte0retr0/ZyOS-Test' &&
+      always() && !cancelled() && inputs.audit == '' && inputs.suite != 'response' && github.repository == 'Zybyte0retr0/ZyOS-Test' &&
       github.ref == 'refs/heads/engineering/alpha6-stability' &&
       (needs.live.result == 'success' || inputs.reuse != '')
     runs-on: ubuntu-24.04
