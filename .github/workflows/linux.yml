@@ -14,7 +14,7 @@ on:
   push:
     branches: [engineering/alpha6-stability, main, next/linux, claude/nifty-volta-0xuzb6, feature/black-glass-design, 'engenharia/linux-*']
   pull_request:
-    paths: ['VERSION','Makefile','assets/**','scripts/**','docs/RELEASE-NOTES.md','linux/**','apps/**','boot/**','desktop/**','tests/next/**','.github/workflows/linux.yml']
+    paths: ['VERSION','Makefile','assets/**','scripts/**','docs/RELEASE-NOTES.md','linux/**','apps/**','boot/**','desktop/**','tests/next/**','tests/install/**','tests/response/**','.github/workflows/linux.yml']
 permissions:
   contents: read
 jobs:
@@ -33,6 +33,9 @@ jobs:
           if test -e /dev/kvm; then sudo setfacl -m "u:$USER:rw" /dev/kvm; fi
           df -h .
           python3 tests/next/test_splash.py
+          python3 tests/install/test_runner.py
+          python3 tests/next/test_performance.py
+          python3 tests/next/test_personalization.py
           make theme-check
       - name: Gerar o sistema Live e verificar o catálogo
         shell: bash
@@ -162,6 +165,38 @@ jobs:
             out/next/install-*/result.log
           retention-days: 7
           if-no-files-found: warn
+  response:
+    needs: live
+    if: >-
+      needs.live.result == 'success' && github.repository == 'Zybyte0retr0/ZyOS-Test' &&
+      github.ref == 'refs/heads/engineering/alpha6-stability'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: live-${{ github.sha }}
+          path: out/next
+      - name: Comparar Alpha 5 e candidata na mesma máquina
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y acl xorriso qemu-system-x86 seabios libx11-dev cpio gzip
+          sudo setfacl -m "u:$USER:rw" /dev/kvm
+          (cd out/next; sha256sum -c SHA256SUMS.txt; if [ -f join.sh ]; then bash join.sh; fi; sha256sum -c ISO-SHA256.txt)
+          trap 'echo "::error::$(tail -10 response.log | tr "\n" " " | cut -c1-800)"' ERR
+          bash tests/response/run 2>&1 | tee response.log
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: response
+          path: response.log
+          retention-days: 7
   gallery:
     needs: [live, install]
     if: >-

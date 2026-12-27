@@ -1,0 +1,69 @@
+#!/usr/bin/python3 -I
+"""Disposable Plasma session, not included in the distributable ISO."""
+import os
+from pathlib import Path
+import subprocess as sp
+import time
+
+if os.geteuid() == 0 or Path('/sys/class/dmi/id/product_name').read_text().strip() != 'ZyOS-QA':
+    raise SystemExit(2)
+with open('/dev/ttyS0', 'w') as port:
+    def mark(*args):
+        print('RESP', *args, file=port, flush=True)
+
+    def ticks():
+        values = list(map(int, Path('/proc/stat').read_text().splitlines()[0].split()[1:9]))
+        return sum(values), values[3] + values[4]
+
+    def bench(cmd):
+        start = time.monotonic_ns()
+        with sp.Popen(cmd, stdout=sp.DEVNULL, stderr=sp.DEVNULL) as app:
+            result = sp.run(['/opt/zy-ping', str(app.pid)])
+            elapsed = (time.monotonic_ns() - start) // 1000000
+            try:
+                app.wait(timeout=3)
+            except sp.TimeoutExpired:
+                app.kill()
+            if result.returncode:
+                return None
+            return elapsed
+
+    try:
+        mark('SESSION', os.getenv('XDG_SESSION_TYPE', 'unknown'))
+        for _ in range(30):
+            reply = sp.run(['dbus-send', '--session', '--print-reply=literal',
+                '--dest=org.kde.plasmashell', '/PlasmaShell', 'org.kde.PlasmaShell.evaluateScript',
+                'string:print("n=" + panels().length)'], capture_output=True, timeout=5)
+            if b'n=1' in reply.stdout:
+                break
+            time.sleep(.2)
+        else:
+            raise RuntimeError('Plasma')
+        mark('PANEL')
+        time.sleep(12)
+        a, b = ticks()
+        time.sleep(5)
+        c, d = ticks()
+        mem = {row.split(':')[0]: int(row.split()[1]) for row in Path('/proc/meminfo').read_text().splitlines()
+               if row.startswith(('MemAvailable:', 'MemTotal:'))}
+        mark('IDLE', (mem['MemTotal'] - mem['MemAvailable']) // 1024, round(100 * (1 - (d-b)/(c-a)), 2))
+        if Path('/sys/class/dmi/id/product_version').read_text().strip() == 'Apps':
+            os.environ.update(QT_QPA_PLATFORM='xcb', GDK_BACKEND='x11')
+            commands = [['konsole', '--separate'], ['kate', '-n'], ['dolphin', '--new-window'],
+                        ['chromium', '--ozone-platform=x11', '--no-first-run', '--no-default-browser-check',
+                         '--user-data-dir=/tmp/zy-profile', '--disable-background-networking',
+                         '--password-store=basic', 'data:text/html,<title>CEZBYTE</title>'],
+                        ['systemsettings'], ['zyos-developer'], ['plasma-systemmonitor']]
+            for cmd in commands:
+                samples = []
+                for _ in range(11):
+                    result = bench(cmd)
+                    if result is None:
+                        break
+                    samples.append(result)
+                    time.sleep(.3)
+                mark('APP', cmd[0], *samples)
+        mark('DONE')
+    except Exception as err:
+        mark('ERROR', type(err).__name__)
+        raise
