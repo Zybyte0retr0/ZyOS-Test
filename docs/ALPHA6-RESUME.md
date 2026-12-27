@@ -1,5 +1,13 @@
 # Retomada Alpha 6
 
+## Fechamento da candidata f641718
+
+[Resultado consolidado](ALPHA6-FINAL.md). O último push de laboratório foi 0e2c759. A galeria mais recente é f9d451c. Nenhuma nova ISO foi necessária. Em 52178586568 passaram 25 boots por disco, incluindo 20 ciclos extras. Em 52181309082 a auditoria dos logs confirmou as duas sequências, inclusive os tempos de cada ciclo que excediam o limite de 4.096 bytes das anotações. Os dados estão em docs/evidencias/alpha6. As oito sessões de 52179925038 foram confirmadas com os dois marcadores de saída e as medições recuperadas. Não há workflows de QA desta rodada em aberto.
+
+Para conferir o ponto publicado use `git log -1 --oneline`, `git ls-remote origin refs/heads/engineering/alpha6-stability` e `gh run view 52181309082`. Próximo ponto técnico em equipamento disponível e autorizado, seguindo [a matriz de hardware](HARDWARE-COMPATIBILITY.md). Comece pela tecla AB11 em teclado físico e pelo renderizador do KWin. Sem gravação em disco físico nesta rodada. Mantenha aberta a ressalva da legenda de particionamento na área protegida do instalador.
+
+## Histórico de retomadas
+
 Branch exclusiva `engineering/alpha6-stability`. Checkpoint remoto 71d5fc5, galeria d284094 integrada sem descarte. Recuperados tests/response, tests/next/files.py, workflow e SESSION-PERFORMANCE.md. Install Resume em aa930a9, vídeo em 64e4882. Hardware e identidade em 588722c e 4a36df1.
 
 Execução 51953136742, fonte 65f1c20. Quatro boots Live e galeria aprovados. Artefato 17914781594, 1.955.706.880 bytes, SHA-256 b0bf4c0d89886fc95bc5ccad89c466f2bb3d7c144435cb4014d89b1be9e79fc6. BIOS e UEFI interrompidos em truncate ram.img com Permission denied antes de iniciar a VM. O cp repassava o modo de leitura da mídia. tests/install/prepare-ram cria cópia exclusiva 0600 em pasta 0700 do executor. Verificar com `bash tests/install/test_ram`. Repetir só laboratório com `gh workflow run linux.yml --ref engineering/alpha6-stability -f reuse=51953136742`. Essa imagem histórica permite testar o laboratório. O ajuste posterior de prévia do vídeo exige nova candidata.

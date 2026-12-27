@@ -12,6 +12,8 @@ O ZyOS Linux usa Debian 13, Plasma 6 e ferramentas próprias da CEZBYTE. A image
 
 A [imagem de engenharia](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/52158154964/artifacts/17995048265) vem do código `f641718`. O download temporário do Actions exige login e expira em 3 de janeiro de 2027. A ISO tem 1.955.690.496 bytes. Extraia o arquivo ZIP antes de [conferir o SHA-256](docs/evidencias/alpha6/SHA256SUMS.txt). O [relatório de validação](docs/TEST-REPORT.md) trata separadamente o boot Live, o instalador e o sistema em disco virtual. Use somente em VM descartável. A Alpha 5 continua disponível nas Releases.
 
+**[Resultado da estabilização](docs/ALPHA6-FINAL.md)** · A candidata completou 20 reinicializações consecutivas em BIOS e 20 em UEFI, em discos virtuais separados. Confira [tempos de login, abertura de aplicativos e consumo de memória](docs/PERFORMANCE-REPORT.md). A validação física continua pendente.
+
 - O menu oferece ZyScript, Zynsole e Zyrchives. Os comandos `kate`, `konsole` e `dolphin` continuam disponíveis.
 - Consulte os [testes de arquivos](docs/ZYRCHIVES.md), a [política de autenticação](docs/AUTHENTICATION.md) e as [opções de personalização](docs/PERSONALIZATION.md).
 - [Veja as capturas reais](docs/galeria/1.0.0/alpha6/) e [acompanhe o trabalho pendente](docs/ALPHA6-RESUME.md).

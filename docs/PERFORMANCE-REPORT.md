@@ -1,5 +1,27 @@
 # Desempenho da candidata Alpha 6
 
+## Resistência da Alpha 6 instalada · KVM
+
+Os vinte ciclos após a preparação de cada disco incluem SDDM, Plasma e bloqueio estático. O p95 é a 19ª observação em ordem crescente. Os jobs usam executores distintos. A diferença entre firmwares não demonstra vantagem de um sobre o outro.
+
+| Firmware | Prompt mediana / p95 (s) | Login mediana / p95 (ms) | Desbloqueio mediana / p95 (ms) |
+|---|---:|---:|---:|
+| [BIOS](evidencias/alpha6/52178586568-bios.md) | 21,2 / 21,5 | 2.691 / 2.789 | 575 / 579 |
+| [UEFI](evidencias/alpha6/52178586568-uefi.md) | 14,0 / 14,2 | 2.905 / 3.101 | 584,5 / 594 |
+
+## Sistema instalado · TESTADA EM VM
+
+[Sessões pareadas](evidencias/alpha6/52179925038-sessions.md) antes da manutenção em dois discos BIOS, mesmo executor KVM. A primeira sessão é uma observação. As seguintes são medianas de três novas partidas com o mesmo usuário em cada disco. Ordem fixa da Alpha 5 para a Alpha 6. Não há base para extrapolar diferenças pequenas. O prompt é serial, o login vai de Enter à resposta do Plasma e o desbloqueio exige o retorno da sessão.
+
+| Operação | Alpha 5 | Alpha 6 | Diferença | Melhoria |
+|---|---:|---:|---:|---:|
+| Prompt (s) · primeira sessão | 17.1 | 16.5 | -0.6 | +3.51% |
+| Prompt (s) · seguintes | 17.6 | 17.4 | -0.2 | +1.14% |
+| Login (ms) · primeira sessão | 5350 | 5484 | +134 | -2.50% |
+| Login (ms) · seguintes | 2630 | 2605 | -25 | +0.95% |
+| Desbloqueio (ms) · primeira sessão | 585 | 589 | +4 | -0.68% |
+| Desbloqueio (ms) · seguintes | 587 | 593 | +6 | -1.02% |
+
 ## Alpha 5 e Alpha 6 em Live · TESTADA EM VM
 
 [Comparativo 52178842432](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/52178842432) em KVM no mesmo runner, 2 vCPUs, 4 GiB, VirtIO sem 3D, sem rede. Cinco boots por versão em ordem alternada, com o kernel e o initramfs de cada ISO carregados diretamente. Boot até painel mede a resposta do Plasma via D-Bus. RAM é a diferença entre MemTotal e MemAvailable. CPU, pressão de memória e leitura do CD são observações de cinco segundos em repouso, após 12 segundos de espera. Medianas zero não indicam inatividade permanente.

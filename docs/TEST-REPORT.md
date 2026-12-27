@@ -1,5 +1,18 @@
 # Relatório de validação · ZyOS Linux
 
+## Resistência · TESTADA EM VM
+
+[Rodada de 20 reinicializações por firmware](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/52178586568) aprovada. A [auditoria independente](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/52181309082) confirmou KVM, um disco por firmware, 25 identificadores distintos em cada VM instalada e 21 sessões gráficas por VM. Em cada sequência houve cinco boots de preparação e vinte ciclos adicionais. Os arquivos abaixo registram cada partida e o SHA-256 do log original.
+
+| Firmware | Ciclos aprovados | Prompt serial | Login gráfico | Desbloqueio estático |
+|---|---:|---:|---:|---:|
+| [BIOS](evidencias/alpha6/52178586568-bios.md) | 20/20 | 21,2 s | 2.691 ms | 575 ms |
+| [UEFI](evidencias/alpha6/52178586568-uefi.md) | 20/20 | 14,0 s | 2.905 ms | 584,5 ms |
+
+Medianas somente dos ciclos 1 a 20. Todos os ciclos exigiram confirmação de login, resposta do painel, desbloqueio, serviços sem falha e arquivo persistente, com código de saída zero. O primeiro ciclo também verificou e removeu o relógio criado no quinto boot. Os tempos de prompt incluem o reinício desde a confirmação da etapa anterior. Não correspondem ao tempo até o desktop.
+
+Na [comparação instalada corrigida](evidencias/alpha6/52179925038-sessions.md), os dois marcadores de conclusão, quatro logins e quatro desbloqueios por versão foram verificados. A tentativa 52179430526 foi descartada porque a Alpha 5 não continha o catálogo da Alpha 6 e o status do pipe não refletiu o erro. A correção preserva as verificações da candidata.
+
 ## Aplicativos e sessões
 
 Na [prova complementar 52178999491](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/52178999491), os dois jobs registraram window-ok para zynsole, zyscript, zyrchives e chromium após a autenticação e os desbloqueios. Cada lançador exige janela desenhada e resposta ao ping EWMH. Leia os seis boots em [BIOS](evidencias/alpha6/52178999491-bios.md) e [UEFI](evidencias/alpha6/52178999491-uefi.md). A galeria f9d451c contém as capturas de login e do desktop desta execução. No Live, a [comparação independente](PERFORMANCE-REPORT.md) confirmou as 176 amostras de abertura no conjunto das duas versões, incluindo o menu.
