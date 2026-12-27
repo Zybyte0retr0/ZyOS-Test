@@ -1,0 +1,19 @@
+#!/bin/bash
+# Use the runner's normal KVM group for the test process. Never launch a VM as root.
+set -euo pipefail
+[[ $# -gt 0 && $EUID != 0 ]]
+if [[ ${GITHUB_ACTIONS:-} != true || ! -c /dev/kvm || $(stat -c %G /dev/kvm) != kvm ]]; then
+    exec "$@"
+fi
+user=$(id -un)
+gid=$(stat -c %g /dev/kvm)
+if [[ " $(id -G) " == *" $gid "* ]]; then exec "$@"; fi
+printf 'ZYACCEL runner uid=%s device_gid=%s\n' "$EUID" "$gid"
+# Use sudo's runas-group support, scoped to this command, preserving only the test switches.
+group=(sudo -n -u "$user" -g kvm --)
+if [[ $("${group[@]}" id -g) == "$gid" && $("${group[@]}" id -u) == "$EUID" ]]; then
+    exec "${group[@]}" env GITHUB_ACTIONS=true ZYOS_REBOOTS="${ZYOS_REBOOTS:-0}" \
+        ZYOS_BENCH_TCG="${ZYOS_BENCH_TCG:-0}" ZYOS_REQUIRE_KVM="${ZYOS_REQUIRE_KVM:-0}" "$@"
+fi
+echo 'ZYACCEL grupo kvm indisponível, mantendo a identidade original para a sonda' >&2
+exec "$@"

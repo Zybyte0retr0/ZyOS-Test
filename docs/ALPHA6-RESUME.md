@@ -17,3 +17,14 @@ A nova imagem é construída em [52158154964](https://github.com/Zybyte0retr0/Zy
 O remoto 8a8970d inclui 19ecff9. A fonte distribuída permanece f641718. A execução 52158154964 aprovou os quatro boots Live e a galeria. O artefato live-f64171848e7e411345e66fdefb6aa3472c856c78 (17995048265) contém a ISO de 1.955.690.496 bytes, SHA-256 3fd22071fbb33a70c4176e75e74f600ea23847efb4ad43d23e1a52f4fe57e862, disponível até 03/01/2027 19:24 UTC segundo o GitHub.
 
 Calamares concluiu BIOS e UEFI. A primeira partida independente e a segunda VM do benchmark pararam no acesso a /dev/kvm. A nova sonda verifica o dispositivo e a aceleração a cada processo. Também foram corrigidos a máscara de eventos Qt no ensaio e o controle de concorrência da galeria. Rodar `gh workflow run linux.yml --ref engineering/alpha6-stability -f reuse=52158154964 -f suite=all`. Aguardar aprovação de ambas as instalações antes de cycles=20.
+
+## Estabilização após 52163127798
+
+Remoto recuperado em a87c5f5. As fontes da ISO f641718 continuam idênticas. O manifesto e o hash independente passaram nas três VMs. O boot do disco, a persistência e a instalação ocorreram em BIOS e UEFI. BIOS chegou ao quinto boot e à tela SDDM, mas a asserção da sessão falhou. UEFI carregou o kernel anterior 6.12.121 e parou no pipeline de efibootmgr com 141. A sonda KVM abriu o dispositivo e o QEMU recebeu EACCES. Sem comparação válida nessa rodada.
+
+Checkpoint fa3dfaf enviado. A regressão do consumidor que encerra a leitura cedo reproduziu PIPESTATUS 141 0. A correção testa a leitura completa, partição, UUID, nome, caminho e arquivos EFI. Seis casos locais passaram. Para a comparação, conferir o grupo kvm no executor e consultar as anotações ZYACCEL. Comandos de retomada na branch de engenharia, sempre com a mesma imagem:
+
+```sh
+gh workflow run linux.yml --ref engineering/alpha6-stability -f reuse=52158154964 -f suite=response
+gh workflow run linux.yml --ref engineering/alpha6-stability -f reuse=52158154964 -f suite=install
+```

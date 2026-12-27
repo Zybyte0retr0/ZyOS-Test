@@ -1,5 +1,6 @@
-"""Boot two independent, checksum-verified Live systems on the same KVM worker."""
+"""Boot two independent, checksum-verified Live systems on the same worker and accelerator."""
 from pathlib import Path
+import os
 import subprocess
 import sys
 from statistics import median
@@ -7,9 +8,12 @@ from display import observe
 import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from accelerator import select_accelerator
+from accelerator import diagnose_process, select_accelerator
 
-report_path = Path('out/next/RESPONSE.md')
+tcg = os.getenv('ZYOS_BENCH_TCG') == '1'
+report_path = Path('out/next/RESPONSE-TCG.md' if tcg else 'out/next/RESPONSE.md')
+label_accel = 'TCG (emulação, sem equivalência com desempenho físico)' if tcg else 'KVM'
+print(f'Comparação Alpha 5 e Alpha 6 · {label_accel}', flush=True)
 samples = {}
 apps = {'konsole': 'Zynsole', 'kate': 'ZyScript', 'dolphin': 'Zyrchives', 'chromium': 'Chromium',
         'systemsettings': 'Configurações', 'menu': 'Menu', 'zyos-developer': 'Developer Center',
@@ -26,14 +30,14 @@ for number in range(5):
         (root / 'qmp').unlink(missing_ok=True)
         print(f'Alpha {version} · boot {number + 1}/5 · {mode}', flush=True)
         try:
-            accel = select_accelerator(require_kvm=True)
-            if accel != 'kvm':
+            accel = 'tcg' if tcg else select_accelerator(require_kvm=True)
+            if not tcg and accel != 'kvm':
                 raise RuntimeError(f'acelerador incompatível: {accel}')
         except RuntimeError as exc:
             reason = f'BLOQUEADO — Alpha {version}, boot {number + 1}/5 exige KVM funcional. {exc}'
             report_path.write_text(f'# Responsividade Live\n\n{reason}\n')
             sys.exit(reason)
-        cmd = ['qemu-system-x86_64', '-machine', 'q35', '-accel', accel, '-cpu', 'host',
+        cmd = ['qemu-system-x86_64', '-machine', 'q35', '-accel', accel, '-cpu', 'max' if tcg else 'host',
                '-m', '4096', '-smp', '2', '-nic', 'none', '-display', 'none', '-monitor', 'none',
                '-qmp', f'unix:{root}/qmp,server=on,wait=off',
                '-vga', 'virtio', '-serial', f'file:{serial}', '-smbios', f'type=1,product=ZyOS-QA,version={mode}',
@@ -43,8 +47,10 @@ for number in range(5):
         start = time.monotonic()
         with subprocess.Popen(cmd) as vm:
             try:
+                diagnose_process(vm.pid, 'qemu-live')
                 pending = set()
-                while time.monotonic() - start < (400 if mode == 'Apps' else 120):
+                timeout = (400 if mode == 'Apps' else 120) * (5 if tcg else 1)
+                while time.monotonic() - start < timeout:
                     if vm.poll() is not None:
                         raise RuntimeError('QEMU encerrou antes da sessão')
                     for line in serial.read_text(errors='ignore').split('\n')[:-1]:
@@ -86,7 +92,7 @@ for number in range(5):
                 vm.terminate()
 
 rows = ['# Responsividade Live', '',
-        f'KVM, 2 vCPUs, 4 GiB, virtio {resolution[0]}×{resolution[1]}, sem rede, ISO em CD virtual e overlay em RAM.',
+        f'{label_accel}, 2 vCPUs, 4 GiB, virtio {resolution[0]}×{resolution[1]}, sem rede, ISO em CD virtual e overlay em RAM.',
         'Medianas de cinco boots diretos até autostart e resposta do painel. '
         'Recursos coletados 12 s depois por 5 s. RAM ao fim da janela.',
         'Clientes XWayland com conteúdo e ping EWMH. Menu via Alt+F1 até mudança visual '

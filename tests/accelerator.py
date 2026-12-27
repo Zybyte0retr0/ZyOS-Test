@@ -2,8 +2,10 @@
 import fcntl
 import json
 import os
+from pathlib import Path
 import stat
 import subprocess
+import time
 
 DEVICE = "/dev/kvm"
 KVM_GET_API_VERSION = 0xAE00
@@ -14,19 +16,40 @@ def _log(message):
     print(f"ZYACCEL {message}", flush=True)
 
 
-def _run(args, **kwargs):
+def _run(args, input=None):
     try:
-        result = subprocess.run(args, text=True, capture_output=True, timeout=10, **kwargs)
+        with subprocess.Popen(args, text=True, stdin=subprocess.PIPE,
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE) as proc:
+            try:
+                if args[0] == "qemu-system-x86_64":
+                    diagnose_process(proc.pid, "qemu-sonda")
+                stdout, stderr = proc.communicate(input, timeout=10)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                raise
     except (OSError, subprocess.TimeoutExpired) as exc:
         raise RuntimeError(f"{args[0]}: {exc}") from exc
-    if result.returncode:
-        raise RuntimeError(f"{args[0]} exit={result.returncode}: {result.stderr.strip()}")
-    if result.stderr.strip():
-        _log(result.stderr.strip())
-    return result.stdout
+    if proc.returncode:
+        raise RuntimeError(f"{args[0]} exit={proc.returncode}: {stderr.strip()}")
+    if stderr.strip():
+        _log(stderr.strip())
+    return stdout
 
 
-def _diagnose():
+def diagnose_process(pid, role):
+    root = Path("/proc") / str(pid)
+    try:
+        fields = [line for line in (root / "status").read_text().splitlines()
+                  if line.startswith(("Uid:", "Gid:", "Groups:", "Seccomp:", "NoNewPrivs:"))]
+        _log(f"{role} pid={pid} exe={os.readlink(root / 'exe')} " + " ".join(" ".join(fields).split()))
+        profile = (root / "attr/current").read_text().rstrip("\0\n")
+        _log(f"{role} profile={profile}")
+    except OSError as exc:
+        _log(f"{role} pid={pid} diagnóstico: {exc}")
+
+
+def _diagnose(stage):
+    _log(f"etapa={stage} monotonic_ns={time.monotonic_ns()}")
     try:
         info = os.stat(DEVICE)
         _log(f"{DEVICE} {stat.filemode(info.st_mode)} uid={info.st_uid} gid={info.st_gid} "
@@ -49,12 +72,13 @@ def _open_kvm():
             raise
         _log(f"{exc} — reaplicando ACL do UID efetivo")
         _run(["sudo", "-n", "setfacl", "-m", f"u:{os.geteuid()}:rw", DEVICE])
-        _diagnose()
+        _diagnose("após-setfacl")
         return os.open(DEVICE, os.O_RDWR)
 
 
 def _probe_kvm():
     fd = _open_kvm()
+    _log(f"open(O_RDWR)=ok monotonic_ns={time.monotonic_ns()}")
     try:
         operation = "KVM_GET_API_VERSION"
         version = fcntl.ioctl(fd, KVM_GET_API_VERSION)
@@ -66,12 +90,16 @@ def _probe_kvm():
         raise RuntimeError(f"{operation}: {exc}") from exc
     finally:
         os.close(fd)
+        _diagnose("após-ioctl")
     # -S inicializa a máquina e a CPU sem executar firmware ou acessar discos.
     commands = ("qmp_capabilities", "query-kvm", "quit")
-    output = _run(["qemu-system-x86_64", "-nodefaults", "-machine", "q35",
-                   "-accel", "kvm", "-cpu", "host", "-display", "none", "-S",
-                   "-qmp", "stdio"],
-                  input="".join(json.dumps({"execute": cmd}) + "\n" for cmd in commands))
+    try:
+        output = _run(["qemu-system-x86_64", "-nodefaults", "-machine", "q35",
+                       "-accel", "kvm", "-cpu", "host", "-display", "none", "-S",
+                       "-qmp", "stdio"],
+                      input="".join(json.dumps({"execute": cmd}) + "\n" for cmd in commands))
+    finally:
+        _diagnose("após-qemu")
     try:
         replies = [json.loads(line) for line in output.splitlines() if line.strip()]
     except ValueError as exc:
@@ -91,7 +119,8 @@ def select_accelerator(require_kvm=False):
                         for ns in ("user", "mnt", "pid")))
     except (OSError, RuntimeError) as exc:
         _log(f"diagnóstico de identidade: {exc}")
-    _diagnose()
+    diagnose_process(os.getpid(), "python")
+    _diagnose("antes-open")
     try:
         _probe_kvm()
     except (RuntimeError, OSError) as exc:

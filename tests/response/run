@@ -34,4 +34,4 @@ prepare_image() {
 }
 prepare_image 5 "$work/$ref"
 prepare_image 6 "$candidate"
-python3 -u tests/response/host.py "$work"
+bash tests/with-kvm-group python3 -u tests/response/host.py "$work"

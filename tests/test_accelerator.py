@@ -17,7 +17,8 @@ class AcceleratorTest(unittest.TestCase):
         self.addCleanup(env.stop)
         env.start()
         mock("_log")
-        mock("_diagnose")
+        self.diagnose = mock("_diagnose")
+        mock("diagnose_process")
         self.run_command = mock("_run", return_value='{"return":{"enabled":true}}')
         self.open_device = mock("os.open", return_value=50)
         self.close = mock("os.close")
@@ -53,6 +54,14 @@ class AcceleratorTest(unittest.TestCase):
         self.ioctl.side_effect = [12, PermissionError("CREATE_VM negado")]
         self.assertEqual(accelerator.select_accelerator(), "tcg")
         self.close.assert_called_once_with(50)
+
+    def test_qemu_denied_after_ioctl_retains_both_diagnostics(self):
+        self.run_command.side_effect = ["runner", RuntimeError("qemu: Permission denied")]
+        with self.assertRaisesRegex(RuntimeError, "BLOQUEADO.*Permission denied"):
+            accelerator.select_accelerator(require_kvm=True)
+        self.assertEqual(self.diagnose.call_args_list, [
+            call("antes-open"), call("após-ioctl"), call("após-qemu")])
+        self.assertEqual(self.close.call_args_list, [call(51), call(50)])
 
     def test_qemu_does_not_confirm_kvm(self):
         self.run_command.return_value = '{"return":{"enabled":false}}'
