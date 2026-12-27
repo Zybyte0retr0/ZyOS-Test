@@ -1,5 +1,9 @@
 # Relatório de validação · ZyOS Linux
 
+## Aplicativos e sessões
+
+Na [prova complementar 52178999491](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/52178999491), os dois jobs registraram window-ok para zynsole, zyscript, zyrchives e chromium após a autenticação e os desbloqueios. Cada lançador exige janela desenhada e resposta ao ping EWMH. Leia os seis boots em [BIOS](evidencias/alpha6/52178999491-bios.md) e [UEFI](evidencias/alpha6/52178999491-uefi.md). A galeria f9d451c contém as capturas de login e do desktop desta execução. No Live, a [comparação independente](PERFORMANCE-REPORT.md) confirmou as 176 amostras de abertura no conjunto das duas versões, incluindo o menu.
+
 ## Instalação da candidata em KVM
 
 Na [matriz curta 52177432676](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/52177432676), os dois jobs de instalação passaram. A execução conjunta ficou vermelha porque o job de desempenho não obteve medições válidas do menu. A [auditoria independente](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/52179183001) leu os logs originais e confirmou uma VM instalada por firmware, seis partidas distintas por disco e duas sessões gráficas completas em cada um. Consulte os registros de [BIOS](evidencias/alpha6/52177432676-bios.md) e [UEFI](evidencias/alpha6/52177432676-uefi.md).

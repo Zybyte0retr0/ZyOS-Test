@@ -39,3 +39,7 @@ zyos-power list
 ## Evidência de desenvolvimento
 
 A simulação local do APT com o índice amd64 do Debian 13 resolveu os dois drivers VA-API Intel e o serviço de perfis sem remoções. O teste `python3 -B -m unittest apps.tests.test_devices` usa arquivos e respostas simulados para verificar sinais de hardware, ausência de recursos, privacidade do relatório, seleção de perfis e recusa de conflitos. Esses resultados não medem autonomia, aceleração ou desempenho nos notebooks.
+
+## Alpha 6 em equipamento virtual
+
+Calamares, GRUB, Plasma Wayland, SDDM, desbloqueio e rede foram [testados com SeaBIOS e OVMF](TEST-REPORT.md) em QEMU/KVM, Q35, 2 vCPUs e 4 GiB. O armazenamento usado pelo sistema instalado foi VirtIO com um disco descartável por firmware. Os tempos de boot, a resposta gráfica e a reprodução do vídeo não estabelecem requisitos mínimos ou desempenho de hardware físico. A [verificação do mapeamento brasileiro](AUTHENTICATION.md) ainda requer a prova de digitação em teclado ABNT2 real.

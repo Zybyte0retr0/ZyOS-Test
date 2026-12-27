@@ -10,10 +10,10 @@
 - Os firmwares NVIDIA, Broadcom e de áudio Intel SOF acompanham a imagem, sem teste em hardware físico.
 - A opção de vídeo seguro pode não funcionar em GPUs que requerem KMS.
 - As ISOs não têm assinatura digital; a conferência é pela soma SHA-256. Sem repositório CEZBYTE, inferência ou agentes pré-autenticados. O suporte dos provedores depende de software, licença e conta do usuário.
-- Na Alpha 5 publicada, o resumo do instalador em português mostra "Configure timezone para 1" e "modelo teclado foi configurado para 1". As escolhas são aplicadas. A correção nesta branch restaura a substituição de %1 nos dois textos. A conferência visual do resumo em uma instalação completa ainda está pendente.
+- Na Alpha 5 publicada, o resumo do instalador em português mostra "Configure timezone para 1" e "modelo teclado foi configurado para 1". As escolhas são aplicadas. A correção nesta branch restaura a substituição de %1 nos dois textos. As capturas da Alpha 6 em [BIOS](galeria/1.0.0/alpha6/bios-summary.png) e [UEFI](galeria/1.0.0/alpha6/uefi-summary.png) confirmam o fuso de São Paulo, o modelo e o layout com o texto preenchido.
 
 ## Candidata f641718
 
-- No resumo do particionamento do Calamares, algumas legendas do disco atual têm baixo contraste. O layout brasileiro foi selecionado com modelo genérico de 105 teclas na VM. A tecla física específica do ABNT2 ainda precisa de validação.
+- No resumo do particionamento do Calamares, há legendas de partição com baixo contraste. A folha de estilo linux/calamares/stylesheet.qss está protegida na linha 205 de tests/next/black-glass.sha256. A ressalva continua aberta. O layout brasileiro foi selecionado com modelo genérico de 105 teclas na VM. A tecla física específica do ABNT2 ainda precisa de validação.
 - Os títulos internos e créditos dos aplicativos podem continuar mostrando nomes KDE. Os novos nomes aparecem nos lançadores.
 - A máquina do laboratório usa vídeo VirtIO e 4 GiB. O desempenho dos notebooks físicos e a suspensão em bateria permanecem sem medição. O bloqueio do Live é desabilitado pela política da conta temporária. Ensaios de desbloqueio com senha exigem a VM instalada.

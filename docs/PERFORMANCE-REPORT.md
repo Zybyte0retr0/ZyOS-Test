@@ -1,5 +1,39 @@
 # Desempenho da candidata Alpha 6
 
+## Alpha 5 e Alpha 6 em Live · TESTADA EM VM
+
+[Comparativo 52178842432](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/52178842432) em KVM no mesmo runner, 2 vCPUs, 4 GiB, VirtIO sem 3D, sem rede. Cinco boots por versão em ordem alternada, com o kernel e o initramfs de cada ISO carregados diretamente. Boot até painel mede a resposta do Plasma via D-Bus. RAM é a diferença entre MemTotal e MemAvailable. CPU, pressão de memória e leitura do CD são observações de cinco segundos em repouso, após 12 segundos de espera. Medianas zero não indicam inatividade permanente.
+
+As janelas XWayland precisam desenhar conteúdo e responder ao ping. A primeira abertura é uma observação por cliente. As dez seguintes usam a mediana, sem limpar caches. Para o menu foram exigidas abertura e volta ao quadro de controle por Esc em onze tentativas de cada versão. Veja [método](SESSION-PERFORMANCE.md) e [séries](evidencias/alpha6/52178842432-response.md). A diferença é Alpha 6 menos Alpha 5. Melhoria positiva indica redução.
+
+| Operação | Alpha 5 | Alpha 6 | Diferença | Melhoria % |
+|---|---:|---:|---:|---:|
+| Boot até autostart (ms) | 11552 | 11756 | +204.000 | -1.77% |
+| Boot até painel (ms) | 13311 | 13615 | +304.000 | -2.28% |
+| RAM (MiB) | 1057 | 1070 | +13.000 | -1.23% |
+| CPU (%) | 0 | 0 | +0.000 | — |
+| PSI memória some (ms) | 0 | 0 | +0.000 | — |
+| Leitura CD (KiB) | 0 | 0 | +0.000 | — |
+| CD ocupado (ms) | 0 | 0 | +0.000 | — |
+| Zynsole · primeira (ms) | 402 | 423 | +21.000 | -5.22% |
+| Zynsole · seguintes (ms) | 303.5 | 304.5 | +1.000 | -0.33% |
+| ZyScript · primeira (ms) | 639 | 682 | +43.000 | -6.73% |
+| ZyScript · seguintes (ms) | 336 | 343 | +7.000 | -2.08% |
+| Zyrchives · primeira (ms) | 462 | 464 | +2.000 | -0.43% |
+| Zyrchives · seguintes (ms) | 391 | 401 | +10.000 | -2.56% |
+| Chromium · primeira (ms) | 1115 | 1066 | -49.000 | +4.39% |
+| Chromium · seguintes (ms) | 602.5 | 592.5 | -10.000 | +1.66% |
+| Configurações · primeira (ms) | 941 | 948 | +7.000 | -0.74% |
+| Configurações · seguintes (ms) | 593.5 | 579 | -14.500 | +2.44% |
+| Menu · primeira (ms) | 511 | 417 | -94.000 | +18.40% |
+| Menu · seguintes (ms) | 275 | 139 | -136.000 | +49.45% |
+| Developer Center · primeira (ms) | 395 | 405 | +10.000 | -2.53% |
+| Developer Center · seguintes (ms) | 353 | 341 | -12.000 | +3.40% |
+| Monitor · primeira (ms) | 678 | 677 | -1.000 | +0.15% |
+| Monitor · seguintes (ms) | 482.5 | 480 | -2.500 | +0.52% |
+
+O menu e o Chromium responderam mais cedo nas duas modalidades. O painel levou 304 ms a mais e a RAM subiu 13 MiB. Zynsole, ZyScript e Zyrchives demoraram mais nas duas modalidades. A abertura inicial de Configurações e Developer Center também piorou. No ensaio incompleto 52177432676, o painel tinha variado no sentido oposto. A ordem, os caches e a carga do executor limitam o alcance das diferenças pequenas. Estes dados não medem FPS, autonomia, RAM mínima ou desempenho de disco físico.
+
 ## Medições anteriores preservadas
 
 Estes números pertencem à rotina funcional do Live em QEMU/KVM com 4 GiB e duas vCPUs. A sessão é medida até a entrada no autostart e inclui login automático. O terminal executa um comando marcador. Chromium roda sem janela. A memória disponível foi observada durante o teste. Não há medição de login com senha ou de mínimos de RAM nesta tabela.

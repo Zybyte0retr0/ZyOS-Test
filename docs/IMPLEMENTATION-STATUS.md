@@ -1,3 +1,7 @@
+# Estado da candidata Alpha 6
+
+A candidata f641718 passou nos quatro boots Live, nas duas instalações completas e no teste das quatro janelas por firmware. A medição Live com menu completo passou em 52178842432. Consulte o [relatório de testes](TEST-REPORT.md), a [comparação](PERFORMANCE-REPORT.md) e os [checkpoints](ALPHA6-RESUME.md). As seções seguintes registram a evolução dos diagnósticos.
+
 A matriz 52177432676 de 5490c66 substitui as tentativas de diagnóstico anteriores. Leia [a retomada](ALPHA6-RESUME.md) para os IDs e a soma correta da imagem.
 
 ## Estabilização final
