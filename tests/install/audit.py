@@ -21,6 +21,7 @@ def verify(text, firmware, cycles):
     require(len(chunks) == len(stages), 'quantidade de boots')
     ids = set()
     kernels = []
+    rows = []
     for n, (stage, chunk) in enumerate(zip(stages, chunks), 1):
         cycle = max(0, n - 5)
         header = f'{n}, {stage} firmware={firmware} accel={accel} cycle={cycle}'
@@ -47,12 +48,26 @@ def verify(text, firmware, cycles):
         kernel = re.findall(r'LAB login-sudo kernel=([\w.+-]+)', chunk)
         require(len(kernel) == 1, f'kernel boot {n}')
         kernels.extend(kernel)
+        # GitHub clips individual check annotations at 4096 bytes. Retain the
+        # measurements without copying serial output or identifiers.
+        def metric(prefix):
+            hits = re.findall(r'LAB ' + prefix + r'(\d+(?:\.\d+)?)\b', chunk)
+            require(len(hits) == 1, f'boot {n} {prefix}')
+            return hits[0]
+
+        prompt = metric('getty boot-seconds=')
+        login = metric('session-responsive-observed-ms ') if n >= 5 else '-'
+        unlock = metric('screen-unlocked-observed-ms ') if n >= 5 else '-'
+        video = metric('motion-unlocked-observed-ms ') if stage == 'default' else '-'
+        rows.append(f'{n},{cycle},{kernel[0]},{prompt},{login},{unlock},{video}')
     require(kernels[2] != kernels[0] and all(k == kernels[0] for k in kernels[3:]), 'retorno do kernel')
-    return f'{firmware} {accel} boots={len(ids)} ciclos={cycles} sessoes={cycles+1}'
+    return f'{firmware} {accel} boots={len(ids)} ciclos={cycles} sessoes={cycles+1}', rows
 
 
 if __name__ == '__main__':
     for firmware in ('bios', 'uefi'):
         data = (Path(sys.argv[1]) / ('install-' + firmware) / 'lab.log').read_bytes()
-        result = verify(data.decode('utf-8', errors='replace'), firmware, int(sys.argv[2]) or 1)
+        result, rows = verify(data.decode('utf-8', errors='replace'), firmware, int(sys.argv[2]) or 1)
         print(f'::notice::{result} sha256-log={hashlib.sha256(data).hexdigest()}')
+        for i in range(0, len(rows), 10):
+            print(f'::notice::boots {firmware} ' + ' '.join(rows[i:i + 10]))
