@@ -1,0 +1,20 @@
+#!/bin/bash
+# Separate comparison of newly installed systems. No maintenance or package upgrades.
+set -euo pipefail
+work=$(mktemp -d)
+trap 'rm -rf -- "$work"' EXIT
+repo=$PWD
+mkdir -p "$work"/{5,6}/out/next/tree/live
+ref=ZyOS-1.0.0-alpha.5-x86_64.iso
+gh release download v1.0.0-alpha.5 --pattern "$ref" --dir "$work/5/out/next"
+unset GH_TOKEN GITHUB_TOKEN
+echo "bf5af211dc25ccf01fc58947151c5973a1bc69749591093ffb45d4f44f434e4b  $work/5/out/next/$ref" | sha256sum -c -
+ln -s "$repo"/out/next/*.iso "$work/6/out/next/"
+for version in 5 6; do
+    cd "$work/$version"
+    ln -s "$repo/tests" tests
+    echo "PAIR alpha=$version"
+    xorriso -osirrox on -indev out/next/*.iso -extract /live/vmlinuz out/next/tree/live/vmlinuz \
+        -extract /live/initrd.img out/next/tree/live/initrd.img
+    ZYOS_PAIR=$version bash tests/with-kvm-group bash tests/install/run bios
+done

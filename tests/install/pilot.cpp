@@ -158,6 +158,13 @@ private:
             shot(w, "summary");
             QString text;
             for (auto *label : page->findChildren<QLabel *>()) text += label->text();
+            // Only the checksum-pinned Alpha 5 baseline has the known broken
+            // substitution. Never apply its expectation to the candidate.
+            if (QFile::exists("/opt/zyoslab/alpha5")) {
+                if (!text.contains("para 1")) failure("ERROR unexpected baseline summary");
+                mark("summary-alpha5");
+                break;
+            }
             if (!text.contains("fuso horário") || !text.contains("modelo do teclado")
                 || !text.contains("Paulo") || text.contains("para 1") || text.contains("%1"))
                 failure("ERROR pt_BR summary");

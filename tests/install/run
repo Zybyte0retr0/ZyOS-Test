@@ -15,6 +15,7 @@ g++ -std=c++17 -fPIC -shared -I"$work" tests/install/pilot.cpp $(pkg-config --cf
     -o "$lab/plugins/generic/libzyoslab.so"
 gcc -O2 -Wall -Wextra -Werror tests/response/ping.c -lX11 -o "$lab/ping"
 cp tests/install/{guest,installed,personalization,applications} "$lab/"
+if [[ ${ZYOS_PAIR:-} == 5 ]]; then touch "$lab/alpha5"; fi
 # Credentials are generated per VM and excluded from logs and screenshots.
 python3 -c 'import secrets; print("T7x!@"+"".join(secrets.choice("acegikmoqsuwy2468") for _ in range(28)))' >"$lab/password"
 cat > "$root/conf/conf.d/zyoslab" <<'INIT'

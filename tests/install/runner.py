@@ -355,7 +355,25 @@ def installed(tty, password, firmware, cycles, display):
     return blocked
 
 
+def sessions(tty, password, display, version):
+    boot_ids = set()
+    for run in range(1, 5):
+        print(f"PAIR alpha={version} boot={run} accel={tty.accel}")
+        tty.login(password, run == 1)
+        following = 'off' if run == 4 else 'session'
+        tty.send(f"sudo -n /usr/local/sbin/zyos-lab session {following} bios".encode())
+        seen = tty.until("done", 330, lambda event: display.handle(event, password))
+        ids = {s for s in seen if s.startswith("boot-id ")}
+        if len(ids) != 1 or ids & boot_ids or not GRAPHICAL_STAGES | {"services-ok"} <= seen:
+            raise RuntimeError("Sessão pareada incompleta")
+        boot_ids.update(ids)
+        tty.boot_start = time.monotonic()
+
+
 def main(firmware, work):
+    pair = os.getenv("ZYOS_PAIR")
+    if pair and (pair not in ("5", "6") or firmware != "bios"):
+        raise ValueError("Comparação instalada inválida")
     if firmware not in ("bios", "uefi"):
         raise ValueError("Firmware inválido")
     cycles = int(os.getenv("ZYOS_REBOOTS", "0"))
@@ -366,7 +384,7 @@ def main(firmware, work):
         (dest / (page + ".png")).unlink(missing_ok=True)
     password = (work / "ram/lab/password").read_bytes().strip()
     for live in (True, False):
-        accel = select_accelerator(require_kvm=False)
+        accel = select_accelerator(require_kvm=bool(pair))
         print(f"QEMU {accel} {firmware}", "Live offline" if live else "instalado sem ISO")
         args = command(work, firmware, live, accel)
         with subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as vm:
@@ -374,8 +392,12 @@ def main(firmware, work):
             try:
                 if live:
                     seen = tty.until("installed", 900)
-                    if not {"driver", "erase-new-qcow2", "summary-ok", "finished"} <= seen:
+                    summary = "summary-alpha5" if pair == "5" else "summary-ok"
+                    if not {"driver", "erase-new-qcow2", summary, "finished"} <= seen:
                         raise RuntimeError("Etapas do instalador ausentes")
+                elif pair:
+                    sessions(tty, password, Display(work, dest, tty.scale), pair)
+                    blocked = False
                 else:
                     blocked = installed(tty, password, firmware, cycles, Display(work, dest, tty.scale))
                 if vm.wait(timeout=150 * tty.scale):
@@ -390,7 +412,10 @@ def main(firmware, work):
             raise RuntimeError("Capturas ausentes")
     if blocked:
         raise RuntimeError("BLOCKED atualização dos índices APT na VM")
-    print("ZYOS_INSTALL_PASS", firmware)
+    if pair:
+        print("PAIR pass", pair)
+    else:
+        print("ZYOS_INSTALL_PASS", firmware)
 
 
 if __name__ == "__main__":

@@ -14,7 +14,7 @@ on:
         description: 'Escopo do laboratório'
         type: choice
         default: 'all'
-        options: ['all', 'install', 'response']
+        options: ['all', 'install', 'response', 'sessions']
       bench_tcg:
         description: 'Comparação separada com emulação TCG'
         type: boolean
@@ -139,7 +139,7 @@ jobs:
   install:
     needs: live
     if: >-
-      always() && !cancelled() && inputs.audit == '' && inputs.suite != 'response' && github.ref == 'refs/heads/engineering/alpha6-stability' &&
+      always() && !cancelled() && inputs.audit == '' && inputs.suite != 'response' && inputs.suite != 'sessions' && github.ref == 'refs/heads/engineering/alpha6-stability' &&
       (needs.live.result == 'success' || (github.event_name == 'workflow_dispatch' && inputs.reuse != ''))
     runs-on: ubuntu-24.04
     timeout-minutes: ${{ inputs.cycles == '20' && 230 || 75 }}
@@ -240,7 +240,17 @@ jobs:
           name: live-${{ steps.source.outputs.sha }}
           path: out/next
       - run: bash tests/check-iso "${{ steps.source.outputs.sha }}"
+      - name: Cronometrar login e desbloqueio depois de duas instalações limpas
+        if: inputs.suite == 'sessions'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ZYOS_RUNNER_KIND: ${{ runner.environment }}
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends acl xorriso libx11-dev qt6-base-dev qemu-utils cpio gzip qemu-system-x86 seabios
+          bash tests/install/sessions 2>&1 | tee response.log
       - name: Comparar Alpha 5 e candidata na mesma máquina
+        if: inputs.suite != 'sessions'
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -260,6 +270,7 @@ jobs:
           done
           if [ -f response.log ]; then
             awk '/^ZYACCEL/ && ++n<=22 {print}' response.log | paste -sd ' ' | sed 's/^/::notice::/'
+            awk '/^PAIR |LAB (getty|login-sudo|.*-observed-ms|summary-|ERROR|pilot )|RuntimeError:/{print}' response.log | paste -sd ' ' | sed 's/^/::notice::/'
             awk '/ RESP (FAIL|APP|PANEL|ERROR|IDLE) / {print}' response.log | paste -sd ' ' | sed 's/^/::notice::/'
           fi
       - if: always()
@@ -277,7 +288,7 @@ jobs:
       group: alpha6-gallery
       cancel-in-progress: false
     if: >-
-      always() && !cancelled() && inputs.audit == '' && inputs.suite != 'response' && github.repository == 'Zybyte0retr0/ZyOS-Test' &&
+      always() && !cancelled() && inputs.audit == '' && inputs.suite != 'response' && inputs.suite != 'sessions' && github.repository == 'Zybyte0retr0/ZyOS-Test' &&
       github.ref == 'refs/heads/engineering/alpha6-stability' &&
       (needs.live.result == 'success' || inputs.reuse != '')
     runs-on: ubuntu-24.04
