@@ -13,7 +13,8 @@ umask 077
 /usr/lib/qt6/libexec/moc $(pkg-config --cflags Qt6Widgets) tests/install/pilot.cpp -o "$work/pilot.moc"
 g++ -std=c++17 -fPIC -shared -I"$work" tests/install/pilot.cpp $(pkg-config --cflags --libs Qt6Widgets) \
     -o "$lab/plugins/generic/libzyoslab.so"
-cp tests/install/{guest,installed,personalization} "$lab/"
+gcc -O2 -Wall -Wextra -Werror tests/response/ping.c -lX11 -o "$lab/ping"
+cp tests/install/{guest,installed,personalization,applications} "$lab/"
 # Credentials are generated per VM and excluded from logs and screenshots.
 python3 -c 'import secrets; print("T7x!@"+"".join(secrets.choice("acegikmoqsuwy2468") for _ in range(28)))' >"$lab/password"
 cat > "$root/conf/conf.d/zyoslab" <<'INIT'

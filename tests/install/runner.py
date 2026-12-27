@@ -330,6 +330,10 @@ def installed(tty, password, firmware, cycles, display):
             seen = tty.until("done", 330, lambda event: display.handle(event, password))
             if not GRAPHICAL_STAGES <= seen:
                 raise RuntimeError("Sessão gráfica incompleta")
+            if stage == "default":
+                for name in ("zynsole", "zyscript", "zyrchives", "chromium"):
+                    if f"window-ok {name}" not in seen:
+                        raise RuntimeError(f"Janela sem resposta confirmada: {name}")
             if stage == "widgets" and "widget-persisted-removed" not in seen:
                 raise RuntimeError("Persistência de widget não confirmada")
             if following == "widgets" and not {"motion-prepared", "motion-locked", "motion-unlocked", "motion-restored"} <= seen:

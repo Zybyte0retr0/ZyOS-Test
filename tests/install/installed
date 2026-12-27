@@ -302,6 +302,7 @@ if [[ $1 == default || $1 == widgets || $1 == cycle ]]; then
         lock_cycle motion
         personal restore
         mark motion-restored
+        personal applications
     fi
 fi
 failed=$(systemctl list-units --state=failed --type=service --no-legend --plain --no-pager)

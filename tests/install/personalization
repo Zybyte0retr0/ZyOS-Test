@@ -1,5 +1,5 @@
 #!/bin/bash
-# Optional tests for the 20-reboot run, under the disposable account ONLY.
+# Session tests in both matrices, under the disposable account ONLY.
 set -euo pipefail
 [[ $EUID != 0 && $(id -un) == labuser && $(cat /sys/class/dmi/id/product_name) == ZyOS-Install-QA ]]
 [[ $(cat /sys/class/block/vda/serial) == ZYOSLAB ]]
@@ -8,6 +8,11 @@ plasma() {
         org.kde.PlasmaShell.evaluateScript "string:$1"
 }
 case $1 in
+    applications)
+        # Use the Plasma user manager's DISPLAY/XAUTHORITY, never root's.
+        systemd-run --user --quiet --pipe --wait --collect --property=RuntimeMaxSec=130 \
+            /usr/local/bin/zyos-lab-applications
+        ;;
     prepare)
         folder=$(mktemp -d)
         trap 'rm -rf -- "$folder"' EXIT

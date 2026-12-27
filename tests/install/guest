@@ -50,6 +50,8 @@ done
 [[ -n $root ]]
 mkdir -p /mnt/etc/systemd/system/getty.target.wants
 ln -sf /lib/systemd/system/serial-getty@.service /mnt/etc/systemd/system/getty.target.wants/serial-getty@ttyS0.service
+install -m755 ping /mnt/usr/local/bin/zyos-lab-ping
+install -m755 applications /mnt/usr/local/bin/zyos-lab-applications
 install -m755 installed /mnt/usr/local/sbin/zyos-lab
 install -m755 personalization /mnt/usr/local/bin/zyos-lab-personalization
 umount /mnt

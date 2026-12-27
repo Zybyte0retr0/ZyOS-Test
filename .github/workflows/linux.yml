@@ -142,7 +142,7 @@ jobs:
         working-directory: out/next
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends acl xorriso qt6-base-dev qemu-utils cpio gzip qemu-system-x86 seabios ovmf
+          sudo apt-get install -y --no-install-recommends acl xorriso libx11-dev qt6-base-dev qemu-utils cpio gzip qemu-system-x86 seabios ovmf
           mkdir -p tree/live
           xorriso -osirrox on -indev ./*.iso -extract /live/vmlinuz tree/live/vmlinuz -extract /live/initrd.img tree/live/initrd.img
       - name: Instalar e reiniciar sem ISO
@@ -158,8 +158,8 @@ jobs:
       - if: always()
         run: |
           if [ -s lab.log ]; then
-            awk '/LAB (boot-complete|login-sudo|services-ok|getty|persisted |.*-observed-ms|widget-|motion-|apt-|upgradable |scheduled |grub-reinstall|first-boot|network|sudo-|su-)/{print}' lab.log | paste -sd ' ' | sed 's/^/::notice::/'
-            grep -E 'LAB (boot-complete|login-sudo|services-ok|getty|persisted |.*-observed-ms|widget-|motion-|apt-|upgradable |scheduled |grub-reinstall|first-boot|network|sudo-|su-)' lab.log >> "$GITHUB_STEP_SUMMARY" || echo "Sem marcos de boot"
+            awk '/LAB (boot-complete|window-ok|login-sudo|services-ok|getty|persisted |.*-observed-ms|widget-|motion-|apt-|upgradable |scheduled |grub-reinstall|first-boot|network|sudo-|su-)/{print}' lab.log | paste -sd ' ' | sed 's/^/::notice::/'
+            grep -E 'LAB (boot-complete|window-ok|login-sudo|services-ok|getty|persisted |.*-observed-ms|widget-|motion-|apt-|upgradable |scheduled |grub-reinstall|first-boot|network|sudo-|su-)' lab.log >> "$GITHUB_STEP_SUMMARY" || echo "Sem marcos de boot"
 
             awk '/^ZYACCEL/ && ++n<=22 {print}' lab.log | paste -sd ' ' | sed 's/^/::notice::/'
           fi

@@ -103,6 +103,8 @@ class RunnerTests(unittest.TestCase):
                 reports[1].add("no-alternate-available")
             for report in reports[stages.index("default"):]:
                 report.update(runner.GRAPHICAL_STAGES)
+            reports[stages.index("default")].update({"window-ok " + name for name in
+                                                      ("zynsole", "zyscript", "zyrchives", "chromium")})
             reports[stages.index("widgets")].add("widget-persisted-removed")
             reports[stages.index("default")].update(("motion-prepared", "motion-locked", "motion-unlocked", "motion-restored"))
             tty.until.side_effect = reports
@@ -112,11 +114,20 @@ class RunnerTests(unittest.TestCase):
             self.assertEqual([cmd[-3] for cmd in commands], stages)
             self.assertEqual(commands[-1][-2:], ["off", "uefi"])
 
+    def test_installed_window_response_required(self):
+        tty = Mock()
+        tty.until.side_effect = [{"boot-id a"}, {"boot-id b", "no-alternate-available"},
+                                 runner.GRAPHICAL_STAGES | {"boot-id c", "window-ok zynsole",
+                                                            "window-ok zyscript", "window-ok zyrchives"}]
+        with patch("sys.stdout", new_callable=io.StringIO), self.assertRaisesRegex(RuntimeError, "chromium"):
+            runner.installed(tty, b"", "bios", 0, Mock())
+
     def test_short_run_needs_widget_reboot(self):
         tty = Mock()
         tty.until.side_effect = [{"boot-id a"}, {"boot-id b", "no-alternate-available"},
             runner.GRAPHICAL_STAGES | {"boot-id c", "motion-prepared", "motion-locked",
-                                       "motion-unlocked", "motion-restored"},
+                                       "motion-unlocked", "motion-restored", "window-ok zynsole",
+                                       "window-ok zyscript", "window-ok zyrchives", "window-ok chromium"},
             runner.GRAPHICAL_STAGES | {"boot-id d"}]
         with patch("sys.stdout", new_callable=io.StringIO), self.assertRaisesRegex(
                 RuntimeError, "Persistência de widget"):

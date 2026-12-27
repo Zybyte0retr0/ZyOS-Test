@@ -1,0 +1,31 @@
+#!/usr/bin/python3 -I
+"""Exercise the installed launchers from the logged-in user's Plasma environment."""
+import os
+from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
+
+if (os.geteuid() == 0 or Path.home() != Path('/home/labuser')
+        or Path('/sys/class/dmi/id/product_name').read_text().strip() != 'ZyOS-Install-QA'
+        or Path('/sys/class/block/vda/serial').read_text().strip() != 'ZYOSLAB'):
+    raise SystemExit(2)
+
+if not os.getenv('DISPLAY'):
+    raise SystemExit('LAB ERROR missing-display')
+os.environ.update(QT_QPA_PLATFORM='xcb', GDK_BACKEND='x11')
+with TemporaryDirectory() as profile:
+    for command in (['zynsole', '--separate'], ['zyscript', '-n', '-b'], ['zyrchives', '--new-window'],
+                    ['chromium', '--ozone-platform=x11', '--no-first-run', '--no-default-browser-check',
+                     '--disable-background-networking', '--password-store=basic', '--user-data-dir=' + profile,
+                     'data:text/html,<title>ZyOS</title><h1>CEZBYTE</h1>']):
+        name = command[0]
+        with subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) as client:
+            try:
+                probe = subprocess.run(['/usr/local/bin/zyos-lab-ping', str(client.pid)], timeout=20)
+                if probe.returncode:
+                    raise SystemExit(f'LAB ERROR ping {name} exit={probe.returncode}')
+                client.wait(timeout=10)
+            finally:
+                if client.poll() is None:
+                    client.kill()
+        print(f'LAB window-ok {name}', flush=True)
