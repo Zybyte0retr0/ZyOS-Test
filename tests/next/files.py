@@ -271,9 +271,13 @@ def thumbnails(session, home):
     image.fill(0x1177aa)
     source = folder / 'imagem.png'
     check(image.save(str(source)), 'Erro ao gerar PNG')
-    (folder / 'danificada.png').write_bytes(b'invalid')
-    (folder / 'incompleta.png.part').write_bytes(source.read_bytes()[:32])
+    damaged = folder / 'danificada.png'
+    partial = folder / 'incompleta.png.part'
+    damaged.write_bytes(b'invalid')
+    partial.write_bytes(source.read_bytes()[:32])
     cache = home / '.cache/thumbnails'
+    # O KIO 6.13 cria a subpasta de tamanho, mas requer o diretório pai.
+    cache.mkdir(mode=0o700, parents=True, exist_ok=True)
 
     def preview(path):
         for thumb in cache.glob('*/*.png'):
@@ -290,6 +294,7 @@ def thumbnails(session, home):
     with dolphin(session, folder):
         wait_for(lambda: preview(second), 'Sem miniatura na reabertura')
     check(before == (thumb.stat().st_mtime_ns, sha256(thumb)), 'Miniatura válida regravada')
+    check(not preview(damaged) and not preview(partial), 'Miniatura de imagem inválida')
 
 
 def benchmark(home, repeats, session=None):

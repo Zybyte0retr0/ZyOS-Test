@@ -5,6 +5,7 @@ test -w /dev/kvm
 candidate=$(realpath out/next/ZyOS-1.0.0-alpha.6-x86_64.iso)
 ref=ZyOS-1.0.0-alpha.5-x86_64.iso
 work=$(mktemp -d)
+work=$(realpath "$work")
 trap 'rm -rf -- "$work"' EXIT
 gh release download v1.0.0-alpha.5 --pattern "$ref" --dir "$work"
 echo "bf5af211dc25ccf01fc58947151c5973a1bc69749591093ffb45d4f44f434e4b  $work/$ref" | sha256sum -c -
@@ -13,10 +14,13 @@ gcc -O2 -Wall -Wextra -Werror tests/response/ping.c -lX11 -o "$work/inject/ping"
 install -m755 tests/response/guest "$work/inject/guest"
 cat > "$work/inject/conf/conf.d/response" <<'INIT'
 cat >> /scripts/init-bottom/ORDER <<'FINAL'
+
 if grep -qx ZyOS-QA /sys/class/dmi/id/product_name; then
-    mkdir -p "${rootmnt}/opt"
+    mkdir -p "${rootmnt}/opt" "${rootmnt}/usr/local/lib/zyos"
     cp /guest "${rootmnt}/usr/local/lib/zyos/qa"
     cp /ping "${rootmnt}/opt/zy-ping"
+    chmod 755 "${rootmnt}/usr/local/lib/zyos/qa" "${rootmnt}/opt/zy-ping"
+    echo 'RESP INJECTED' >/dev/ttyS0
 fi
 FINAL
 INIT

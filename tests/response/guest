@@ -15,6 +15,13 @@ with open('/dev/ttyS0', 'w') as port:
         values = list(map(int, Path('/proc/stat').read_text().splitlines()[0].split()[1:9]))
         return sum(values), values[3] + values[4]
 
+    def counters():
+        # PSI some total is in microseconds. sr0 counts 512-byte sectors.
+        pressure = Path('/proc/pressure/memory').read_text().splitlines()[0]
+        stalled = int(pressure.split('total=')[1])
+        disk = list(map(int, Path('/sys/block/sr0/stat').read_text().split()))
+        return stalled, disk[2], disk[9]
+
     def bench(cmd):
         start = time.monotonic_ns()
         with sp.Popen(cmd, stdout=sp.DEVNULL, stderr=sp.DEVNULL) as app:
@@ -24,7 +31,9 @@ with open('/dev/ttyS0', 'w') as port:
                 app.wait(timeout=3)
             except sp.TimeoutExpired:
                 app.kill()
+                mark("CLEANUP", cmd[0])
             if result.returncode:
+                mark("FAIL", cmd[0], result.returncode, app.returncode)
                 return None
             return elapsed
 
@@ -41,23 +50,31 @@ with open('/dev/ttyS0', 'w') as port:
             raise RuntimeError('Plasma')
         mark('PANEL')
         time.sleep(12)
+        before = counters()
         a, b = ticks()
         time.sleep(5)
         c, d = ticks()
+        stalled, read, busy = (x-y for x, y in zip(counters(), before))
         mem = {row.split(':')[0]: int(row.split()[1]) for row in Path('/proc/meminfo').read_text().splitlines()
                if row.startswith(('MemAvailable:', 'MemTotal:'))}
-        mark('IDLE', (mem['MemTotal'] - mem['MemAvailable']) // 1024, round(100 * (1 - (d-b)/(c-a)), 2))
+        mark('IDLE', (mem['MemTotal'] - mem['MemAvailable']) // 1024, round(100 * (1 - (d-b)/(c-a)), 2),
+             stalled / 1000, read / 2, busy)
         if Path('/sys/class/dmi/id/product_version').read_text().strip() == 'Apps':
             os.environ.update(QT_QPA_PLATFORM='xcb', GDK_BACKEND='x11')
             commands = [['konsole', '--separate'], ['kate', '-n'], ['dolphin', '--new-window'],
                         ['chromium', '--ozone-platform=x11', '--no-first-run', '--no-default-browser-check',
                          '--user-data-dir=/tmp/zy-profile', '--disable-background-networking',
-                         '--password-store=basic', 'data:text/html,<title>CEZBYTE</title>'],
+                         '--password-store=basic', 'data:text/html,<title>CEZBYTE</title><h1>ZyOS</h1>'],
                         ['systemsettings'], ['zyos-developer'], ['plasma-systemmonitor']]
             for cmd in commands:
                 samples = []
+                mark("OPEN", cmd[0])
                 for _ in range(11):
-                    result = bench(cmd)
+                    try:
+                        result = bench(cmd)
+                    except OSError as err:
+                        mark("FAIL", cmd[0], err.errno)
+                        break
                     if result is None:
                         break
                     samples.append(result)
@@ -65,5 +82,5 @@ with open('/dev/ttyS0', 'w') as port:
                 mark('APP', cmd[0], *samples)
         mark('DONE')
     except Exception as err:
-        mark('ERROR', type(err).__name__)
+        mark('ERROR', type(err).__name__, str(err)[:160])
         raise

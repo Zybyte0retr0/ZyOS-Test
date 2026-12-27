@@ -2,18 +2,27 @@
 from pathlib import Path
 import subprocess
 import sys
-import statistics
+from statistics import median
+from display import observe
 import time
 
 samples = {}
+apps = {'konsole': 'Zynsole', 'kate': 'ZyScript', 'dolphin': 'Zyrchives', 'chromium': 'Chromium',
+        'systemsettings': 'Configurações', 'menu': 'Menu', 'zyos-developer': 'Developer Center',
+        'plasma-systemmonitor': 'Monitor'}
+idle = ['RAM (MiB)', 'CPU (%)', 'PSI memória some (ms)', 'Leitura CD (KiB)', 'CD ocupado (ms)']
+resolution = None
+
 for number in range(5):
     for version in ([5, 6] if number % 2 == 0 else [6, 5]):
         root = Path(sys.argv[1]) / str(version)
         mode = 'Apps' if number == 0 else 'Boot'
         serial = root / 'serial'
         serial.write_text('')
+        (root / 'qmp').unlink(missing_ok=True)
         cmd = ['qemu-system-x86_64', '-machine', 'q35', '-accel', 'kvm', '-cpu', 'host',
                '-m', '4096', '-smp', '2', '-nic', 'none', '-display', 'none', '-monitor', 'none',
+               '-qmp', f'unix:{root}/qmp,server=on,wait=off',
                '-vga', 'virtio', '-serial', f'file:{serial}', '-smbios', f'type=1,product=ZyOS-QA,version={mode}',
                '-cdrom', root / 'live.iso', '-kernel', root / 'kernel', '-initrd', root / 'initrd',
                '-append', 'boot=live components username=zyos hostname=zyos locales=pt_BR.UTF-8 '
@@ -34,14 +43,24 @@ for number in range(5):
                         key, *rest = line.split()[1:]
                         if key == 'ERROR':
                             raise RuntimeError(line)
+                        if key == 'SESSION' and rest != ['wayland']:
+                            raise RuntimeError('Sessão não é Wayland')
                         if key in ('PANEL', 'SESSION'):
                             samples.setdefault((version, key), []).append(elapsed)
                         if key == 'IDLE':
-                            for field, value in zip(('RAM_MiB', 'CPU_pct'), rest):
+                            for field, value in zip(idle, rest, strict=True):
                                 samples.setdefault((version, field), []).append(float(value))
                         if key == 'APP':
-                            print(f'::notice::A{version}', line.strip())
+                            name, *values = rest
+                            samples[version, name] = list(map(int, values))
                         if key == 'DONE':
+                            size, menu = observe(root, mode == 'Apps')
+                            print('QMP', size, menu)
+                            if resolution is not None and size != resolution:
+                                raise RuntimeError(f'Resoluções divergentes {size} e {resolution}')
+                            resolution = size
+                            if mode == 'Apps':
+                                samples[version, 'menu'] = menu
                             break
                     else:
                         time.sleep(.05)
@@ -51,6 +70,47 @@ for number in range(5):
                     raise RuntimeError(f'Sem resposta da Alpha {version}')
             finally:
                 vm.terminate()
-for key, values in samples.items():
-    assert len(values) == 5
-    print('::notice::', *key, values, 'mediana', statistics.median(values))
+
+rows = ['# Responsividade Live', '',
+        f'KVM, 2 vCPUs, 4 GiB, virtio {resolution[0]}×{resolution[1]}, sem rede, CD e overlay em RAM.',
+        'Medianas de cinco boots diretos até autostart e resposta do painel. '
+        'Recursos coletados 12 s depois por 5 s. RAM ao fim da janela.',
+        'Clientes XWayland com conteúdo e ping EWMH. Menu via Alt+F1 até mudança visual '
+        'central confirmada por Esc. Uma estreia e mediana de dez reaberturas por programa.',
+        'Diferença = Alpha 6 − Alpha 5. Valores positivos indicam aumento. '
+        'Login com senha e desbloqueio indisponíveis no Live.', '',
+        '| Operação | Alpha 5 | Alpha 6 | Diferença | Melhoria % |',
+        '|---|---:|---:|---:|---:|']
+missing = []
+
+
+def compare(label, values):
+    a, b = values
+    left, right = ('—' if v is None else f'{v:g}' for v in values)
+    diff = gain = '—'
+    if a is not None and b is not None:
+        diff = f'{b-a:+.3f}'
+        if a:
+            gain = f'{100*(a-b)/a:+.2f}%'
+    rows.append(f'| {label} | {left} | {right} | {diff} | {gain} |')
+
+
+for name in ['SESSION', 'PANEL', *idle, *apps]:
+    count = 11 if name in apps else 5
+    pair = [samples.get((version, name), []) for version in (5, 6)]
+    for version, series in zip((5, 6), pair):
+        if len(series) != count:
+            missing.append(f'Alpha {version} {name} ({len(series)}/{count})')
+    if name in apps:
+        compare(apps[name] + ' · primeira (ms)', [v[0] if v else None for v in pair])
+        compare(apps[name] + ' · seguintes (ms)', [median(v[1:]) if len(v) == count else None for v in pair])
+    else:
+        label = {'SESSION': 'Boot até autostart (ms)', 'PANEL': 'Boot até painel (ms)'}.get(name, name)
+        compare(label, [median(v) if len(v) == count else None for v in pair])
+if missing:
+    rows.extend(['', 'Séries incompletas — ' + ', '.join(missing)])
+report = '\n'.join(rows) + '\n'
+print(report)
+Path('out/next/RESPONSE.md').write_text(report)
+if missing:
+    sys.exit('Amostras incompletas')

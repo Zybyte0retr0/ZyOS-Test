@@ -1,6 +1,7 @@
 // Query the event loop of an already mapped Xwayland client owned by the benchmark.
 #include <X11/Xlib.h>
 #include <X11/Xatom.h>
+#include <X11/Xutil.h>
 #include <stdlib.h>
 #include <unistd.h>
 #include <time.h>
@@ -25,12 +26,42 @@ static unsigned long *property(Window w, Atom key, Atom expected, unsigned long 
     *n = 0;
     return NULL;
 }
+// Read client pixels, excluding the frame. Require variation beyond an empty
+// background, including high contrast details such as text, glyphs or icons.
+static int painted(Window w, Window root) {
+    XWindowAttributes a;
+    int x, y;
+    Window child;
+    if (!XGetWindowAttributes(dpy, w, &a) || a.map_state != IsViewable ||
+        a.width < 160 || a.height < 100 ||
+        !XTranslateCoordinates(dpy, w, root, 0, 0, &x, &y, &child)) return 0;
+    int left = x < 0 ? -x : 0, top = y < 0 ? -y : 0;
+    int right = DisplayWidth(dpy, DefaultScreen(dpy)) - x;
+    int bottom = DisplayHeight(dpy, DefaultScreen(dpy)) - y;
+    if (right > a.width) right = a.width;
+    if (bottom > a.height) bottom = a.height;
+    if (right - left < 160 || bottom - top < 100) return 0;
+    XImage *img = XGetImage(dpy, w, left, top, right-left, bottom-top, AllPlanes, ZPixmap);
+    if (!img) return 0;
+    int edges = 0;
+    for (int j = 8; j < img->height - 8 && edges < 32; j += 3) {
+        int prev = -1;
+        for (int i = 8; i < img->width - 8; i += 3) {
+            unsigned long px = XGetPixel(img, i, j);
+            int brightness = ((px >> 16) & 255) + ((px >> 8) & 255) + (px & 255);
+            if (prev >= 0 && abs(brightness - prev) > 100) ++edges;
+            prev = brightness;
+        }
+    }
+    XDestroyImage(img);
+    return edges >= 32;
+}
 int main(int argc, char **argv) {
     if (argc != 2 || getuid() == 0) return 2;
     unsigned long pid = strtoul(argv[1], NULL, 10);
+    alarm(15);
     dpy = XOpenDisplay(NULL);
     if (!dpy || !pid) return 2;
-    alarm(15);
     XSetErrorHandler(ignored);
     Window root = DefaultRootWindow(dpy);
     XSelectInput(dpy, root, SubstructureNotifyMask);
@@ -50,19 +81,23 @@ int main(int argc, char **argv) {
             int ours = n && ids[0] == pid;
             XFree(ids);
             if (!ours) continue;
-            XWindowAttributes attr;
-            if (!XGetWindowAttributes(dpy, all[i], &attr) || attr.map_state != IsViewable) continue;
             Atom *types = property(all[i], kind, XA_ATOM, &n);
             int match = n == 0 || types[0] == normal;
             XFree(types);
-            if (match) { target = all[i]; break; }
+            if (match && painted(all[i], root)) { target = all[i]; break; }
         }
         XFree(all);
         if (!target) usleep(10000);
     }
-    struct timespec now;
-    clock_gettime(CLOCK_MONOTONIC, &now);
-    long token = (now.tv_sec * 1000 + now.tv_nsec / 1000000) & 0x7fffffff;
+    // EWMH requires an X server timestamp, not the guest monotonic clock.
+    Window clock = XCreateSimpleWindow(dpy, root, 0, 0, 1, 1, 0, 0, 0);
+    XSelectInput(dpy, clock, PropertyChangeMask);
+    XChangeProperty(dpy, clock, owner, XA_CARDINAL, 32, PropModeReplace,
+                    (unsigned char *)&pid, 1);
+    XEvent stamp;
+    XWindowEvent(dpy, clock, PropertyChangeMask, &stamp);
+    Time token = stamp.xproperty.time;
+    XDestroyWindow(dpy, clock);
     XEvent msg = {0};
     msg.xclient.type = ClientMessage;
     msg.xclient.window = target;
@@ -77,7 +112,8 @@ int main(int argc, char **argv) {
         XNextEvent(dpy, &e);
         if (e.type == ClientMessage && e.xclient.window == root &&
             e.xclient.message_type == protocols && (Atom)e.xclient.data.l[0] == ping &&
-            e.xclient.data.l[1] == token && (Window)e.xclient.data.l[2] == target) {
+            (unsigned int)e.xclient.data.l[1] == token && (Window)e.xclient.data.l[2] == target) {
+            if (!painted(target, root)) return 3;
             msg.xclient.data.l[0] = XInternAtom(dpy, "WM_DELETE_WINDOW", False);
             msg.xclient.data.l[1] = CurrentTime;
             XSendEvent(dpy, target, False, NoEventMask, &msg);
