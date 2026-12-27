@@ -93,6 +93,24 @@ class RunnerTests(unittest.TestCase):
                 RuntimeError, "Reinicialização"):
             runner.installed(tty, b"", "bios", 0, Mock())
 
+    def test_paired_sessions(self):
+        for broken in (None, "duplicate", "missing"):
+            tty = Mock()
+            reports = [runner.GRAPHICAL_STAGES | {"boot-id " + str(i), "services-ok"} for i in range(4)]
+            if broken == "duplicate":
+                reports[1] = reports[0]
+            elif broken == "missing":
+                reports[-1].remove("screen-unlocked")
+            tty.until.side_effect = reports
+            with patch("sys.stdout", new_callable=io.StringIO):
+                if broken:
+                    with self.assertRaisesRegex(RuntimeError, "pareada"):
+                        runner.sessions(tty, b"", Mock(), "5")
+                else:
+                    runner.sessions(tty, b"", Mock(), "6")
+                    self.assertEqual(tty.login.call_count, 4)
+                    self.assertTrue(tty.send.call_args.args[0].endswith(b"session off bios"))
+
     def test_reboot_plan(self):
         for alternate in (False, True):
             tty = Mock()

@@ -1,5 +1,5 @@
 #!/bin/bash
-set -Eeuo pipefail
+set -euo pipefail
 export LC_ALL=C DEBIAN_FRONTEND=noninteractive
 mark() { echo "LAB $*"; }
 trap 'mark "ERROR installed line $LINENO exit=$?"' ERR
@@ -16,7 +16,11 @@ test -s "/boot/config-$current"
 grep -q 'ZyOS.*CEZBYTE' /etc/os-release
 # The paired timing workload measures untouched first sessions before APT.
 # Full release validation always enters the maintenance path below.
-installation_checks() {
+if [[ $1 == session ]]; then
+    [[ $3 == bios && $(passwd -S root | awk '{print $2}') == L ]]
+    grep -qE '^XKBLAYOUT=.*br' /etc/default/keyboard
+    [[ ! -e /etc/polkit-1/rules.d/49-zyos-live.rules ]]
+else
 for app in zynsole zyscript zyrchives konsole kate dolphin chromium plasmashell; do
     command -v "$app" >/dev/null
 done
@@ -178,14 +182,6 @@ if [[ ${2:-} == alternate || ${2:-} == original ]]; then
         mark "scheduled $revision"
     fi
 fi
-# Interact with the unmodified SDDM greeter and the already running Plasma.
-}
-if [[ $1 == session ]]; then
-    [[ $3 == bios && $(passwd -S root | awk '{print $2}') == L ]]
-    grep -qE '^XKBLAYOUT=.*br' /etc/default/keyboard
-    [[ ! -e /etc/polkit-1/rules.d/49-zyos-live.rules ]]
-else
-    installation_checks "$@"
 fi
 # A serial login alone is never evidence of a graphical session.
 if [[ $1 == session || $1 == default || $1 == widgets || $1 == cycle ]]; then

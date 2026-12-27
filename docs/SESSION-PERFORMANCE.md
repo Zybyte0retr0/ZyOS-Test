@@ -4,6 +4,12 @@ O caminho de autenticação continua em SDDM, PAM, KWallet e KScreenLocker. A co
 
 A atualização dos caches globais acontece na construção. Os nomes nativos usam as mesmas entradas do KDE e não introduzem processos residentes. A compilação adaptativa é acionada pelo usuário. O vídeo opcional fica desligado por padrão. O Doctor só coleta indicadores quando solicitado.
 
+## Ensaios distintos
+
+O modo `suite=sessions` mede duas instalações BIOS no mesmo runner KVM, primeiro Alpha 5 e depois Alpha 6. Usa uma conta descartável por disco, o Calamares de cada versão e o mesmo protocolo de teclado via QMP. A expectativa do resumo em português é específica da imagem de referência, que apresenta o defeito documentado de substituição. Só a referência de SHA-256 fixado recebe esse marcador. O relatório de sessões compara o primeiro login com os três logins seguintes, sem APT, atualização ou mudanças de kernel. A validação completa do instalador, da manutenção e dos 20 ciclos usa `suite=install`.
+
+O modo `suite=response` mede os clientes no Live. Para Alt+F1, a sonda abre uma janela cinza temporária nas duas VMs depois dos aplicativos. O QMP exige pelo menos 95% de cobertura da região central. O cronômetro para quando a mudança supera o limiar de 12% da amostra. Após 600 ms o menu precisa continuar visível e Esc deve devolver o quadro a menos de 5% de diferença. Esses tempos incluem a sondagem do framebuffer.
+
 ## Protocolo
 
 Em cada imagem use o mesmo disco virtual, CPU, memória, saída gráfica e idioma. Cronometre separadamente do início da VM até o SDDM, do envio da senha até o primeiro comando aceito e do envio de senha no bloqueio até a resposta da sessão já aberta. Faça 20 repetições, registre mediana, p95 e falhas. Não inclua tempo de digitação. Confira `systemd-analyze --user critical-chain`, `systemctl --user --failed` e `zyos doctor --session --performance`. Nunca registre a senha, as teclas ou o conteúdo de janelas particulares.

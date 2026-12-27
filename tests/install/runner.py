@@ -364,7 +364,7 @@ def sessions(tty, password, display, version):
         tty.send(f"sudo -n /usr/local/sbin/zyos-lab session {following} bios".encode())
         seen = tty.until("done", 330, lambda event: display.handle(event, password))
         ids = {s for s in seen if s.startswith("boot-id ")}
-        if len(ids) != 1 or ids & boot_ids or not GRAPHICAL_STAGES | {"services-ok"} <= seen:
+        if len(ids) != 1 or ids & boot_ids or not (GRAPHICAL_STAGES | {"services-ok"}) <= seen:
             raise RuntimeError("Sessão pareada incompleta")
         boot_ids.update(ids)
         tty.boot_start = time.monotonic()

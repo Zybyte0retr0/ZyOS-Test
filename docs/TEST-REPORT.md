@@ -1,5 +1,13 @@
 # Relatório de validação · ZyOS Linux
 
+## Instalação da candidata em KVM
+
+Na [matriz curta 52177432676](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/52177432676), os dois jobs de instalação passaram. A execução conjunta ficou vermelha porque o job de desempenho não obteve medições válidas do menu. A [auditoria independente](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/52179183001) leu os logs originais e confirmou uma VM instalada por firmware, seis partidas distintas por disco e duas sessões gráficas completas em cada um. Consulte os registros de [BIOS](evidencias/alpha6/52177432676-bios.md) e [UEFI](evidencias/alpha6/52177432676-uefi.md).
+
+O Calamares instalou sem rede num disco vazio de 32 GiB. Cada QEMU instalado partiu desse disco sem ISO. O teste verificou a recusa da senha incorreta, sudo autenticado, acesso negado à conta comum, root inicialmente bloqueado e recusa de su com a senha do usuário. O ensaio temporário de su com senha independente foi revertido e validado apenas na VM.
+
+O arquivo de prova persistiu. A rede e os índices do APT funcionaram. Havia zero pacotes atualizáveis. O laboratório reinstalou o metapacote linux-image-amd64 e os pacotes do GRUB do firmware, regenerou initramfs e configuração do GRUB e verificou o estado do dpkg. O kernel anterior 6.12.121 foi escolhido por uma partida e a VM voltou ao 6.12.122. Não houve atualização de versão do kernel.
+
 ## Alpha 6 · mídia de 27/12/2026
 
 A [execução 52158154964](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/52158154964) gerou a candidata [f641718](https://github.com/Zybyte0retr0/ZyOS-Test/commit/f641718). O [artefato 17995048265](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/52158154964/artifacts/17995048265) tem 1.957.249.034 bytes, incluindo os relatórios. A ISO isolada tem 1.955.690.496 bytes e [soma própria](evidencias/alpha6/SHA256SUMS.txt). A diferença para a Alpha 5 publicada é de 10.190.848 bytes (+0,52%). A primeira candidata da Alpha 6 tinha 16.384 bytes a mais.
@@ -54,4 +62,4 @@ A diferença entre imagens é de 24 KiB. O tempo de cada etapa do Actions inclui
 
 Na UEFI, o laboratório verificou a ESP, os pacotes e o GRUB, alcançou a rede e os índices APT, observou zero pacotes atualizáveis e reinstalou o carregador. Após regenerar o initramfs e o menu, carregou o kernel anterior 6.12.121 no lugar de 6.12.122. Uma nova leitura das variáveis interrompeu o teste com código 141. A reprodução em laboratório produziu os códigos 141 do produtor e 0 do grep no pipeline antigo com saída extensa. O estado do firmware daquela execução não pode ser reconstruído apenas desses códigos. Agora o teste espera o fim da leitura e verifica separadamente a entrada, o identificador da partição, o caminho e os arquivos.
 
-O KVM permitiu a abertura em Python e recusou a criação da máquina pelo QEMU. Na segunda sonda BIOS, a ACL individual estava ausente com o mesmo inode e ctime diferente. Não há registro do processo responsável pela alteração. A infraestrutura usa a permissão do grupo kvm apenas no processo de teste e mantém o UID do runner. Seleção TCG e medição KVM têm relatórios distintos.
+O KVM permitiu a abertura em Python e recusou a criação da máquina pelo QEMU. Na segunda sonda BIOS, a ACL individual estava ausente com o mesmo inode e ctime diferente. Não há registro do processo responsável pela alteração. O laboratório associa o usuário do runner efêmero ao grupo kvm. O processo QEMU mantém o UID não privilegiado. Seleção TCG e medição KVM têm relatórios distintos.

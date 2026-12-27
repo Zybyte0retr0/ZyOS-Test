@@ -9,7 +9,7 @@ e os repositórios configurados na instalação.
 ## Reprodução
 
 Na raiz do repositório, use uma máquina com acesso de leitura e escrita a
-`/dev/kvm`. Instale `g++ pkg-config qt6-base-dev cpio gzip python3 qemu-utils
+`/dev/kvm`. Instale `gcc g++ libx11-dev pkg-config qt6-base-dev cpio gzip python3 qemu-utils
 qemu-system-x86 seabios ovmf xorriso`. Reserve espaço para a ISO, a cópia
 temporária do initramfs e o crescimento do QCOW2.
 
@@ -28,7 +28,7 @@ bash tests/install/run uefi
 ```
 
 Para o ensaio de resistência, use `ZYOS_REBOOTS=20 bash tests/install/run uefi`
-ou escolha `bios`. O valor adiciona até 20 reinicializações à sequência normal.
+ou escolha `bios`. A sequência curta contém um ciclo extra para os widgets. A longa faz 20 ciclos extras no total, incluindo o dos widgets.
 O workflow ZyOS Linux permite repetir uma ISO compatível da mesma branch
 por meio de `reuse`. Guarde o identificador da execução de origem e o da
 repetição para distinguir a versão da imagem e a versão dos testes.
@@ -67,15 +67,15 @@ americano. A certificação de um teclado ABNT2 físico, o particionamento manua
 a suspensão, a instalação com outros sistemas presentes e a compatibilidade
 de hardware requerem ensaios específicos.
 
-### Ensaio com 20 reinicializações extras
+### Personalização nas sequências curta e longa
 
-O primeiro ciclo extra verifica o widget persistido. No login anterior, a conta descartável importou um vídeo sintético mudo com duas cores e adicionou um relógio pelo Plasma. No bloqueio o QMP precisa observar pelo menos duas alternâncias das cores antes da digitação. O teste restaura a configuração, confere o fim do processo do bloqueador e, após reiniciar, confere e remove o relógio. A seleção por diálogo, posicionamento, bateria e suspensão são verificações independentes. A execução padrão preserva o bloqueio estático.
+O primeiro ciclo extra verifica o widget persistido. No login anterior, a conta descartável importou um vídeo sintético mudo com duas cores e adicionou um relógio pelo Plasma. No bloqueio o QMP precisa observar pelo menos duas alternâncias das cores antes da digitação. O teste restaura a configuração, confere o fim do processo do bloqueador e, após reiniciar, confere e remove o relógio. A seleção por diálogo, posicionamento, bateria e suspensão são verificações independentes. As duas sequências verificam também o bloqueio estático em cada sessão gráfica. Depois do vídeo, o piloto abre Zynsole, ZyScript, Zyrchives e Chromium pelo gerenciador systemd do usuário. Cada janela precisa estar visível, desenhada e responder a um ping EWMH do próprio processo. Os programas usam XWayland no Plasma Wayland. O perfil do navegador é temporário e o sandbox continua ativo.
 
 O tempo de login vai do envio do Enter à resposta do painel. O tempo de desbloqueio termina quando a sessão anterior volta a responder ao teste, com amostragem de 100 ms do estado do bloqueio. O QMP só recebe quadros de uma conta de laboratório. Os quadros de cor ficam no diretório privado e são apagados antes de enviar qualquer tecla. O arquivo keys.json contém somente o nome Qt do plugin. A credencial aleatória nasce dentro do diretório temporário 0700. Nunca arquive o diretório, o disco nem o log interno do instalador.
 
 ## Seleção do acelerador e repetição seletiva
 
-Antes de iniciar cada máquina, tests/accelerator.py registra a identidade e namespaces do processo, modo, UID, GID, inode, ctime e ACL do dispositivo. A sonda abre /dev/kvm em leitura e escrita, verifica a API 12, cria e fecha uma VM sem vCPUs e confirma query-kvm em um QEMU pausado. Uma segunda abertura depois do encerramento da sonda verifica o acesso no momento de iniciar a carga real. Somente um PermissionError combinado com falta de acesso efetivo no Actions aciona a correção de ACL para o UID do executor. O processo do laboratório e as VMs continuam sem privilégios.
+Antes de iniciar cada máquina, tests/accelerator.py registra a identidade e namespaces do processo, modo, UID, GID, inode, ctime e ACL do dispositivo. A sonda abre /dev/kvm em leitura e escrita, verifica a API 12, cria e fecha uma VM sem vCPUs e confirma query-kvm em um QEMU pausado. Uma segunda abertura depois do encerramento da sonda verifica o acesso no momento de iniciar a carga real. No runner efêmero do GitHub, tests/with-kvm-group associa a conta runner ao grupo do dispositivo e confirma o UID e o GID antes de executar os testes. O modo do dispositivo permanece intacto. Somente um PermissionError combinado com falta de acesso efetivo no Actions aciona a correção de ACL para o UID do executor. O processo do laboratório e as VMs continuam sem privilégios.
 
 Os modos funcionais podem usar TCG com CPU max e prazos ampliados. O teste de desempenho encerra com bloqueio se alguma partida não puder usar KVM. O tempo de uma sonda fica fora da medição de boot. Use o SHA da imagem e a opção de suíte para distinguir alterações do sistema das alterações de teste.
 
@@ -89,3 +89,7 @@ gh workflow run linux.yml --ref engineering/alpha6-stability -f reuse=5215815496
 ```
 
 O fluxo exige que a construção Live de origem tenha sido aprovada, que o artefato esteja disponível e que a árvore que entra na ISO seja a mesma. A instalação e a medição verificam os hashes após baixar o artefato. Os testes com 20 ciclos exigem aprovação prévia da instalação curta em ambos os firmwares.
+
+### Auditoria independente
+
+Após concluir as duas instalações, use `gh workflow run linux.yml --ref engineering/alpha6-stability -f audit=ID`, acrescentando `-f cycles=20` para o ensaio prolongado. Não forneça reuse. O job tem acesso de leitura, não executa arquivos do artefato e não inicia novas VMs. Espera a sequência completa com kernel anterior. Valida marcadores, ordem, identidade de cada boot, firmware, acelerador, login, serviços, persistência e saída dos dois laboratórios. Publica o SHA-256 dos logs nas anotações do job.
