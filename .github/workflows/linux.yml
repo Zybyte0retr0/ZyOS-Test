@@ -242,6 +242,7 @@ jobs:
       - run: bash tests/check-iso "${{ steps.source.outputs.sha }}"
       - name: Cronometrar login e desbloqueio depois de duas instalações limpas
         if: inputs.suite == 'sessions'
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
           ZYOS_RUNNER_KIND: ${{ runner.environment }}
@@ -249,6 +250,8 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends acl xorriso libx11-dev qt6-base-dev qemu-utils cpio gzip qemu-system-x86 seabios
           bash tests/install/sessions 2>&1 | tee response.log
+          grep -Fxq 'PAIR pass 5' response.log
+          grep -Fxq 'PAIR pass 6' response.log
       - name: Comparar Alpha 5 e candidata na mesma máquina
         if: inputs.suite != 'sessions'
         env:

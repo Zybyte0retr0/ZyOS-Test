@@ -10,7 +10,11 @@ mark start
 [[ $(blockdev --getsize64 /dev/vda) == 34359738368 ]]
 [[ ! -e /sys/class/block/vda1 ]]
 [[ -z $(wipefs -n /dev/vda) ]]
-[[ -s /usr/share/calamares/lang/calamares_pt_BR.qm ]]
+# The extra pt_BR catalog is shipped only from Alpha 6. The Alpha 5
+# reference must instead exhibit its known translation in the pilot.
+if [[ ! -f alpha5 ]]; then
+    [[ -s /usr/share/calamares/lang/calamares_pt_BR.qm ]]
+fi
 touch authorized
 export HOME=/root XDG_RUNTIME_DIR=/opt/zyoslab/runtime
 mkdir -m700 "$XDG_RUNTIME_DIR"
