@@ -1,5 +1,22 @@
 # Desempenho da candidata Alpha 6
 
+## Medições anteriores preservadas
+
+Estes números pertencem à rotina funcional do Live em QEMU/KVM com 4 GiB e duas vCPUs. A sessão é medida até a entrada no autostart e inclui login automático. O terminal executa um comando marcador. Chromium roda sem janela. A memória disponível foi observada durante o teste. Não há medição de login com senha ou de mínimos de RAM nesta tabela.
+
+| Operação | Primeira Alpha 6 · 65f1c20 | Candidata · f641718 |
+|---|---:|---:|
+| Sessão BIOS/CD | 18 s | 17 s |
+| Sessão UEFI/CD | 19 s | 18 s |
+| Sessão UEFI/USB | 21 s | 20 s |
+| Zynsole até comando | 238 ms | 223 ms |
+| Chromium headless | 659 ms | 499 ms |
+| RAM disponível | 2.713 MiB | 2.706 MiB |
+| Make sequencial | 256 ms | 227 ms |
+| Compilação adaptativa | 143 ms | 130,5 ms |
+
+Fontes [51953136742](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/51953136742) e [52158154964](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/52158154964). São execuções isoladas em máquinas do GitHub. A diferença de 44,1% pertence ao primeiro ensaio de compilação. Em [Zyrchives](ZYRCHIVES.md), o contêiner Debian sem tela registrou 225,40 ms para a listagem básica de 50 mil itens e 3.913,42 ms até a seleção completa no Dolphin.
+
 ## Compilação por escolha do usuário
 
 Na raiz de um projeto Make confiável, rode `zyos-build --jobs-only` para consultar o limite sugerido ou `zyos-build` para compilar. Os argumentos adicionais são do GNU Make. Confira se o projeto suporta execução paralela. O Make original continua disponível para compilações sequenciais.

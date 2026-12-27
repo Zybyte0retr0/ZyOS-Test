@@ -11,3 +11,9 @@
 - A opção de vídeo seguro pode não funcionar em GPUs que requerem KMS.
 - As ISOs não têm assinatura digital; a conferência é pela soma SHA-256. Sem repositório CEZBYTE, inferência ou agentes pré-autenticados. O suporte dos provedores depende de software, licença e conta do usuário.
 - Na Alpha 5 publicada, o resumo do instalador em português mostra "Configure timezone para 1" e "modelo teclado foi configurado para 1". As escolhas são aplicadas. A correção nesta branch restaura a substituição de %1 nos dois textos. A conferência visual do resumo em uma instalação completa ainda está pendente.
+
+## Candidata f641718
+
+- No resumo do particionamento do Calamares, algumas legendas do disco atual têm baixo contraste. O layout brasileiro foi selecionado com modelo genérico de 105 teclas na VM. A tecla física específica do ABNT2 ainda precisa de validação.
+- Os títulos internos e créditos dos aplicativos podem continuar mostrando nomes KDE. Os novos nomes aparecem nos lançadores.
+- A máquina do laboratório usa vídeo VirtIO e 4 GiB. O desempenho dos notebooks físicos e a suspensão em bateria permanecem sem medição. O bloqueio do Live é desabilitado pela política da conta temporária. Ensaios de desbloqueio com senha exigem a VM instalada.

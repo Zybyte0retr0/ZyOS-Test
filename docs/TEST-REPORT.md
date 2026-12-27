@@ -1,5 +1,16 @@
 # Relatório de validação · ZyOS Linux
 
+## Alpha 6 · mídia de 27/12/2026
+
+A [execução 52158154964](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/52158154964) gerou a candidata [f641718](https://github.com/Zybyte0retr0/ZyOS-Test/commit/f641718). O [artefato 17995048265](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/52158154964/artifacts/17995048265) tem 1.957.249.034 bytes, incluindo os relatórios. A ISO isolada tem 1.955.690.496 bytes e [soma própria](evidencias/alpha6/SHA256SUMS.txt). A diferença para a Alpha 5 publicada é de 10.190.848 bytes (+0,52%). A primeira candidata da Alpha 6 tinha 16.384 bytes a mais.
+
+- Quatro boots Live passaram. O empacotamento exige confirmação ZYOS_PASS para BIOS e UEFI em CD e USB. A galeria foi integrada em 8a8970d.
+- Calamares em discos virtuais vazios sinalizou instalação concluída em 101,5 s na BIOS e 112,2 s na UEFI. Ambos os testes perderam acesso ao KVM ao criar a segunda VM. O sinal de conclusão atesta apenas a fase de instalação.
+- O teste comparativo registrou parte da primeira VM Alpha 5. Os clientes Qt excederam o prazo da sonda e a VM seguinte falhou ao abrir o KVM. Essa execução não fornece comparação entre versões.
+- O laboratório em e5a6996 confere as fontes da imagem, os manifestos e a soma independente. Ele verifica o acesso efetivo, a API KVM, a criação de uma VM vazia e o acelerador no QEMU antes de cada partida. A permissão adicional no executor do GitHub fica limitada ao UID que iniciou o teste. O benchmark exige KVM. Nos testes funcionais, a emulação é registrada explicitamente.
+
+## Histórico das imagens anteriores
+
 Ambiente de construção Debian 13 em Docker. Testes de interface em Qt offscreen cobrem duas janelas de preferências, o Developer Center, detecção de projeto, CLI e rejeição de parâmetros inválidos. O build verifica pacotes, tema no initramfs, assinatura do catálogo e referências BIOS/UEFI. O teste do navegador não usa credenciais.
 
 A matriz automatizada usa QEMU q35, 2 vCPUs, 4096 MiB, VGA VirtIO, SeaBIOS ou OVMF, CD ou dispositivo xHCI usb-storage. O perfil DMI ZyOS-QA executa uma rotina como usuário comum dentro do Konsole e envia os resultados pela porta serial. O critério final requer compilação de C e C++, ambiente virtual Python, Node, clone Git local, HTTP em loopback e Chromium headless interpretando JavaScript. O teste observa o processo Dolphin e captura o vídeo. Não certifica a interação completa com cada aplicação.

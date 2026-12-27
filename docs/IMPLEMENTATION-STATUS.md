@@ -1,3 +1,7 @@
+## Situação de 27/12/2026
+
+A candidata f641718 foi recuperada a partir da galeria 8a8970d. O checkpoint e5a6996 integrou KVM6, Install6 e Perf6. A execução 52163127798 reaproveita a mídia nos testes de instalação e resposta gráfica. QA6 confirmou o manifesto Black Glass e a renderização das capturas. Acompanhe os resultados em [TEST-REPORT.md](TEST-REPORT.md).
+
 Confira [a retomada da Alpha 6](ALPHA6-RESUME.md) antes de executar novos testes.
 
 # Alpha 6 · engineering/alpha6-stability

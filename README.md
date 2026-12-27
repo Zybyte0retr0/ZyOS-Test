@@ -1,12 +1,20 @@
 # ZyOS · CEZBYTE
 
-**Linux x86-64 para programação e desenvolvimento assistido por IA** · 1.0.0-alpha.5
+**Linux x86-64 para programação e desenvolvimento assistido por IA** · 1.0.0-alpha.6 em validação
 
 O ZyOS Linux usa Debian 13, Plasma 6 e ferramentas próprias da CEZBYTE. A imagem Live serve para experimentar o sistema sem instalar. Esta linha é experimental. Faça os primeiros testes em uma máquina virtual descartável.
 
 [Versões e downloads](https://github.com/Zybyte0retr0/ZyOS-Test/releases) · [Validação](docs/TEST-REPORT.md) · [Instalação](docs/INSTALLATION.md) · [Rufus](docs/RUFUS.md) · [Compatibilidade](docs/HARDWARE-COMPATIBILITY.md) · [Problemas conhecidos](docs/KNOWN-ISSUES.md)
 
 ![Área de trabalho do ZyOS com o tema Black Glass](docs/design/screenshots/01-desktop.webp)
+
+## Candidata Alpha 6
+
+A [imagem de engenharia](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/52158154964/artifacts/17995048265) vem do código `f641718`. O download temporário do Actions exige login e expira em 3 de janeiro de 2027. A ISO tem 1.955.690.496 bytes. Extraia o arquivo ZIP antes de [conferir o SHA-256](docs/evidencias/alpha6/SHA256SUMS.txt). O [relatório de validação](docs/TEST-REPORT.md) trata separadamente o boot Live, o instalador e o sistema em disco virtual. Use somente em VM descartável. A Alpha 5 continua disponível nas Releases.
+
+- O menu oferece ZyScript, Zynsole e Zyrchives. Os comandos `kate`, `konsole` e `dolphin` continuam disponíveis.
+- Consulte os [testes de arquivos](docs/ZYRCHIVES.md), a [política de autenticação](docs/AUTHENTICATION.md) e as [opções de personalização](docs/PERSONALIZATION.md).
+- [Veja as capturas reais](docs/galeria/1.0.0/alpha6/) e [acompanhe o trabalho pendente](docs/ALPHA6-RESUME.md).
 
 ## Novidades da Alpha 5
 

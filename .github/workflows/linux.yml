@@ -38,6 +38,7 @@ jobs:
           df -h .
           python3 tests/test_accelerator.py
           python3 tests/next/test_splash.py
+          bash tests/test_gallery
           bash tests/install/test_ram
           python3 tests/install/test_runner.py
           python3 tests/next/test_integration6.py

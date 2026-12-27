@@ -1,0 +1,46 @@
+#!/bin/bash
+# Local bare repository only. Simulate competing pushes without touching a real branch.
+set -euo pipefail
+publish=$(realpath tests/publish-gallery)
+file=$(realpath docs/galeria/1.0.0/alpha6/bios-cd-early.png)
+tmp=$(mktemp -d)
+trap 'rm -rf -- "$tmp"' EXIT
+cd "$tmp"
+branch=engineering/alpha6-stability
+git init -q --bare --initial-branch="$branch" origin.git
+git init -q --initial-branch="$branch" lab
+cd lab
+git config user.name QA
+git config user.email test@example.invalid
+git remote add origin "$tmp/origin.git"
+dest=docs/galeria/1.0.0/alpha6
+mkdir -p "$dest" pictures/install-bios/out/next/install-bios
+echo manual > "$dest/bios-login.png"
+git add docs
+git commit -qm base
+export GITHUB_REF=refs/heads/$branch GITHUB_RUN_ID=10 IMAGE_RUN=9
+GITHUB_SHA=$(git rev-parse HEAD)
+export GITHUB_SHA
+echo checkpoint > record
+git add record
+git commit -qm checkpoint
+git push -q origin HEAD
+dir=pictures/install-bios/out/next/install-bios
+cp "$file" "$dir/login.png"
+cp "$file" "$dir/desktop.png"
+cp "$file" "$dir/users.png"
+bash "$publish"
+ref=refs/remotes/origin/$branch
+[[ "$(git show "$ref:$dest/bios-login.png")" == manual ]]
+[[ "$(git show "$ref:record")" == checkpoint ]]
+git show "$ref:$dest/bios-desktop.png" | cmp - "$file"
+if git cat-file -e "$ref:$dest/bios-users.png" 2>/dev/null; then exit 1; fi
+new=$(git rev-parse "$ref")
+echo stale >> "$dir/desktop.png"
+bash "$publish"
+[[ $(git rev-parse "$ref") == "$new" ]]
+GITHUB_SHA="$new"
+cp "$file" "$dir/desktop.png"
+bash "$publish"
+[[ $(git rev-parse "$ref") == "$new" ]]
+echo 'Galeria preservou edição manual, checkpoint e imagem mais nova sem duplicar commits.'

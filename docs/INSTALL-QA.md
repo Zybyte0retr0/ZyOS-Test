@@ -72,3 +72,20 @@ de hardware requerem ensaios específicos.
 O primeiro ciclo extra verifica o widget persistido. No login anterior, a conta descartável importou um vídeo sintético mudo com duas cores e adicionou um relógio pelo Plasma. No bloqueio o QMP precisa observar pelo menos duas alternâncias das cores antes da digitação. O teste restaura a configuração, confere o fim do processo do bloqueador e, após reiniciar, confere e remove o relógio. A seleção por diálogo, posicionamento, bateria e suspensão são verificações independentes. A execução padrão preserva o bloqueio estático.
 
 O tempo de login vai do envio do Enter à resposta do painel. O tempo de desbloqueio termina quando a sessão anterior volta a responder ao teste, com amostragem de 100 ms do estado do bloqueio. O QMP só recebe quadros de uma conta de laboratório. Os quadros de cor ficam no diretório privado e são apagados antes de enviar qualquer tecla. O arquivo keys.json contém somente o nome Qt do plugin. A credencial aleatória nasce dentro do diretório temporário 0700. Nunca arquive o diretório, o disco nem o log interno do instalador.
+
+## Seleção do acelerador e repetição seletiva
+
+Antes de iniciar cada máquina, tests/accelerator.py registra a identidade e namespaces do processo, modo, UID, GID, inode, ctime e ACL do dispositivo. A sonda abre /dev/kvm em leitura e escrita, verifica a API 12, cria e fecha uma VM sem vCPUs e confirma query-kvm em um QEMU pausado. Uma segunda abertura depois do encerramento da sonda verifica o acesso no momento de iniciar a carga real. Somente um PermissionError combinado com falta de acesso efetivo no Actions aciona a correção de ACL para o UID do executor. O processo do laboratório e as VMs continuam sem privilégios.
+
+Os modos funcionais podem usar TCG com CPU max e prazos ampliados. O teste de desempenho encerra com bloqueio se alguma partida não puder usar KVM. O tempo de uma sonda fica fora da medição de boot. Use o SHA da imagem e a opção de suíte para distinguir alterações do sistema das alterações de teste.
+
+```sh
+python3 tests/test_accelerator.py
+python3 tests/install/test_runner.py
+bash tests/install/test_ram
+bash tests/test_gallery
+gh workflow run linux.yml --ref engineering/alpha6-stability -f reuse=52158154964 -f suite=install
+gh workflow run linux.yml --ref engineering/alpha6-stability -f reuse=52158154964 -f suite=response
+```
+
+O fluxo exige que a construção Live de origem tenha sido aprovada, que o artefato esteja disponível e que a árvore que entra na ISO seja a mesma. A instalação e a medição verificam os hashes após baixar o artefato. Os testes com 20 ciclos exigem aprovação prévia da instalação curta em ambos os firmwares.

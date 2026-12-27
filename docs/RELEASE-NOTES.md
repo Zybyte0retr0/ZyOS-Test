@@ -74,3 +74,7 @@ A instalação completa foi testada com uma ISO da Alpha 3 e não foi repetida n
 Máquina física, Secure Boot, Rufus, aceleração por GPU, criptografia, dual boot, Wi-Fi, Bluetooth, som e bateria na Central, dois monitores e leitor de tela. No sistema instalado, atualizações do GRUB não são regravadas no disco. Não instale em um computador com dados importantes.
 
 O manifesto de pacotes, os registros e as capturas acompanham a versão. Consulte TEST-REPORT.md para o escopo. As versões anteriores continuam disponíveis separadamente.
+
+## Validação da candidata Alpha 6
+
+O [build f641718](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/52158154964) inclui as correções da prévia de vídeo e da verificação de primeira sessão. Use a soma de docs/evidencias/alpha6/SHA256SUMS.txt. Os ajustes posteriores no laboratório reutilizam essa ISO. O primeiro artefato 65f1c20 tem o mesmo nome e uma soma diferente. Consulte o estado de cada etapa no relatório de testes desta branch.
