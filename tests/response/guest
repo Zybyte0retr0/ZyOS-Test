@@ -81,7 +81,19 @@ with open('/dev/ttyS0', 'w') as port:
                     samples.append(result)
                     time.sleep(.3)
                 mark('APP', cmd[0], *samples)
-        mark('DONE')
+            # Both Live images use a dark desktop and dark launcher. Establish
+            # contrast only after the last timed client has exited. The window
+            # lives in this disposable process, never in the Plasma settings.
+            from PySide6.QtCore import QTimer
+            from PySide6.QtWidgets import QApplication, QWidget
+            app = QApplication([])
+            background = QWidget()
+            background.setStyleSheet('background-color: #cccccc')
+            background.showMaximized()
+            QTimer.singleShot(1200, lambda: mark('DONE'))
+            app.exec()
+        else:
+            mark('DONE')
     except Exception as err:
         mark('ERROR', type(err).__name__, str(err)[:160])
         raise

@@ -46,20 +46,27 @@ def observe(root, menu):
             resolution, baseline = frame()
             if not menu:
                 return resolution, []
+            # Reject occluded or unpainted baselines before measuring Alt+F1.
+            coverage = sum(abs(p - 204) < 8 for p in baseline) / len(baseline)
+            if coverage < .95:
+                raise RuntimeError(f'Fundo da sonda incompleto ({coverage:.1%})')
             times = []
             for _ in range(11):
                 start = time.monotonic()
                 key('alt', 'f1')
-                while changed() < .12:
+                while (delta := changed()) < .12:
                     if time.monotonic() - start > 5:
+                        print(f'QMP RESP FAIL Alt+F1 delta={delta:.3f} amostras={len(times)}')
                         return resolution, times
                     time.sleep(.02)
                 elapsed = round((time.monotonic() - start) * 1000)
                 time.sleep(.6)
-                opened = changed() >= .12
+                opened = changed()
                 key('esc')
                 time.sleep(.6)
-                if not opened or changed() >= .05:
+                closed = changed()
+                if opened < .12 or closed >= .05:
+                    print(f'QMP RESP FAIL menu aberto={opened:.3f} Esc={closed:.3f}')
                     break
                 times.append(elapsed)
             return resolution, times

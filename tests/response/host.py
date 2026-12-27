@@ -96,7 +96,7 @@ rows = ['# Responsividade Live', '',
         'Medianas de cinco boots diretos até autostart e resposta do painel. '
         'Recursos coletados 12 s depois por 5 s. RAM ao fim da janela.',
         'Clientes XWayland com conteúdo e ping EWMH. Menu via Alt+F1 até mudança visual '
-        'central confirmada por Esc. Uma estreia e mediana de dez reaberturas por programa.',
+        'central sobre uma janela cinza de controle, confirmada por Esc. Uma estreia e mediana de dez reaberturas por programa.',
         'Diferença = Alpha 6 − Alpha 5. Melhoria = redução relativa à Alpha 5. '
         'Login com senha e desbloqueio indisponíveis no Live.', '',
         '| Operação | Alpha 5 | Alpha 6 | Diferença | Melhoria % |',
