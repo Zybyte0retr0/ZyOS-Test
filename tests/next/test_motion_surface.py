@@ -1,10 +1,12 @@
 """Real Qt Quick playback, no Plasma impersonation or authentication."""
 import os
+import shutil
 from pathlib import Path
 import tempfile
 import unittest
 os.environ.update(QT_QPA_PLATFORM='offscreen', QT_QUICK_BACKEND='software')
 from PySide6.QtCore import QUrl
+from PySide6.QtMultimedia import QMediaPlayer
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQuick import QQuickView
 from PySide6.QtTest import QTest
@@ -61,6 +63,47 @@ class Surface(unittest.TestCase):
             self.item.setProperty('clipId', token)
             self.assertTrue(self.item.property('file').isEmpty())
             self.assertFalse(self.item.property('active'))
+
+    def wait_until(self, condition, limit=4000):
+        for _ in range(limit//20):
+            if condition():
+                return
+            QTest.qWait(20)
+        self.fail("Tempo excedido na mudança de superfície")
+
+    def test_decoder_failure_and_recovery(self):
+        token = 'c'*32 + '-v7'
+        folder = Path(self.temp.name)/'zyos-motion'/token
+        folder.mkdir(parents=True)
+        shutil.copyfile(SHARE/'zyos/motion/orbit.jpg', folder/'poster.jpg')
+        (folder/'video.mp4').write_bytes(b'invalid')
+        self.item.setProperty('clipId', token)
+        self.item.setProperty('play', True)
+        self.wait_until(lambda: self.item.property('failed'))
+        self.wait_until(lambda: not self.item.findChildren(QMediaPlayer))
+        self.assertFalse(self.item.property('active'))
+        self.item.setProperty('clipId', 'orbit')
+        self.wait_until(lambda: self.item.property('active') and not self.item.property('failed'))
+        self.wait_until(lambda: any(p.position() > 0 for p in self.item.findChildren(QMediaPlayer)))
+
+    def test_resize_replace_and_interrupt(self):
+        self.view.setResizeMode(QQuickView.SizeRootObjectToView)
+        self.item.setProperty('play', True)
+        for clip, size in [('carbon', (640, 480)), ('eclipse', (960, 400)), ('gold', (360, 640))]:
+            self.item.setProperty('clipId', clip)
+            self.view.resize(*size)
+            self.wait_until(lambda: any(p.source().fileName() == clip+'.mp4' and p.position() > 0
+                                        for p in self.item.findChildren(QMediaPlayer)))
+            self.assertEqual(self.view.grabWindow().size().toTuple(), size)
+            self.assertEqual(len(self.item.findChildren(QMediaPlayer)), 1)
+        for _ in range(8):
+            self.item.setProperty('play', False)
+            QTest.qWait(30)
+            self.item.setProperty('play', True)
+            QTest.qWait(15)
+        self.item.setProperty('play', False)
+        self.wait_until(lambda: not self.item.findChildren(QMediaPlayer))
+        self.assertFalse(self.item.property('active'))
 
     def test_landing_releases_decoder(self):
         self.item.setProperty('settle', True)

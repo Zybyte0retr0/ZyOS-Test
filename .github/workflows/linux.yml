@@ -14,7 +14,7 @@ on:
         description: 'Escopo do laboratório'
         type: choice
         default: 'all'
-        options: ['all', 'install', 'response', 'sessions', 'motion', 'recovery']
+        options: ['all', 'install', 'response', 'sessions', 'motion', 'recovery', 'package']
       bench_tcg:
         description: 'Comparação separada com emulação TCG'
         type: boolean
@@ -61,8 +61,51 @@ jobs:
         env:
           CYCLES: ${{ inputs.cycles }}
         run: python3 tests/install/audit.py records "$CYCLES"
+  package:
+    if: >-
+      inputs.suite == 'package' && inputs.reuse != '' && inputs.audit == '' &&
+      github.ref == 'refs/heads/engineering/alpha7-motion-performance'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Exigir as mesmas fontes da ISO aprovada
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.reuse }}
+        run: bash tests/verify-candidate
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.reuse }}
+          name: live-${{ steps.source.outputs.sha }}
+          path: out/next
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.reuse }}
+          name: evidencias-${{ steps.source.outputs.sha }}
+          path: proofs
+      - name: Conferir a imagem e atualizar os relatórios sem recompilar
+        run: |
+          bash tests/check-iso "${{ steps.source.outputs.sha }}"
+          bash tests/package-candidate "${{ steps.source.outputs.sha }}"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ZyOS-1.0.0-alpha.7-x86_64
+          path: out/next/
+          compression-level: 0
+          retention-days: 30
+          if-no-files-found: error
   live:
-    if: inputs.reuse == '' && inputs.audit == ''
+    if: inputs.reuse == '' && inputs.audit == '' && inputs.suite != 'package'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -140,7 +183,7 @@ jobs:
   install:
     needs: live
     if: >-
-      always() && !cancelled() && inputs.audit == '' && inputs.suite != 'response' && inputs.suite != 'sessions' && github.ref == 'refs/heads/engineering/alpha7-motion-performance' &&
+      always() && !cancelled() && inputs.audit == '' && inputs.suite != 'package' && inputs.suite != 'response' && inputs.suite != 'sessions' && github.ref == 'refs/heads/engineering/alpha7-motion-performance' &&
       (needs.live.result == 'success' || (github.event_name == 'workflow_dispatch' && inputs.reuse != ''))
     runs-on: ubuntu-24.04
     timeout-minutes: ${{ inputs.cycles == '20' && 230 || 75 }}
@@ -220,7 +263,7 @@ jobs:
   response:
     needs: live
     if: >-
-      always() && !cancelled() && inputs.audit == '' && inputs.suite != 'install' && inputs.suite != 'motion' && inputs.suite != 'recovery' && inputs.cycles != '20' &&
+      always() && !cancelled() && inputs.audit == '' && inputs.suite != 'package' && inputs.suite != 'install' && inputs.suite != 'motion' && inputs.suite != 'recovery' && inputs.cycles != '20' &&
       (needs.live.result == 'success' || inputs.reuse != '') && github.repository == 'Zybyte0retr0/ZyOS-Test' &&
       github.ref == 'refs/heads/engineering/alpha7-motion-performance'
     runs-on: ubuntu-24.04
@@ -308,7 +351,7 @@ jobs:
       group: alpha7-gallery
       cancel-in-progress: false
     if: >-
-      always() && !cancelled() && inputs.audit == '' && inputs.suite != 'response' && inputs.suite != 'sessions' && github.repository == 'Zybyte0retr0/ZyOS-Test' &&
+      always() && !cancelled() && inputs.audit == '' && inputs.suite != 'package' && inputs.suite != 'response' && inputs.suite != 'sessions' && github.repository == 'Zybyte0retr0/ZyOS-Test' &&
       github.ref == 'refs/heads/engineering/alpha7-motion-performance' &&
       (needs.live.result == 'success' || inputs.reuse != '')
     runs-on: ubuntu-24.04
