@@ -11,3 +11,7 @@ O anexo reenviado é idêntico ao primeiro, SHA-256 82099bef312633533cc173f999ab
 ## Mídia e diagnóstico
 
 7a32d65 enviado. O backend local usa ffprobe/ffmpeg isolados e mantém a mídia original intacta. Oito testes reais de mídia passaram (inclusive 4K curto e 513 MiB esparsos). Sem WebP animado. Doctor tem novos diagnósticos de energia, Motion e vídeo, com 14 testes locais aprovados. Próxima etapa é validar o plugin com o editor e o KScreenLocker sem mudar autenticação. Nenhum hardware físico testado.
+
+## Integração nativa
+
+f4d4136 enviado. Seis testes do editor e três da superfície passaram com Qt 6.8.2 em software. O primeiro ensaio deixou o quadro parado com VideoOutput. A classe RasterVideo do plugin org.cezbyte.motion resolveu isso sem ativar serviço permanente. O controlador de sessão apenas observa org.freedesktop.ScreenSaver. Não recebe senhas nem altera autenticação. Oito testes antigos de personalização tiveram sete sucessos e uma prévia PyQt6 não disponível. O teste novo usa PySide6. Capturas reais do editor offscreen em docs/galeria/1.0.0/alpha7. Próxima etapa é compilar a ISO no Actions e testar a configuração no Plasma.

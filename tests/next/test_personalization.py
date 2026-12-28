@@ -24,7 +24,9 @@ class Personalization(unittest.TestCase):
         self.assertEqual(meta["KPlugin"]["Id"], PLUGIN.name)
         cfg = ET.parse(PLUGIN / "contents/config/main.xml")
         entries = {e.attrib["name"]: e.find("{*}default").text for e in cfg.findall(".//{*}entry")}
-        self.assertEqual(entries, {"Clip": None, "Rate": "15", "Crop": "true", "Economy": "true"})
+        self.assertEqual(entries, {"Clip": None, "Rate": "15", "Crop": "true", "Economy": "true",
+                                  "Center": "false", "Focal": "50", "Repeat": "0",
+                                  "Transition": "0", "Shade": "0", "Still": "false"})
         locker = (ROOT / "desktop/overlay/etc/skel/.config/kscreenlockerrc").read_text()
         self.assertIn("WallpaperPlugin=org.kde.image", locker)
         self.assertNotIn(PLUGIN.name, locker)

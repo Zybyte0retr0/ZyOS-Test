@@ -153,6 +153,15 @@ with open(path, 'w', encoding='utf-8') as target:
 for name in ('show.qml', 'stylesheet.qss'):
     with open('/stage/linux/calamares/' + name, encoding='utf-8') as source:
         text = re.sub(r'@(\w+)@', lambda found: colors[found[1]], source.read())
+    # Calamares 3.3 paints the names itself in black on palette().window().
+    # Scope the light surface to its actual object and viewport, not the theme.
+    if name == 'stylesheet.qss':
+        text += """
+QAbstractItemView#partitionLabel, #partitionLabel > QWidget#qt_scrollarea_viewport {
+    background-color: #f5f5f7;
+    color: #101014;
+}
+"""
     with open('/etc/calamares/branding/debian/' + name, 'w', encoding='utf-8') as target:
         target.write(text)
 PY

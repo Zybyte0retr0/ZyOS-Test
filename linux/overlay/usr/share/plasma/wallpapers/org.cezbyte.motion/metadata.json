@@ -3,9 +3,9 @@
     "KPlugin": {
         "Id": "org.cezbyte.motion",
         "Name": "ZyOS Motion Wallpaper",
-        "Description": "Vídeo local silencioso para a tela de bloqueio do ZyOS",
+        "Description": "Vídeo local silencioso para o bloqueio ou a área de trabalho",
         "Icon": "preferences-desktop-wallpaper",
-        "Version": "1.0"
+        "Version": "2.0"
     },
     "X-KDE-ParentApp": "org.kde.plasmashell"
 }
