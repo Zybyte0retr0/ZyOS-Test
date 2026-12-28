@@ -1,5 +1,14 @@
 # Limites da prévia
 
+## Alpha 7
+
+- O desktop e o bloqueio têm configurações independentes. A continuidade usa o quadro escolhido na mídia. Não há envio do último quadro da sessão, relógio duplicado ou alteração de PAM. Os controles visíveis são os disponibilizados pelo tema de bloqueio do Plasma.
+- O fluxo de conversão requer namespaces de usuário e Bubblewrap. WebP animado, áudio, reprodução reversa e fontes remotas não estão disponíveis.
+- Qualidade 4K pode consumir muita CPU e memória. Em software, quadros intermediários podem ser descartados. Para Ivy Bridge, comece pelo perfil Econômico. Validação física, suspensão, DPMS e autonomia pendentes.
+- O instalador tem uma regra local de legibilidade. Os arquivos protegidos da identidade permanecem inalterados.
+
+## Observações anteriores
+
 - Não utilizar para instalar em discos pessoais. A instalação foi concluída em discos virtuais BIOS e UEFI, com login, sudo e reinício, mas não em máquina física. Particionamento manual, criptografia e dual boot não foram testados. Nem a persistência Live nem a criptografia devem ser tratadas como backup.
 - A conta Live abre sem senha e não recebe sudo geral. Os perfis administrativos e a atualização via sudo destinam-se a uma conta instalada. Atualize os índices APT antes de planejar instalações.
 - O ambiente de build não expõe /dev/kvm localmente. A emulação TCG não mede latência, FPS nem desempenho de GPU em hardware real.

@@ -1,3 +1,15 @@
+# Relatório de validação · Alpha 7
+
+## Candidata 6cffacc
+
+A [execução 52209736953](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/52209736953) aprovou as quatro combinações de boot Live, a comparação com a Alpha 6, as duas instalações e a publicação da galeria. ISO híbrida de 1.958.623.232 bytes (+2.932.736 bytes, +0,15%). Os dois jobs de instalação e o comparativo verificaram o mesmo [SHA-256](evidencias/alpha7/SHA256SUMS.txt). Nenhum teste gravou um disco físico.
+
+Em [BIOS](evidencias/alpha7/52209736953-bios.md) e [UEFI](evidencias/alpha7/52209736953-uefi.md) cada instalação offline em KVM completou seis boots sem a ISO. O laboratório verificou GRUB, persistência, rede, APT, kernel 6.12.121 alternativo e retorno ao 6.12.122, autenticação, serviços, widget, bloqueio com vídeo e retorno ao fundo anterior. Zynsole, ZyScript, Zyrchives e Chromium responderam à sonda de janela. As capturas do [resumo das partições](galeria/1.0.0/alpha7/bios-summary.png) mostram os nomes em preto sobre fundo claro. Os tamanhos em cinza ainda têm contraste limitado.
+
+A suíte local passou em 79 testes Python de aplicativos, dispositivos, EFI, teclado, laboratório, aceleração, inicialização, integração, mídia, personalização, editor e superfície Qt. A verificação adicional cobriu memória do laboratório, concorrência da galeria e integridade do Black Glass. O manifesto confirmou 205 arquivos idênticos à referência 42fa648 e 83 arquivos gerados em dia. Veja o [ensaio de reprodução](MOTION-REPORT.md) e a [comparação de desempenho](PERFORMANCE-REPORT.md).
+
+---
+
 # Relatório de validação · ZyOS Linux
 
 ## Resistência · TESTADA EM VM

@@ -1,3 +1,9 @@
+# ZyOS 1.0.0-alpha.7 · CEZBYTE
+
+Candidata de engenharia para máquinas virtuais. Perfil estático por padrão. O ZyOS Motion permite importar offline, recortar, ajustar a qualidade, pré-visualizar e escolher fundos independentes. A coleção CEZBYTE inclui cinco animações. O ZyOS Doctor acrescenta diagnósticos de vídeo, energia e movimento.
+
+Consulte [Motion](MOTION-REPORT.md), [testes](TEST-REPORT.md) e [problemas conhecidos](KNOWN-ISSUES.md). Extraia o ZIP do Actions antes de conferir o SHA-256 da imagem. A gravação raw da imagem híbrida corresponde ao modo DD do Rufus. Nenhuma gravação física foi executada nesta rodada.
+
 # ZyOS 1.0.0-alpha.6 · CEZBYTE
 
 Candidata de engenharia para laboratório. Valide em VM descartável antes de qualquer instalação. Use a imagem híbrida em modo DD no Rufus. Confira o SHA-256 da ISO completa em ISO-SHA256.txt no artefato ou no [manifesto da candidata](evidencias/alpha6/SHA256SUMS.txt).

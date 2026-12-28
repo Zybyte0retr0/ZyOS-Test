@@ -1,0 +1,1 @@
+5196147f0e6efa1d071a77e739c2b9dc4803a4a0a67cbaf32f7ff5ea962e7297  ZyOS-1.0.0-alpha.7-x86_64.iso

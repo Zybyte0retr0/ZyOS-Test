@@ -1,3 +1,41 @@
+# Alpha 7 · Desempenho medido
+
+## Alpha 6 e Alpha 7 em Live
+
+[Ensaio pareado](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/52209736953/job/161455022071) com o Motion desativado. Um executor KVM, 2 vCPUs e 4 GiB por VM, sem rede, cinco partidas por versão em ordem alternada. Kernel e initramfs carregados diretamente para a medição. Medianas de cinco partidas para sistema e repouso. Um primeiro lançamento e mediana de dez reaberturas por aplicativo, 176 observações ao todo. A sonda exige janela desenhada e resposta ao ping. Para o menu, mede a mudança visual sobre uma janela de controle e a confirmação com Esc. O percentual é positivo para redução de tempo ou consumo.
+
+| Operação | Alpha 6 | Alpha 7 | Diferença | Melhoria % |
+|---|---:|---:|---:|---:|
+| Boot até autostart (ms) | 10603 | 10651 | +48.000 | -0.45% |
+| Boot até painel (ms) | 12312 | 12259 | -53.000 | +0.43% |
+| RAM (MiB) | 1064 | 1061 | -3.000 | +0.28% |
+| CPU (%) | 0 | 0 | +0.000 | — |
+| PSI memória some (ms) | 0 | 0 | +0.000 | — |
+| Leitura CD (KiB) | 0 | 0 | +0.000 | — |
+| CD ocupado (ms) | 0 | 0 | +0.000 | — |
+| Zynsole · primeira (ms) | 387 | 367 | -20.000 | +5.17% |
+| Zynsole · seguintes (ms) | 260 | 257.5 | -2.500 | +0.96% |
+| ZyScript · primeira (ms) | 580 | 532 | -48.000 | +8.28% |
+| ZyScript · seguintes (ms) | 279.5 | 284.5 | +5.000 | -1.79% |
+| Zyrchives · primeira (ms) | 364 | 398 | +34.000 | -9.34% |
+| Zyrchives · seguintes (ms) | 329.5 | 340.5 | +11.000 | -3.34% |
+| Chromium · primeira (ms) | 862 | 941 | +79.000 | -9.16% |
+| Chromium · seguintes (ms) | 551 | 603 | +52.000 | -9.44% |
+| Configurações · primeira (ms) | 818 | 843 | +25.000 | -3.06% |
+| Configurações · seguintes (ms) | 515.5 | 503.5 | -12.000 | +2.33% |
+| Menu · primeira (ms) | 382 | 315 | -67.000 | +17.54% |
+| Menu · seguintes (ms) | 136 | 132 | -4.000 | +2.94% |
+| Developer Center · primeira (ms) | 326 | 326 | +0.000 | +0.00% |
+| Developer Center · seguintes (ms) | 315 | 290 | -25.000 | +7.94% |
+| Monitor · primeira (ms) | 634 | 659 | +25.000 | -3.94% |
+| Monitor · seguintes (ms) | 424.5 | 422 | -2.500 | +0.59% |
+
+Aberturas subsequentes de Zynsole, ZyScript e Zyrchives e disponibilidade do painel ficaram dentro das metas de 280, 320, 370 e 13.000 ms. O menu excedeu a meta em 2 ms e a RAM em 11 MiB. O Chromium teve o maior aumento absoluto nas reaberturas (+52 ms). Um único executor e uma estreia por aplicativo não permitem atribuir causalidade. Os zeros nos contadores de pressão de memória e de atividade do CD correspondem à janela amostrada. Não demonstram ausência de I/O durante todo o login.
+
+Consulte os [custos da reprodução por CPU](MOTION-REPORT.md). As medições de aplicativos e painel não incluem o vídeo ligado.
+
+---
+
 # Desempenho da candidata Alpha 6
 
 ## Resistência da Alpha 6 instalada · KVM

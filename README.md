@@ -1,12 +1,29 @@
 # ZyOS · CEZBYTE
 
-**Linux x86-64 para programação e desenvolvimento assistido por IA** · 1.0.0-alpha.6 em validação
+**Linux x86-64 para programação e desenvolvimento assistido por IA** · 1.0.0-alpha.7 em validação
 
 O ZyOS Linux usa Debian 13, Plasma 6 e ferramentas próprias da CEZBYTE. A imagem Live serve para experimentar o sistema sem instalar. Esta linha é experimental. Faça os primeiros testes em uma máquina virtual descartável.
 
 [Versões e downloads](https://github.com/Zybyte0retr0/ZyOS-Test/releases) · [Validação](docs/TEST-REPORT.md) · [Instalação](docs/INSTALLATION.md) · [Rufus](docs/RUFUS.md) · [Compatibilidade](docs/HARDWARE-COMPATIBILITY.md) · [Problemas conhecidos](docs/KNOWN-ISSUES.md)
 
 ![Área de trabalho do ZyOS com o tema Black Glass](docs/design/screenshots/01-desktop.webp)
+
+## Alpha 7 · ZyOS Motion
+
+[Baixar candidata pelo GitHub Actions](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/52209736953/artifacts/18016910394) · [SHA-256](docs/evidencias/alpha7/SHA256SUMS.txt) · 1.958.623.232 bytes. Requer sessão no GitHub. Disponível até 04/01/2027 às 02h39 UTC. Extraia o ZIP e confira a ISO antes de usar. Para gravação raw, use o modo DD do Rufus. Validação em VM.
+
+![Galeria real do ZyOS Motion com as cinco paisagens da CEZBYTE](docs/galeria/1.0.0/alpha7/motion-collection.png)
+
+Abra **Configurações do Sistema → Bloqueio de tela → Aparência**. Escolha **ZyOS Motion Wallpaper** e abra **Galeria e editor**. Dá para recortar um vídeo, escolher um quadro de repouso, limitar resolução e FPS e preparar a prévia antes de aplicar. O desktop continua no Black Glass estático até você escolher o plugin e o modo de animação no próprio desktop. O SDDM continua independente.
+
+| Alpha 6 | Alpha 7 |
+|---|---|
+| Até cinco segundos iniciais em sequências JPEG | Trecho livre ou vídeo completo em H.264 local sem áudio, com leitura dos clipes anteriores |
+| Até 720p e 30 FPS | Perfis até 2160p e 60 FPS na conversão, conforme hardware e fonte |
+| Animação no bloqueio | Galeria offline, vídeo opcional no desktop e retorno ao quadro estático |
+| Diagnóstico de hardware e sessão | Diagnóstico de Motion, vídeo e energia com exportação local |
+
+Para começar, use uma VM x86-64 descartável com 2 vCPUs, 4 GiB, vídeo VirtIO e disco virtual de 32 GiB. Não são requisitos mínimos. Veja o [guia de uso e limitações](docs/MOTION-REPORT.md), a [galeria](docs/galeria/1.0.0/alpha7/), a [comparação de desempenho](docs/PERFORMANCE-REPORT.md) e os [registros da candidata](docs/ALPHA7-RESUME.md). A Alpha 5 continua disponível na página de Releases.
 
 ## Candidata Alpha 6
 

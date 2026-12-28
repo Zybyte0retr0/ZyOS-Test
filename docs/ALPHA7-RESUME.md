@@ -39,3 +39,9 @@ Commit e push confirmados. Build [52209266912](https://github.com/Zybyte0retr0/Z
 ## Correção da fila em 2160p
 
 720efd2 enviado. O caso de 2160p60 em software revelou crescimento da fila de conversão. Cancelei 52209266912. Com a versão intermediária da correção, o processo encerrou a reprodução em 7 ms em vez dos 7.086 ms observados antes. O novo plugin reúne pedidos pendentes e só lê o quadro mais recente. Ele limita a frequência de conversão em software para fontes acima de 1080p e mede entregas e conversões separadamente. A comparação da candidata usará a nova execução. As duas tentativas canceladas não disponibilizam ISO para uso.
+
+## Retomada · candidata 6cffacc e galeria 48c751f no GitHub
+
+[Build 52209736953](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/52209736953) aprovado, inclusive comparação Live e os seis boots instalados por firmware. [Artefato 18016910394](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/52209736953/artifacts/18016910394), [hash da ISO](evidencias/alpha7/SHA256SUMS.txt), [medidas em software](evidencias/alpha7/motion-software.jsonl), [relatório](TEST-REPORT.md) e [desempenho](PERFORMANCE-REPORT.md). Todos os 79 testes locais aprovados. A captura do Calamares confirma os nomes legíveis. A capacidade em cinza ainda tem contraste limitado.
+
+Acompanhar com gh run view nos IDs 52289438690 (20 ciclos por firmware), 52289446564 (30 bloqueios) e 52289500348 (sessões instaladas). 52289442683 foi ignorado pelo filtro de ciclos e substituído pelo ensaio de sessões sem ciclos extras. Se a rodada prolongada passar, executar gh workflow run linux.yml --ref engineering/alpha7-motion-performance -f audit=52289438690 -f cycles=20 e conferir os dois logs. Usar git fetch origin refs/heads/engineering/alpha7-motion-performance e git merge --ff-only FETCH_HEAD para sincronizar a galeria antes de novos commits. Não refazer a ISO para atualizar documentação ou laboratório.

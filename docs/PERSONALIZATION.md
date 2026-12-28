@@ -1,4 +1,8 @@
-# Personalização opcional na Alpha 6
+# Personalização opcional na Alpha 7
+
+O [guia atual do ZyOS Motion](MOTION-REPORT.md) explica como escolher mídias e perfis no diálogo **Galeria e editor**. Também é possível aplicar o plugin ao desktop. O modo clássico e o fundo do sistema continuam padrão. Os limites e botões da seção histórica abaixo valem para o fluxo legado.
+
+## Referência da Alpha 6
 
 ## ZyOS Motion Wallpaper
 
