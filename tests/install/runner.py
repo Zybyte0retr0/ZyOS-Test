@@ -157,7 +157,7 @@ class Display:
         self.work = work
         self.dest = dest
 
-    def transition(self, request):
+    def transition(self, request, capture):
         # Two seconds on a freshly installed, empty desktop. The caller only
         # reaches this point after the lock process has exited, before any
         # personal applications are started. Do not include authentication.
@@ -168,6 +168,7 @@ class Display:
             request("screendump", filename=str(shot))
             timeline.append((time.monotonic(), shot))
             time.sleep(.055)
+        capture("settled")
         if len(timeline) < 4:
             raise RuntimeError("Poucos quadros para a transição")
         # Record actual sampling intervals, never infer a target system FPS.
@@ -223,8 +224,7 @@ class Display:
                 if scene and scene[1] == "open":
                     # Only after the greeter exited and labuser is unlocked.
                     capture("cinema")
-                    self.transition(request)
-                    capture("settled")
+                    self.transition(request, capture)
                     return
                 if label == "scene-negative":
                     capture("locked")

@@ -309,6 +309,8 @@ if [[ $1 == session || $1 == default || $1 == widgets || $1 == cycle ]]; then
         mark "$1-unlocked"
     }
     if [[ $1 == session && $2 == motion ]]; then
+        # Close only the first-boot welcome of this disposable user.
+        pkill -u labuser -f '/usr/local/bin/zyos-desktop --first$' || [[ $? == 1 ]]
         personal scenery
         sleep 5
         # Authenticate thirty times in ONE real session. No getty unlock.
@@ -351,6 +353,8 @@ if [[ $1 == session || $1 == default || $1 == widgets || $1 == cycle ]]; then
             desktop_ready
             sleep 2
             [[ $(session_property LockedHint) == no ]]
+            # Do not start the next lock while QMP is still filming round 2.
+            if [[ $round == 2 ]]; then sleep 6; unlocked; fi
             mark "scene-pass $round plasmaKiB=$(awk '/VmRSS/{print $2}' /proc/"$plasma"/status)"
         done
     fi
