@@ -1,0 +1,6 @@
+6 0 13770 RESP PROFILE panel units=28 fonts=806368 icons=0 sycoca=412633 sectors=860908 hz=100 kwin_wayland=2,255444,155 plasmashell=1,427892,178 baloo=0,0,0 kio=0,0,0 kioworker=0,0,0 ffmpeg=0,0,0 ffprobe=0,0,0
+6 0 30753 RESP PROFILE idle units=27 fonts=806368 icons=0 sycoca=412633 sectors=860908 hz=100 kwin_wayland=2,265920,184 plasmashell=1,468560,251 baloo=0,0,0 kio=0,0,0 kioworker=2,61424,4 ffmpeg=0,0,0 ffprobe=0,0,0
+6 0 32612 RESP PROFILE clients units=27 fonts=806368 icons=0 sycoca=412633 sectors=880772 hz=100 kwin_wayland=2,269860,234 plasmashell=1,469072,273 baloo=0,0,0 kio=0,0,0 kioworker=2,61424,4 ffmpeg=0,0,0 ffprobe=0,0,0
+7 0 13818 RESP PROFILE panel units=28 fonts=806368 icons=0 sycoca=412633 sectors=862420 hz=100 kwin_wayland=2,255416,153 plasmashell=1,426228,177 baloo=0,0,0 kio=0,0,0 kioworker=0,0,0 ffmpeg=0,0,0 ffprobe=0,0,0
+7 0 30848 RESP PROFILE idle units=27 fonts=806368 icons=0 sycoca=412633 sectors=862420 hz=100 kwin_wayland=2,265308,186 plasmashell=1,472576,252 baloo=0,0,0 kio=0,0,0 kioworker=2,61360,5 ffmpeg=0,0,0 ffprobe=0,0,0
+7 0 32657 RESP PROFILE clients units=27 fonts=806368 icons=0 sycoca=412633 sectors=879716 hz=100 kwin_wayland=2,269584,235 plasmashell=1,473088,274 baloo=0,0,0 kio=0,0,0 kioworker=2,61360,5 ffmpeg=0,0,0 ffprobe=0,0,0

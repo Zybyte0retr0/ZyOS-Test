@@ -32,6 +32,21 @@
 
 Aberturas subsequentes de Zynsole, ZyScript e Zyrchives e disponibilidade do painel ficaram dentro das metas de 280, 320, 370 e 13.000 ms. O menu excedeu a meta em 2 ms e a RAM em 11 MiB. O Chromium teve o maior aumento absoluto nas reaberturas (+52 ms). Um único executor e uma estreia por aplicativo não permitem atribuir causalidade. Os zeros nos contadores de pressão de memória e de atividade do CD correspondem à janela amostrada. Não demonstram ausência de I/O durante todo o login.
 
+## Processos e caches · Motion desativado
+
+[Sonda separada](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/52290443229/job/161712454220) em uma partida de cada versão, sem interferir nos tempos pareados. [Contadores completos](evidencias/alpha7/52290443229-profile.txt) de painel, repouso após 17 s e retorno de Zynsole, ZyScript e Zyrchives. Cada tripla de processos representa quantidade, soma do RSS em KiB e ticks acumulados dos processos vivos. Bibliotecas compartilhadas podem aparecer em vários RSS.
+
+| No repouso | Alpha 6 | Alpha 7 |
+|---|---:|---:|
+| Serviços do usuário em execução | 27 | 27 |
+| RSS dos processos com prefixo kwin_wayland (KiB) | 265920 | 265308 |
+| RSS do plasmashell (KiB) | 468560 | 472576 |
+| Processos kioworker | 2 | 2 |
+| Leitura do CD após o painel até o repouso (KiB) | 0 | 0 |
+| Leitura adicional durante os três clientes (KiB) | 9932 | 8648 |
+
+Nenhuma amostra encontrou processos de Baloo, FFmpeg ou FFprobe do usuário. Dois workers KIO permaneceram nas duas versões. Os bytes dos caches consultados foram estáveis nas três coletas de cada versão, com 806.368 no Fontconfig e 412.633 no KSycoca. O padrão icon-cache* do usuário não retornou bytes. Isso não mede todos os caches do Qt. O compositor já estava ativo ao responder o painel. A sonda não separa seu tempo de partida. Os dados não justificam desligar serviços ou alterar KIO para reduzir alguns milissegundos.
+
 Consulte os [custos da reprodução por CPU](MOTION-REPORT.md). As medições de aplicativos e painel não incluem o vídeo ligado.
 
 ---

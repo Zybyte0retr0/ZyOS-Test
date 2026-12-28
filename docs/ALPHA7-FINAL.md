@@ -1,0 +1,36 @@
+# ZyOS 1.0.0 Alpha 7 · CEZBYTE
+
+Candidata experimental da branch `engineering/alpha7-motion-performance`. A distribuição é pelo GitHub Actions. A main continua em ad90d15, a Alpha 6 em 51a63f9 e a tag da Alpha 5 em 42fa648. Não houve merge, publicação estável ou gravação em equipamento físico.
+
+## Imagem e reprodução dos resultados
+
+- [Compilação e matriz inicial](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/52209736953) da revisão `6cffacc3d7e8451617bd83bcf0b09c72c50bdedc`. O artefato original foi gerado antes dos relatórios finais.
+- `ZyOS-1.0.0-alpha.7-x86_64.iso` com 1.958.623.232 bytes. A [Alpha 6](ALPHA6-FINAL.md) tinha 1.955.690.496 bytes. A diferença de 2.932.736 bytes representa 0,15%. Não é necessário juntar partes.
+- [SHA-256 da ISO](evidencias/alpha7/SHA256SUMS.txt) `5196147f0e6efa1d071a77e739c2b9dc4803a4a0a67cbaf32f7ff5ea962e7297`.
+- Extraia primeiro o ZIP. Compare `Get-FileHash .\ZyOS-1.0.0-alpha.7-x86_64.iso -Algorithm SHA256` no PowerShell ou execute `sha256sum -c ISO-SHA256.txt` no diretório extraído. O hash identifica a imagem testada, sem assinatura digital. Prefira o modo Live numa VM x86-64 descartável com 2 vCPUs, 4 GiB e vídeo VirtIO. Para instalar na VM, destine um disco virtual vazio de 32 GiB. Essa é uma configuração de ensaio. O modo DD do Rufus corresponde à cópia raw da ISO híbrida e apaga a unidade de destino. Não houve ensaio com pendrive físico.
+
+## O que mudou
+
+Acesse **Configurações do Sistema → Bloqueio de tela → Aparência → ZyOS Motion Wallpaper → Galeria e editor**. Escolha um dos cinco originais ou importe um vídeo local. Ajuste trecho, resolução, taxa de quadros e quadro de repouso. Prepare a prévia, confirme a seleção e aplique no KDE. Para animar a área de trabalho, escolha o plugin também no desktop. Use o mesmo vídeo nas duas superfícies e selecione **Cinematográfico** no desktop para o retorno com desaceleração. **Contínuo** ativa a reprodução no desktop. O tema padrão continua estático. [Guia completo e custos da reprodução](MOTION-REPORT.md).
+
+A conversão gera uma cópia privada sem áudio. Um erro de reprodução não muda o mecanismo de autenticação. A tela de login SDDM permanece estática. O bloqueio usa o relógio e os controles nativos. A transição reproduz um trecho breve e volta ao quadro escolhido, sem sincronização exata com o último quadro do bloqueio.
+
+## Implementação e evidências
+
+| Revisão | Entrega |
+|---|---|
+| 7205790, 7a32d65 | Fundação, legibilidade do instalador e cinco paisagens da CEZBYTE |
+| f4d4136, 8bd9388 | Importação isolada, Doctor, editor, galeria, plugin Qt e superfícies do Plasma |
+| 9e98d62, a640f8c, 720efd2 | Construção, comparação entre versões, ensaio da sessão e capturas |
+| 9fca949, 6cffacc | Observação do primeiro quadro e limite de conversão por CPU |
+| 0af87a3, f58b10e, 9ee9b33 | Recuperação, pacote de relatórios, sonda de processos e caches |
+| 9bc5aec, d5611ef | Separação da saída do greeter e do Plasma e janela de captura do segundo ciclo |
+
+Veja a [galeria](galeria/1.0.0/alpha7/), o [relatório de testes](TEST-REPORT.md), as [medições comparativas](PERFORMANCE-REPORT.md) e o [registro de continuidade](ALPHA7-RESUME.md). As quatro capturas de importação, galeria, trecho e prévia vêm do diálogo Qt em modo offscreen. As capturas de sessão vêm da tela da VM.
+
+## Limites da candidata
+
+- Sistema e aplicativos avaliados em VM. [Samsung e Dell com HD 4000](HARDWARE-COMPATIBILITY.md), teclado ABNT2 físico, suspensão, saída de vídeo externa, troca de monitor, DPMS, jogos e autonomia na bateria ainda precisam de equipamento real.
+- Aceleração e apresentação dos quadros no monitor não foram medidas. O perfil de qualidade aceita 4K60 na preparação. Em software, a amostra 4K atingiu cerca de 14,7 conversões por segundo. Para máquinas antigas, comece por 720p15.
+- Sem WebP animado, reprodução reversa ou redução dinâmica de resolução durante a execução. O modo Desempenho e o de Continuidade usam o quadro estático. O editor não altera o vídeo original.
+- O resumo de particionamento voltou a mostrar os nomes das partições com contraste. Os números de capacidade em cinza continuam discretos. [Limitações e riscos conhecidos](KNOWN-ISSUES.md).
