@@ -80,3 +80,7 @@ Push confirmado e [compilação 52292963088](https://github.com/Zybyte0retr0/ZyO
 ## Instalações e comparação Live da imagem corrigida
 
 52292963088 integralmente aprovada, galeria c579a9a sincronizada. Seis boots por firmware na matriz curta e 176 lançamentos registrados. [Recuperação 52294909100](evidencias/alpha7/52294909100-recovery.txt) aprovada inclusive após a troca de resolução. Próximos resultados são 52296453142 (20 reinícios por firmware) e 52296473653 (30 bloqueios). Aguardar a auditoria automática de 52296453142. Os relatórios no pacote deverão identificar 1fa377d como fonte da imagem. O SHA-256 foi reconferido nos quatro jobs e na recuperação.
+
+## Incidente de estabilidade · 52296473653
+
+O ensaio de trinta bloqueios em 1fa377d falhou no quarto retorno, com mudança de PID do Plasma. A terceira amostra já estava sem valor de RSS. Não tratar a aprovação do ciclo da imagem anterior como prova da nova imagem. 74cc53d reforçou o teste para exigir memória válida nas duas fases e classificar erros com marcadores restritos. Repetição com diagnóstico em 52297957673. O build da ISO não mudou. Não substituir o histórico do incidente se o próximo ensaio passar. A prova estendida de instalação continua separadamente em 52296453142.
