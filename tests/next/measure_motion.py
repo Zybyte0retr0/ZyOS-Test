@@ -19,12 +19,12 @@ def rss():
     return round(int(line.split()[1])/1024, 1)
 
 
-def interval(seconds, frames):
-    wall, cpu, count = time.monotonic(), time.process_time(), len(frames)
+def interval(seconds):
+    wall, cpu = time.monotonic(), time.process_time()
     QTest.qWait(round(1000 * seconds))
     delta = time.monotonic() - wall
     return dict(cpu_pct=round((time.process_time()-cpu)/delta*100, 1),
-                rss_MiB=rss(), seconds=round(delta, 3), frames=len(frames)-count)
+                rss_MiB=rss(), seconds=round(delta, 3))
 
 
 def measure(height, fps, seconds):
@@ -52,8 +52,7 @@ def measure(height, fps, seconds):
         view.show()
         QTest.qWait(500)
         item = view.rootObject()
-        frames = []
-        idle = interval(2, frames)
+        idle = interval(2)
         start = time.monotonic()
         item.setProperty('play', True)
         while time.monotonic()-start < 5:
@@ -63,14 +62,17 @@ def measure(height, fps, seconds):
         else:
             raise RuntimeError('Sem primeiro quadro')
         first = round((time.monotonic()-start)*1000)
-        for player in item.findChildren(QMediaPlayer):
-            output = player.videoSink()
-            output.videoFrameChanged.connect(lambda frame: frames.append(frame.startTime()) if frame.isValid() else None)
-        warm = interval(4, frames)
-        playing = interval(seconds, frames)
+        raster = next(o for o in item.findChildren(QObject) if o.property('converted') is not None)
+        warm = interval(4)
+        initial = raster.property('delivered')
+        converted = raster.property('converted')
+        warm['frames'] = initial
+        playing = interval(seconds)
+        playing['frames'] = raster.property('delivered') - initial
+        playing['converted'] = raster.property('converted') - converted
         if seconds >= 30 and playing['rss_MiB'] - warm['rss_MiB'] > 64:
             raise RuntimeError('Crescimento da memória após aquecimento')
-        if not frames:
+        if playing['converted'] < 2 or playing['frames'] < 2:
             raise RuntimeError('Nenhuma amostra do decodificador')
         start = time.monotonic()
         item.setProperty('play', False)
@@ -80,8 +82,8 @@ def measure(height, fps, seconds):
             raise RuntimeError('Saída de vídeo ainda presente')
         stop = round((time.monotonic()-start)*1000)
         QTest.qWait(300)
-        after = interval(3, frames)
-        if after['frames'] or item.property('active'):
+        after = interval(3)
+        if item.findChildren(QMediaPlayer) or item.property('active'):
             raise RuntimeError('Reprodução residual')
         print(json.dumps(dict(qt=qVersion(), source_height=height, source_fps=fps, output='1280x720',
                               static=idle, first_ms=first, warm=warm, playing=playing, unload_ms=stop, after=after)))

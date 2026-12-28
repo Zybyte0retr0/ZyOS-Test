@@ -35,3 +35,7 @@ a640f8c enviado. Cancelei 52208520829 antes da distribuição. O processo de tes
 ## Candidata corrigida 9fca949
 
 Commit e push confirmados. Build [52209266912](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/52209266912), job live 161449050666. Substitui a tentativa cancelada. Todos os 79 testes Python passaram no ambiente local, incluindo a prévia legada com PyQt6 e os testes novos com PySide6. Após a conclusão de live, usar -f reuse=52209266912 para as opções de suite motion, sessions e install. Somente usar cycles=20 quando as duas instalações curtas estiverem aprovadas.
+
+## Correção da fila em 2160p
+
+720efd2 enviado. O caso de 2160p60 em software revelou crescimento da fila de conversão. Cancelei 52209266912. Com a versão intermediária da correção, o processo encerrou a reprodução em 7 ms em vez dos 7.086 ms observados antes. O novo plugin reúne pedidos pendentes e só lê o quadro mais recente. Ele limita a frequência de conversão em software para fontes acima de 1080p e mede entregas e conversões separadamente. A comparação da candidata usará a nova execução. As duas tentativas canceladas não disponibilizam ISO para uso.

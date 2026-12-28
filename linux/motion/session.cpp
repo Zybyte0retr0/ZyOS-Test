@@ -58,6 +58,8 @@ signals:
 #include <QtMultimedia/QVideoSink>
 #include <QtMultimedia/QVideoFrame>
 #include <QtGui/QPainter>
+#include <atomic>
+#include <QtCore/QElapsedTimer>
 
 // VideoOutput requires a hardware scene graph. In Qt Quick's software backend,
 // present the latest frame only. Replacing the image leaves no history queue.
@@ -65,18 +67,39 @@ class RasterVideo : public QQuickPaintedItem {
     Q_OBJECT
     Q_PROPERTY(QVideoSink *sink READ sink CONSTANT)
     Q_PROPERTY(bool cover MEMBER cover)
+    Q_PROPERTY(int delivered READ delivered)
+    Q_PROPERTY(int converted READ converted)
+    std::atomic_bool pending{false};
+    std::atomic_int deliveredFrames{0};
+    int convertedFrames = 0;
+    QElapsedTimer lastConversion;
     QVideoSink output;
     QImage image;
     bool cover = true;
 public:
     RasterVideo() {
-        connect(&output, &QVideoSink::videoFrameChanged, this, [this](const QVideoFrame &frame) {
-            if (frame.isValid()) {
+        // Never queue an unbounded series of full frames to the GUI thread.
+        // The decoder may emit much faster than CPU conversion can paint.
+        connect(&output, &QVideoSink::videoFrameChanged, this, [this]() {
+            ++deliveredFrames;
+            if (pending.exchange(true)) return;
+            QMetaObject::invokeMethod(this, [this]() {
+                pending.store(false);
+                const auto frame = output.videoFrame();
+                if (!frame.isValid()) return;
+                // Bound CPU conversions on high-resolution sources when
+                // Qt Quick has no accelerated backend. Audio is never played.
+                const int minInterval = frame.height() > 1440 ? 60 : frame.height() > 1080 ? 30 : 0;
+                if (lastConversion.isValid() && lastConversion.elapsed() < minInterval) return;
+                lastConversion.start();
                 image = frame.toImage();
+                ++convertedFrames;
                 update();
-            }
-        });
+            }, Qt::QueuedConnection);
+        }, Qt::DirectConnection);
     }
+    int delivered() const { return deliveredFrames.load(); }
+    int converted() const { return convertedFrames; }
     QVideoSink *sink() { return &output; }
     void paint(QPainter *painter) override {
         if (image.isNull()) return;
