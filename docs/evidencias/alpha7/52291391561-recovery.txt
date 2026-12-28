@@ -1,0 +1,25 @@
+87.8s LAB recovery-automatic
+90.9s LAB motion-locked LAB motion-frames-confirmed LAB unlock-submitted
+94.9s LAB motion-released
+95.0s LAB motion-unlocked LAB motion-unlocked-observed-ms 372
+96.0s LAB corrupt-locker
+99.0s LAB corrupt-locked LAB unlock-submitted
+102.1s LAB corrupt-released
+102.1s LAB corrupt-unlocked
+102.1s LAB recovery-corrupt
+103.2s LAB absent-locker
+106.2s LAB absent-locked LAB unlock-submitted
+109.3s LAB absent-released
+109.3s LAB absent-unlocked
+109.3s LAB recovery-absent
+115.5s LAB desktop-loop
+LAB recovery-desktop-loop 1280x800 frames-confirmed
+124.7s LAB desktop-resized
+LAB recovery-desktop-resized 1024x768 frames-confirmed
+131.8s LAB recovery-clean
+132.9s LAB screen-locker
+135.9s LAB screen-locked LAB unlock-submitted
+139.0s LAB screen-released
+139.0s LAB screen-unlocked LAB screen-unlocked-observed-ms 589
+139.0s LAB services-ok
+139.0s LAB done

@@ -61,6 +61,17 @@ O [primeiro ensaio](evidencias/alpha7/52209736953-response.md) e a [repetição]
 
 A segunda rodada excedeu as metas de reabertura e painel. Nas duas rodadas, a disponibilidade do painel adiantou cerca de 50 ms. A diferença de RAM trocou de sinal. Com uma execução de aplicativos por versão em cada executor, as dez reaberturas na mesma VM não são dez máquinas independentes. O aumento no Chromium (+52 e +89 ms) merece investigação específica.
 
+Na [prova com ordem invertida](evidencias/alpha7/52291781078-clients.md), o Chromium abriu primeiro em quatro partidas novas, com ordem 7, 6, 6, 7. A mediana da Alpha 7 foi 23 ms menor na primeira dupla e 28 ms maior na segunda. Os manifestos registram a mesma versão 156.0.8078.159 e os mesmos pacotes de Plasma, Dolphin, Kate e Konsole. A diferença depende da carga e da sequência. As duas provas anteriores continuam válidas para a ordem original. Mantivemos o isolamento do navegador e os serviços da sessão.
+
+## Resistência da integração 6cffacc
+
+| Firmware | Prompt mediana / p95 (s) | Login mediana / p95 (ms) | Desbloqueio mediana / p95 (ms) |
+|---|---:|---:|---:|
+| [BIOS](evidencias/alpha7/52289438690-bios.md) | 16,6 / 16,8 | 2880 / 3025 | 578,5 / 586 |
+| [UEFI](evidencias/alpha7/52289438690-uefi.md) | 15,25 / 15,4 | 2710 / 2794 | 594 / 605 |
+
+A [auditoria](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/52292495627) verificou cinco partidas de preparação e vinte reinicializações por firmware. A tabela usa somente os vinte ciclos de cada disco. O p95 corresponde à 19ª amostra ordenada.
+
 ## Processos e caches · Motion desativado
 
 [Sonda separada](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/52290443229/job/161712454220) em uma partida de cada versão, sem interferir nos tempos pareados. [Contadores completos](evidencias/alpha7/52290443229-profile.txt) de painel, repouso após 17 s e retorno de Zynsole, ZyScript e Zyrchives. Cada tripla de processos representa quantidade, soma do RSS em KiB e ticks acumulados dos processos vivos. Bibliotecas compartilhadas podem aparecer em vários RSS.

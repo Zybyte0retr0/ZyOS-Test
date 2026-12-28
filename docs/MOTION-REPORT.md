@@ -50,3 +50,13 @@ A série de testes cobriu MP4, WebM, MKV, MOV, GIF e APNG em arquivos gerados, i
 O backend em software converte o quadro mais recente disponível e limita a frequência em fontes grandes. Em 4K60, 317 dos 420 quadros recebidos ficaram sem conversão. Os 103 convertidos equivalem a 14,7 por segundo. O ensaio mede o trabalho da CPU no intervalo e não mede a apresentação final no monitor. Os limites de conversão não eliminam o custo da decodificação. Recomenda-se preparar uma cópia menor.
 
 Com Silent Orbit, o RSS passou de 178,2 MiB após aquecimento a 179,4 MiB após mais um minuto. A CPU passou de 1,0% para 20,8% durante a execução e retornou a 0,9% após a descarga. O teste verificou a destruição do QMediaPlayer e mais três segundos sem player ativo. O processo reteve parte da memória. Não é uma medição de energia ou uma garantia de estabilidade indefinida.
+
+## Trinta desbloqueios na mesma sessão Wayland
+
+[Tempos individuais e contadores do processo](evidencias/alpha7/52290674259-motion.md) · [Vídeo do retorno](galeria/1.0.0/alpha7/bios-transition.mp4) · [Tela de bloqueio](galeria/1.0.0/alpha7/bios-locked.png) · [Quadro de repouso](galeria/1.0.0/alpha7/bios-settled.png)
+
+No ensaio de 30 bloqueios consecutivos em BIOS e KVM, a senha errada manteve o bloqueio e a autenticação correta devolveu o mesmo Plasma em todos os ciclos. O tempo observado entre Enter e a confirmação do desbloqueio ficou entre 312 e 496 ms. Mediana de 443,5 ms, p95 de 482 ms. O medidor consulta a sessão aproximadamente a cada 100 ms. A verificação inclui a saída do PID do greeter. A amostra de 882 ms do bloqueio automático em outra execução excedeu a meta de 800 ms. São cenários e executores diferentes.
+
+A mediana de RSS do bloqueador foi de 393.140 KiB. A mediana do custo de CPU durante um segundo de bloqueio foi de 168 ticks de processo. O RSS do Plasma passou de 562.484 para 665.136 KiB (+100,2 MiB) entre os ciclos 1 e 30. De 26 a 30, subiu 1.108 KiB. É preciso acompanhar retenção e caches antes de concluir que o custo se estabilizou. O custo de reprodução em software é relevante para processadores de dois núcleos.
+
+O [ensaio complementar](evidencias/alpha7/52291391561-recovery.txt) confirmou alternância de quadros na área de trabalho em modo Contínuo antes e depois da troca real do modo de vídeo VirtIO de 1280 × 800 para 1024 × 768. A sonda compara a cor dominante dos quadros de uma mídia de laboratório. O vídeo publicado mostra o cenário próprio Silent Orbit. A captura começa com a sessão desbloqueada e sem o processo de autenticação.

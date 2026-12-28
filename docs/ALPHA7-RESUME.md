@@ -60,3 +60,11 @@ e8a824d e 0af87a3 enviados. Verificar 52289961554 (bloqueio automático após in
 ## Sessões e duas rodadas Live · 7e6c0d0 enviado
 
 52289500348 e 52289999448 passaram. A comparação instalada confirmou quatro sessões em cada Alpha. A repetição do desempenho corroborou maior tempo de reabertura do Chromium nas duas rodadas. Conferir a ordem invertida e os pacotes em 52291781078. O piloto de instalação em 0cfd4b5 passou a exigir uma única instância dentro de Calamares devido a um timeout auxiliar durante as instalações pareadas. 52291391561 testa a correção junto com a troca de resolução em modo contínuo. Conferir também 52290674259 e 52289438690. As tabelas de eventos e tempos estão em docs/evidencias/alpha7.
+
+## 30 ciclos e duas resoluções · galeria 200abf7 recebida
+
+52290674259 aprovado com trinta confirmações da mesma sessão e recusa da credencial incorreta. Capturas da tela bloqueada, do retorno, do cartaz, do editor, do controle de energia e do painel de bloqueio verificadas. O vídeo do segundo ciclo tem 38 amostras de QMP e não inclui entrada de credenciais. 52291391561 aprovado, com a nova restrição de Calamares e vídeo verificado em 1280 × 800 e 1024 × 768. As duas instalações de 52289438690 terminaram com sucesso. Conferir a auditoria e fechar o pacote da candidata de 6cffacc.
+
+## Auditoria 52292495627 e correção de retenção entre retornos
+
+A auditoria passou 25 boots distintos, 21 sessões e 20 ciclos de resistência em cada firmware da imagem 6cffacc. 52291781078 confirmou que a ordem interfere na diferença do Chromium. Em 40 retornos cinematográficos sem reiniciar o processo, a superfície isolada aumentou de 146,1 a 372 MiB, mesmo sem sobrar QMediaPlayer. Um ensaio com coleta de lixo do QML liberou a memória. Para impedir o acúmulo, o novo plugin consulta a validade do primeiro quadro em C++ durante a partida, sem passar QVideoFrame ao JS. Não força GC na sessão. Os cinco testes da superfície passaram. Esta alteração do binário exige nova candidata. Preservar a série anterior com o identificador 6cffacc e substituir o hash principal somente após conferir a nova imagem.
