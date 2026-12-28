@@ -60,6 +60,20 @@ PY
         kwriteconfig6 --file kscreenlockerrc --group Greeter --key WallpaperPlugin org.cezbyte.motion
         [[ $(plasma 'var d=desktops()[0]; var w=d.addWidget("org.kde.plasma.analogclock"); print("added="+w.type)') == *added=org.kde.plasma.analogclock* ]]
         ;;
+    corrupt|absent)
+        # Only the throwaway test media created by "prepare".
+        clip=$(kreadconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper \
+            --group org.cezbyte.motion --group General --key Clip)
+        [[ $clip =~ ^[a-f0-9]{32}-v7$ ]]
+        dir="$HOME/.local/share/zyos-motion/$clip"
+        [[ -d $dir && ! -L $dir && -f $dir/video.mp4 && ! -L $dir/video.mp4 ]]
+        if [[ $1 == corrupt ]]; then
+            mv "$dir/video.mp4" "$dir/original.mp4"
+            echo damaged > "$dir/video.mp4"
+        else
+            mv "$dir" "$dir.missing"
+        fi
+        ;;
     restore)
         mv ~/.config/kscreenlockerrc.lab ~/.config/kscreenlockerrc
         [[ $(kreadconfig6 --file kscreenlockerrc --group Greeter --key WallpaperPlugin) == org.kde.image ]]

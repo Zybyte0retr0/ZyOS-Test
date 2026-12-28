@@ -256,6 +256,13 @@ if [[ $1 == session || $1 == default || $1 == widgets || $1 == cycle ]]; then
             $(session_property Seat) == seat0 && $(session_property State) == active ]]
     }
     wayland() { authenticated && [[ $(session_property Type) == wayland ]]; }
+    if [[ $1 == session && $2 == recovery ]]; then
+        # Configure stricter idle locking before Plasma starts in this VM only.
+        for pair in Autolock=true Timeout=1 LockGrace=0; do
+            runuser -u labuser -- env HOME=/home/labuser kwriteconfig6 --file kscreenlockerrc \
+                --group Daemon --key "${pair%=*}" "${pair#*=}"
+        done
+    fi
     await_stage greeter-active 45 greeter
     session_summary "$sid"
     mark greeter-ready
@@ -286,8 +293,12 @@ if [[ $1 == session || $1 == default || $1 == widgets || $1 == cycle ]]; then
             ! pgrep -u labuser -f 'kscreenlocker_greet' >/dev/null
     }
     lock_cycle() {
-        loginctl lock-session "$sid"
-        await_stage "$1-locker" 30 locked
+        if [[ ${2:-} == idle ]]; then
+            await_stage recovery-automatic 100 locked
+        else
+            loginctl lock-session "$sid"
+            await_stage "$1-locker" 30 locked
+        fi
         sleep 3
         locked
         mark "$1-locked"
@@ -350,6 +361,22 @@ if [[ $1 == session || $1 == default || $1 == widgets || $1 == cycle ]]; then
         personal verify
         mark widget-persisted-removed
     fi
+    if [[ $1 == session && $2 == recovery ]]; then
+        personal prepare
+        sleep 4
+        unlocked
+        mark show-widgets
+        lock_cycle motion idle
+        for fault in corrupt absent; do
+            personal "$fault"
+            lock_cycle "$fault"
+            mark "recovery-$fault"
+        done
+        personal restore
+        personal verify
+        if pgrep -u labuser -x 'ffmpeg|ffprobe' >/dev/null; then exit 1; fi
+        mark recovery-clean
+    fi
     lock_cycle screen
     if [[ $2 == widgets ]]; then
         personal prepare
@@ -370,7 +397,7 @@ fi
 mark services-ok
 sync
 mark done
-if [[ $2 == off || $2 == motion ]]; then
+if [[ $2 == off || $2 == motion || $2 == recovery ]]; then
     systemctl poweroff --no-block
 else
     systemctl reboot --no-block

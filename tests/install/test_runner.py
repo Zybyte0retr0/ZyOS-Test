@@ -106,6 +106,19 @@ class RunnerTests(unittest.TestCase):
             else:
                 runner.motion_stress(tty, b"", Mock())
 
+    def test_recovery_requires_all_lock_and_unlock_markers(self):
+        required = runner.GRAPHICAL_STAGES | {"show-widgets", "recovery-automatic",
+            "motion-locked", "motion-unlocked", "corrupt-locked", "corrupt-unlocked",
+            "absent-locked", "absent-unlocked", "recovery-corrupt", "recovery-absent",
+            "recovery-clean", "services-ok"}
+        tty = Mock()
+        for missing in required:
+            tty.until.return_value = required - {missing}
+            with self.assertRaises(RuntimeError):
+                runner.recovery_test(tty, b"", Mock())
+        tty.until.return_value = required
+        runner.recovery_test(tty, b"", Mock())
+
     def test_paired_sessions(self):
         for broken in (None, "duplicate", "missing"):
             tty = Mock()

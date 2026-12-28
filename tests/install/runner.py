@@ -193,8 +193,8 @@ class Display:
             print(f"LAB scene-time {scene[2]} ms={round((time.monotonic()-self.submitted)*1000)}")
             if scene[2] != "2":
                 return
-        page = label in {"show-editor", "show-energy", "show-settings"}
-        if not page and not scene and label != "scene-negative" and label not in ("greeter-ready", "desktop-ready", "screen-locked", "motion-locked"):
+        page = label in {"show-editor", "show-energy", "show-settings", "show-widgets"}
+        if not page and not scene and label != "scene-negative" and label not in ("greeter-ready", "desktop-ready", "screen-locked", "motion-locked", "corrupt-locked", "absent-locked"):
             return
         with socket.socket(socket.AF_UNIX) as sock:
             sock.settimeout(10)
@@ -264,7 +264,7 @@ class Display:
                         raise RuntimeError("Não foi confirmado o loop de vídeo no bloqueio")
                     print("LAB motion-frames-confirmed")
                 if label != "desktop-ready":
-                    if scene or label in ("screen-locked", "motion-locked"):
+                    if scene or label in ("screen-locked", "motion-locked", "corrupt-locked", "absent-locked"):
                         send_chord(request, ["backspace"])
                         time.sleep(.5 * self.scale)
                     for keys in key_sequence(password):
@@ -420,6 +420,17 @@ def sessions(tty, password, display, version):
         tty.boot_start = time.monotonic()
 
 
+def recovery_test(tty, password, display):
+    tty.login(password, True)
+    tty.send(b"sudo -n /usr/local/sbin/zyos-lab session recovery bios")
+    seen = tty.until("done", 300, lambda event: display.handle(event, password))
+    required = GRAPHICAL_STAGES | {"show-widgets", "recovery-automatic", "motion-locked",
+        "motion-unlocked", "corrupt-locked", "corrupt-unlocked", "recovery-corrupt",
+        "absent-locked", "absent-unlocked", "recovery-absent", "recovery-clean", "services-ok"}
+    if not required <= seen:
+        raise RuntimeError("Recuperação incompleta " + str(sorted(required - seen)))
+
+
 def motion_stress(tty, password, display):
     tty.login(password, True)
     tty.send(b"sudo -n /usr/local/sbin/zyos-lab session motion bios")
@@ -432,7 +443,8 @@ def motion_stress(tty, password, display):
 
 def main(firmware, work):
     stress = os.getenv("ZYOS_MOTION_QA") == "1"
-    if stress and firmware != "bios":
+    recovery = os.getenv("ZYOS_RECOVERY_QA") == "1"
+    if (stress or recovery) and firmware != "bios":
         raise ValueError("Cenário de bloqueio exige o firmware BIOS")
     pair = os.getenv("ZYOS_PAIR")
     if pair and (pair not in ("5", "6", "7") or firmware != "bios"):
@@ -447,7 +459,7 @@ def main(firmware, work):
         (dest / (page + ".png")).unlink(missing_ok=True)
     password = (work / "ram/lab/password").read_bytes().strip()
     for live in (True, False):
-        accel = select_accelerator(require_kvm=bool(pair) or stress)
+        accel = select_accelerator(require_kvm=bool(pair) or stress or recovery)
         print(f"QEMU {accel} {firmware}", "Live offline" if live else "instalado sem ISO")
         args = command(work, firmware, live, accel)
         with subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as vm:
@@ -458,6 +470,9 @@ def main(firmware, work):
                     summary = "summary-alpha5" if pair == "5" else "summary-ok"
                     if not {"driver", "erase-new-qcow2", summary, "finished"} <= seen:
                         raise RuntimeError("Etapas do instalador ausentes")
+                elif recovery:
+                    recovery_test(tty, password, Display(work, dest, tty.scale))
+                    blocked = False
                 elif stress:
                     motion_stress(tty, password, Display(work, dest, tty.scale))
                     blocked = False
@@ -478,7 +493,9 @@ def main(firmware, work):
             raise RuntimeError("Capturas ausentes")
     if blocked:
         raise RuntimeError("BLOCKED atualização dos índices APT na VM")
-    if stress:
+    if recovery:
+        print("ZYOS_RECOVERY_PASS")
+    elif stress:
         print("ZYOS_MOTION_PASS 30")
     elif pair:
         print("PAIR pass", pair)
