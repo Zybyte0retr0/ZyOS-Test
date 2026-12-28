@@ -14,7 +14,7 @@ on:
         description: 'Escopo do laboratório'
         type: choice
         default: 'all'
-        options: ['all', 'install', 'response', 'sessions', 'motion', 'recovery', 'package', 'profile']
+        options: ['all', 'install', 'response', 'sessions', 'motion', 'recovery', 'package', 'profile', 'clients']
       bench_tcg:
         description: 'Comparação separada com emulação TCG'
         type: boolean
@@ -183,7 +183,7 @@ jobs:
   install:
     needs: live
     if: >-
-      always() && !cancelled() && inputs.audit == '' && inputs.suite != 'package' && inputs.suite != 'response' && inputs.suite != 'sessions' && inputs.suite != 'profile' && github.ref == 'refs/heads/engineering/alpha7-motion-performance' &&
+      always() && !cancelled() && inputs.audit == '' && inputs.suite != 'package' && inputs.suite != 'response' && inputs.suite != 'sessions' && inputs.suite != 'profile' && inputs.suite != 'clients' && github.ref == 'refs/heads/engineering/alpha7-motion-performance' &&
       (needs.live.result == 'success' || (github.event_name == 'workflow_dispatch' && inputs.reuse != ''))
     runs-on: ubuntu-24.04
     timeout-minutes: ${{ inputs.cycles == '20' && 230 || 75 }}
@@ -315,6 +315,7 @@ jobs:
       - name: Comparar Alpha 6 e candidata na mesma máquina
         if: inputs.suite != 'sessions'
         env:
+          ZYOS_CLIENTS: ${{ inputs.suite == 'clients' && '1' || '0' }}
           ZYOS_PROFILE: ${{ inputs.suite == 'profile' && '1' || '0' }}
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -322,6 +323,11 @@ jobs:
           sudo apt-get update
           sudo apt-get install --no-install-recommends -y acl xorriso qemu-system-x86 seabios libx11-dev cpio gzip
           trap 'echo "::error::$(tail -10 response.log | tr "\n" " " | cut -c1-800)"' ERR
+          if [[ $ZYOS_CLIENTS == 1 ]]; then
+            for dest in out/alpha6 out/next; do
+              echo "::notice::$dest $(grep -E '^(chromium|kate|dolphin|konsole|plasma-workspace)[[:space:]]' "$dest/PACKAGE-MANIFEST.txt" | paste -sd ' ')"
+            done
+          fi
           ZYOS_RUNNER_KIND=${{ runner.environment }} ZYOS_BENCH_TCG=${{ inputs.bench_tcg && '1' || '0' }} bash tests/response/run 2>&1 | tee response.log
       - name: Registrar comparação e séries incompletas
         if: always()
@@ -353,7 +359,7 @@ jobs:
       group: alpha7-gallery
       cancel-in-progress: false
     if: >-
-      always() && !cancelled() && inputs.audit == '' && inputs.suite != 'package' && inputs.suite != 'response' && inputs.suite != 'sessions' && inputs.suite != 'profile' && inputs.suite != 'recovery' && github.repository == 'Zybyte0retr0/ZyOS-Test' &&
+      always() && !cancelled() && inputs.audit == '' && inputs.suite != 'package' && inputs.suite != 'response' && inputs.suite != 'sessions' && inputs.suite != 'profile' && inputs.suite != 'clients' && inputs.suite != 'recovery' && github.repository == 'Zybyte0retr0/ZyOS-Test' &&
       github.ref == 'refs/heads/engineering/alpha7-motion-performance' &&
       (needs.live.result == 'success' || inputs.reuse != '')
     runs-on: ubuntu-24.04

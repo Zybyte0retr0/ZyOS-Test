@@ -102,7 +102,7 @@ with open('/dev/ttyS0', 'w') as port:
                     raise RuntimeError('Cliente sem resposta')
             snapshot('clients')
             mark('DONE')
-        elif mode == 'Apps':
+        elif mode in ('Apps', 'Clients'):
             os.environ.update(QT_QPA_PLATFORM='xcb', GDK_BACKEND='x11')
             # -b prevents Kate detaching from the PID checked by zy-ping.
             commands = [['konsole', '--separate'], ['kate', '-n', '-b'], ['dolphin', '--new-window'],
@@ -110,6 +110,8 @@ with open('/dev/ttyS0', 'w') as port:
                          '--user-data-dir=/tmp/zy-profile', '--disable-background-networking',
                          '--password-store=basic', 'data:text/html,<title>CEZBYTE</title><h1>ZyOS</h1>'],
                         ['systemsettings'], ['zyos-developer'], ['plasma-systemmonitor']]
+            if mode == 'Clients':
+                commands = [commands[3], commands[2], commands[1], commands[0]]
             for cmd in commands:
                 samples = []
                 mark("OPEN", cmd[0])
@@ -124,6 +126,9 @@ with open('/dev/ttyS0', 'w') as port:
                     samples.append(result)
                     time.sleep(.3)
                 mark('APP', cmd[0], *samples)
+            if mode == 'Clients':
+                mark('DONE')
+                sys.exit(0)
             # Both Live images use a dark desktop and dark launcher. Establish
             # contrast only after the last timed client has exited. The window
             # lives in this disposable process, never in the Plasma settings.

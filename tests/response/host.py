@@ -22,11 +22,14 @@ idle = ['RAM (MiB)', 'CPU (%)', 'PSI memória some (ms)', 'Leitura CD (KiB)', 'C
 resolution = None
 
 profile = os.getenv('ZYOS_PROFILE') == '1'
-boots = 1 if profile else 5
+clients = os.getenv('ZYOS_CLIENTS') == '1'
+boots = 1 if profile else (2 if clients else 5)
 for number in range(boots):
-    for version in ([6, 7] if number % 2 == 0 else [7, 6]):
+    for version in ([6, 7] if number % 2 == int(clients) else [7, 6]):
         root = Path(sys.argv[1]) / str(version)
         mode = 'Profile' if profile else ('Apps' if number == 0 else 'Boot')
+        if clients:
+            mode = 'Clients'
         serial = root / 'serial'
         serial.write_text('')
         (root / 'qmp').unlink(missing_ok=True)
@@ -77,6 +80,10 @@ for number in range(boots):
                         if key == 'PROFILE':
                             samples.setdefault((version, key), []).append(rest[0])
                         if key == 'DONE':
+                            if clients:
+                                for client in ('chromium', 'dolphin', 'kate', 'konsole'):
+                                    if len(samples.pop((version, client), [])) != 11:
+                                        raise RuntimeError('Amostras incompletas de ' + client)
                             size, menu = observe(root, mode == 'Apps')
                             print(version, number, 'QMP', size)
                             if resolution is not None and size != resolution:
@@ -95,6 +102,8 @@ for number in range(boots):
             finally:
                 vm.terminate()
 
+if clients:
+    sys.exit(0)
 if profile:
     if any(samples.get((v, 'PROFILE')) != ['panel', 'idle', 'clients'] for v in (6, 7)):
         raise RuntimeError('Perfil incompleto')
