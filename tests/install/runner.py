@@ -157,10 +157,43 @@ class Display:
         self.work = work
         self.dest = dest
 
+    def transition(self, request):
+        # Two seconds on a freshly installed, empty desktop. The caller only
+        # reaches this point after the lock process has exited, before any
+        # personal applications are started. Do not include authentication.
+        timeline = []
+        start = time.monotonic()
+        while not timeline or time.monotonic() - start < 2.2:
+            shot = self.work / f"land-{len(timeline):02d}.ppm"
+            request("screendump", filename=str(shot))
+            timeline.append((time.monotonic(), shot))
+            time.sleep(.055)
+        if len(timeline) < 4:
+            raise RuntimeError("Poucos quadros para a transição")
+        # Record actual sampling intervals, never infer a target system FPS.
+        with (self.work / "frames.txt").open("w") as index:
+            for i, (when, shot) in enumerate(timeline):
+                print("file", shot.name, file=index)
+                if i < len(timeline) - 1:
+                    print("duration", timeline[i+1][0] - when, file=index)
+        subprocess.run(["ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-f", "concat",
+                        "-i", "frames.txt", "-an", "-vf", "scale=960:-2", "-pix_fmt", "yuv420p",
+                        "-c:v", "libx264", "-crf", "19", "-movflags", "+faststart", "transition.mp4"],
+                       cwd=self.work, check=True, timeout=25)
+        shutil.copyfile(self.work / "transition.mp4", self.dest / "transition.mp4")
+        print(f"LAB scene-frames {len(timeline)}")
+
     def handle(self, label, password):
         if label in ("session-responsive", "screen-unlocked", "motion-unlocked") and hasattr(self, "submitted"):
             print(f"LAB {label}-observed-ms {round((time.monotonic()-self.submitted)*1000)}")
-        if label not in ("greeter-ready", "desktop-ready", "screen-locked", "motion-locked"):
+        # For scene-locked-1 a rejected input is still on screen. Do not
+        # sample any frame after submitting keys until logind confirms release.
+        scene = re.fullmatch(r"scene-(locked|open)-(\d+)", label)
+        if scene and scene[1] == "open":
+            print(f"LAB scene-time {scene[2]} ms={round((time.monotonic()-self.submitted)*1000)}")
+            if scene[2] != "2":
+                return
+        if not scene and label != "scene-negative" and label not in ("greeter-ready", "desktop-ready", "screen-locked", "motion-locked"):
             return
         with socket.socket(socket.AF_UNIX) as sock:
             sock.settimeout(10)
@@ -183,6 +216,19 @@ class Display:
                     request("screendump", filename=str(frame), format="png")
                     shutil.copyfile(frame, self.dest / frame.name)
 
+                if scene and scene[1] == "open":
+                    # Only after the greeter exited and labuser is unlocked.
+                    capture("cinema")
+                    self.transition(request)
+                    capture("settled")
+                    return
+                if label == "scene-negative":
+                    capture("locked")
+                    send_chord(request, ["backspace"])
+                    time.sleep(.5)
+                    send_chord(request, ["x"])
+                    send_chord(request, ["ret"])
+                    return
                 if label == "greeter-ready":
                     path = self.work / "probe.ppm"
 
@@ -214,7 +260,7 @@ class Display:
                         raise RuntimeError("Não foi confirmado o loop de vídeo no bloqueio")
                     print("LAB motion-frames-confirmed")
                 if label != "desktop-ready":
-                    if label in ("screen-locked", "motion-locked"):
+                    if scene or label in ("screen-locked", "motion-locked"):
                         send_chord(request, ["backspace"])
                         time.sleep(.5 * self.scale)
                     for keys in key_sequence(password):
@@ -370,7 +416,20 @@ def sessions(tty, password, display, version):
         tty.boot_start = time.monotonic()
 
 
+def motion_stress(tty, password, display):
+    tty.login(password, True)
+    tty.send(b"sudo -n /usr/local/sbin/zyos-lab session motion bios")
+    seen = tty.until("done", 900, lambda event: display.handle(event, password))
+    passes = [int(line.split()[1]) for line in seen if line.startswith("scene-pass ")]
+    if sorted(passes) != list(range(1, 31)) or not {"scene-rejected", "services-ok",
+            "auth-accepted", "wayland-created", "session-responsive", "screen-unlocked"} <= seen:
+        raise RuntimeError("Teste cinematográfico incompleto")
+
+
 def main(firmware, work):
+    stress = os.getenv("ZYOS_MOTION_QA") == "1"
+    if stress and firmware != "bios":
+        raise ValueError("Cenário de bloqueio exige o firmware BIOS")
     pair = os.getenv("ZYOS_PAIR")
     if pair and (pair not in ("5", "6", "7") or firmware != "bios"):
         raise ValueError("Comparação instalada inválida")
@@ -384,7 +443,7 @@ def main(firmware, work):
         (dest / (page + ".png")).unlink(missing_ok=True)
     password = (work / "ram/lab/password").read_bytes().strip()
     for live in (True, False):
-        accel = select_accelerator(require_kvm=bool(pair))
+        accel = select_accelerator(require_kvm=bool(pair) or stress)
         print(f"QEMU {accel} {firmware}", "Live offline" if live else "instalado sem ISO")
         args = command(work, firmware, live, accel)
         with subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.PIPE) as vm:
@@ -395,6 +454,9 @@ def main(firmware, work):
                     summary = "summary-alpha5" if pair == "5" else "summary-ok"
                     if not {"driver", "erase-new-qcow2", summary, "finished"} <= seen:
                         raise RuntimeError("Etapas do instalador ausentes")
+                elif stress:
+                    motion_stress(tty, password, Display(work, dest, tty.scale))
+                    blocked = False
                 elif pair:
                     sessions(tty, password, Display(work, dest, tty.scale), pair)
                     blocked = False
@@ -412,7 +474,9 @@ def main(firmware, work):
             raise RuntimeError("Capturas ausentes")
     if blocked:
         raise RuntimeError("BLOCKED atualização dos índices APT na VM")
-    if pair:
+    if stress:
+        print("ZYOS_MOTION_PASS 30")
+    elif pair:
         print("PAIR pass", pair)
     else:
         print("ZYOS_INSTALL_PASS", firmware)

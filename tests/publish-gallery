@@ -10,7 +10,11 @@ trap 'if [[ -e "$tree/.git" ]]; then git worktree remove "$tree"; fi; rmdir "$ba
 copy() {
     local src=$1 target=$2 last
     if [[ ! -s $src || -L $src ]]; then return; fi
-    [[ $(od -An -tx1 -N8 "$src" | tr -d ' ') == 89504e470d0a1a0a ]]
+    if [[ $target == bios-transition.mp4 ]]; then
+        [[ $(stat -c %s "$src") -lt 8388608 && $(od -An -tx1 -j4 -N4 "$src" | tr -d ' ') == 66747970 ]]
+    else
+        [[ $(od -An -tx1 -N8 "$src" | tr -d ' ') == 89504e470d0a1a0a ]]
+    fi
     if [[ -e $tree/$dest/$target ]]; then
         last=$(git -C "$tree" log -1 --format=%ae -- "$dest/$target")
         if [[ $last != '41898282+github-actions[bot]@users.noreply.github.com' ]]; then
@@ -34,7 +38,10 @@ for attempt in 1 2 3; do
         copy "$file" "${file##*/}"
     done
     for fw in bios uefi; do
-        for page in welcome keyboard partition summary finished login desktop; do
+        if [[ $fw == bios ]]; then
+            copy "pictures/install-bios/out/next/install-bios/transition.mp4" bios-transition.mp4
+        fi
+        for page in welcome keyboard partition summary finished login desktop locked cinema settled; do
             for sub in "out/next/install-$fw/" "install-$fw/" ''; do
                 file="pictures/install-$fw/$sub$page.png"
                 if [[ -s $file ]]; then copy "$file" "$fw-$page.png"; break; fi

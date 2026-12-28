@@ -93,6 +93,19 @@ class RunnerTests(unittest.TestCase):
                 RuntimeError, "Reinicialização"):
             runner.installed(tty, b"", "bios", 0, Mock())
 
+    def test_motion_requires_all_cycles_and_rejection(self):
+        base = {"scene-rejected", "services-ok", "auth-accepted", "wayland-created",
+                "session-responsive", "screen-unlocked"}
+        base.update(f"scene-pass {i} plasmaKiB=100" for i in range(1, 31))
+        for missing in ("scene-rejected", "scene-pass 30 plasmaKiB=100", "services-ok", None):
+            tty = Mock()
+            tty.until.return_value = base - {missing}
+            if missing:
+                with self.assertRaisesRegex(RuntimeError, "cinematográfico"):
+                    runner.motion_stress(tty, b"", Mock())
+            else:
+                runner.motion_stress(tty, b"", Mock())
+
     def test_paired_sessions(self):
         for broken in (None, "duplicate", "missing"):
             tty = Mock()

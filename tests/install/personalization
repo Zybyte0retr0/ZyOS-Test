@@ -8,6 +8,16 @@ plasma() {
         org.kde.PlasmaShell.evaluateScript "string:$1"
 }
 case $1 in
+    scenery)
+        # This account and its desktop are created only for this disposable test.
+        kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper \
+            --group org.cezbyte.motion --group General --key Clip orbit
+        kwriteconfig6 --file kscreenlockerrc --group Greeter --key WallpaperPlugin org.cezbyte.motion
+        plasma 'var d=desktops()[0]; d.wallpaperPlugin="org.cezbyte.motion";'
+        sleep 2
+        [[ $(plasma 'var d=desktops()[0]; d.currentConfigGroup=["Wallpaper","org.cezbyte.motion","General"];
+          d.writeConfig("Clip","orbit"); d.writeConfig("Transition",2); print("selected="+d.wallpaperPlugin)') == *selected=org.cezbyte.motion* ]]
+        ;;
     applications)
         # Use the Plasma user manager's DISPLAY/XAUTHORITY, never root's.
         systemd-run --user --quiet --pipe --wait --collect --property=RuntimeMaxSec=130 \

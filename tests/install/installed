@@ -297,6 +297,43 @@ if [[ $1 == session || $1 == default || $1 == widgets || $1 == cycle ]]; then
         desktop_ready
         mark "$1-unlocked"
     }
+    if [[ $1 == session && $2 == motion ]]; then
+        personal scenery
+        sleep 5
+        # Authenticate thirty times in ONE real session. No getty unlock.
+        for round in {1..30}; do
+            loginctl lock-session "$sid"
+            await_stage "secured-$round" 30 locked
+            sleep 3
+            locked
+            locker=$(pgrep -u labuser -f 'kscreenlocker_greet' | head -n1)
+            [[ -r /proc/$locker/status ]]
+            rss=$(awk '/VmRSS/{print $2}' "/proc/$locker/status")
+            ticks=$(awk '{print $14+$15}' "/proc/$locker/stat")
+            sleep 1
+            ticks2=$(awk '{print $14+$15}' "/proc/$locker/stat")
+            mark "scene-stat $round rssKiB=$rss cpuTicks=$((ticks2-ticks))"
+            if [[ $round == 1 ]]; then
+                mark scene-negative
+                sleep 9
+                locked
+                mark scene-rejected
+            fi
+            mark "scene-locked-$round"
+            for attempt in {1..250}; do
+                if unlocked; then break; fi
+                sleep .1
+            done
+            unlocked
+            [[ ! -e /proc/$locker && $(pgrep -u labuser -x plasmashell) == "$plasma" ]]
+            mark "scene-open-$round"
+            compositor_ready
+            desktop_ready
+            sleep 2
+            [[ $(session_property LockedHint) == no ]]
+            mark "scene-pass $round plasmaKiB=$(awk '/VmRSS/{print $2}' /proc/"$plasma"/status)"
+        done
+    fi
     if [[ $1 == widgets ]]; then
         personal verify
         mark widget-persisted-removed
@@ -321,7 +358,7 @@ fi
 mark services-ok
 sync
 mark done
-if [[ $2 == off ]]; then
+if [[ $2 == off || $2 == motion ]]; then
     systemctl poweroff --no-block
 else
     systemctl reboot --no-block

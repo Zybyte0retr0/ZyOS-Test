@@ -23,3 +23,7 @@ f4d4136 enviado. Seis testes do editor e três da superfície passaram com Qt 6.
 ## Construção 9e98d62
 
 Push confirmado na branch engineering/alpha7-motion-performance. [Actions 52208520829](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/52208520829) iniciou a geração da ISO. Testes locais do controlador (14), galeria, manifesto e arquivos gerados aprovados. Consultar gh run view 52208520829. Se live passar, reutilizar com -f reuse=52208520829 nas próximas medições. Não repetir o build por alterações de testes ou relatórios.
+
+## Ensaio específico de bloqueio
+
+7764104 enviado. 15 testes do protocolo e o ensaio local de concorrência da galeria passaram. A suíte motion cria uma conta de laboratório numa instalação nova, confirma 30 ciclos na mesma sessão e verifica a recusa de uma senha incorreta. Registra os tempos e a memória, e filma o retorno ao desktop vazio somente depois da confirmação de desbloqueio e término do greeter. Após o sucesso de live, executar gh workflow run linux.yml --ref engineering/alpha7-motion-performance -f reuse=52208520829 -f suite=motion e repetir com suite=sessions para comparar as instalações. Não confundir a rodada de bloqueios com as reinicializações por firmware.

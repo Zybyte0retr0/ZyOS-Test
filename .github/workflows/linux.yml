@@ -14,7 +14,7 @@ on:
         description: 'Escopo do laboratório'
         type: choice
         default: 'all'
-        options: ['all', 'install', 'response', 'sessions']
+        options: ['all', 'install', 'response', 'sessions', 'motion']
       bench_tcg:
         description: 'Comparação separada com emulação TCG'
         type: boolean
@@ -150,7 +150,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        firmware: [bios, uefi]
+        firmware: ${{ fromJSON(inputs.suite == 'motion' && '["bios"]' || '["bios","uefi"]') }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -180,11 +180,15 @@ jobs:
           sudo apt-get install -y --no-install-recommends acl xorriso libx11-dev qt6-base-dev qemu-utils cpio gzip qemu-system-x86 seabios ovmf
           mkdir -p tree/live
           xorriso -osirrox on -indev ./*.iso -extract /live/vmlinuz tree/live/vmlinuz -extract /live/initrd.img tree/live/initrd.img
+      - name: Preparar codificador da captura da conta de teste
+        if: inputs.suite == 'motion'
+        run: sudo apt-get install -y --no-install-recommends ffmpeg
       - name: Instalar e reiniciar sem ISO
         shell: bash
         env:
           FW: ${{ matrix.firmware }}
           ZYOS_RUNNER_KIND: ${{ runner.environment }}
+          ZYOS_MOTION_QA: ${{ inputs.suite == 'motion' && '1' || '0' }}
           ZYOS_REBOOTS: ${{ inputs.cycles || '0' }}
         run: |
           trap 'echo "::error::$(grep -E "LAB |Error:|Boot |Permission denied|error:" lab.log | tail -30 | tr "\n" " " | cut -c1-1700)"' ERR
@@ -193,6 +197,9 @@ jobs:
       - if: always()
         run: |
           if [ -s lab.log ]; then
+            for key in scene-stat scene-time scene-frames scene-pass scene-rejected ZYOS_MOTION_PASS; do
+              awk -v key="$key" 'index($0,key) {print}' lab.log | paste -sd ' ' | sed 's/^/::notice::/'
+            done
             awk '/LAB (boot-complete|window-ok|login-sudo|services-ok|getty|persisted |.*-observed-ms|widget-|motion-|apt-|upgradable |scheduled |grub-reinstall|first-boot|network|sudo-|su-)/{print}' lab.log | paste -sd ' ' | sed 's/^/::notice::/'
             grep -E 'LAB (boot-complete|window-ok|login-sudo|services-ok|getty|persisted |.*-observed-ms|widget-|motion-|apt-|upgradable |scheduled |grub-reinstall|first-boot|network|sudo-|su-)' lab.log >> "$GITHUB_STEP_SUMMARY" || echo "Sem marcos de boot"
 
@@ -205,13 +212,14 @@ jobs:
           path: |
             out/next/install-*/*.png
             out/next/install-*/result.log
+            out/next/install-*/transition.mp4
             lab.log
           retention-days: 7
           if-no-files-found: warn
   response:
     needs: live
     if: >-
-      always() && !cancelled() && inputs.audit == '' && inputs.suite != 'install' && inputs.cycles != '20' &&
+      always() && !cancelled() && inputs.audit == '' && inputs.suite != 'install' && inputs.suite != 'motion' && inputs.cycles != '20' &&
       (needs.live.result == 'success' || inputs.reuse != '') && github.repository == 'Zybyte0retr0/ZyOS-Test' &&
       github.ref == 'refs/heads/engineering/alpha7-motion-performance'
     runs-on: ubuntu-24.04
