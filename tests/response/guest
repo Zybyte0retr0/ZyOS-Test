@@ -37,6 +37,38 @@ with open('/dev/ttyS0', 'w') as port:
                 return None
             return elapsed
 
+    def snapshot(label):
+        # Optional, separate boot. Export only aggregate counters for the QA account.
+        names = ('kwin_wayland', 'plasmashell', 'baloo', 'kio', 'kioworker', 'ffmpeg', 'ffprobe')
+        totals = {prefix: [0, 0, 0] for prefix in names}
+        for pid in Path('/proc').glob('[0-9]*'):
+            try:
+                if pid.stat().st_uid != os.getuid():
+                    continue
+                comm = (pid / 'comm').read_text().strip()
+                group = next((k for k in reversed(names) if comm.startswith(k)), None)
+                if not group:
+                    continue
+                fields = (pid / 'stat').read_text().rsplit(')', 1)[1].split()
+                vals = totals[group]
+                vals[0] += 1
+                vals[1] += int(fields[21]) * os.sysconf('SC_PAGE_SIZE') // 1024
+                vals[2] += int(fields[11]) + int(fields[12])
+            except (OSError, ValueError, IndexError):
+                continue
+        services = sp.check_output(['systemctl', '--user', 'list-units', '--type=service',
+            '--state=running', '--plain', '--no-legend', '--no-pager'], timeout=5)
+        cache = Path.home() / '.cache'
+        def cached(folder, pattern):
+            return sum(f.stat().st_size for f in folder.glob(pattern) if f.is_file())
+        mark('PROFILE', label, 'units='+str(len(services.splitlines())),
+             'fonts='+str(cached(Path('/var/cache/fontconfig'), '*.cache-*')),
+             'icons='+str(cached(cache, 'icon-cache*')), 'sycoca='+str(cached(cache, 'ksycoca*')),
+             'sectors='+str(counters()[1]), 'hz='+str(os.sysconf('SC_CLK_TCK')),
+             *(k+'='+','.join(map(str, v)) for k, v in totals.items()))
+        if not totals['kwin_wayland'][0] or not totals['plasmashell'][0]:
+            raise RuntimeError('Compositor ou painel ausente')
+
     try:
         mark('SESSION', os.getenv('XDG_SESSION_TYPE', 'unknown'))
         for _ in range(30):
@@ -49,6 +81,9 @@ with open('/dev/ttyS0', 'w') as port:
         else:
             raise RuntimeError('Plasma')
         mark('PANEL')
+        mode = Path('/sys/class/dmi/id/product_version').read_text().strip()
+        if mode == 'Profile':
+            snapshot('panel')
         time.sleep(12)
         before = counters()
         a, b = ticks()
@@ -59,7 +94,15 @@ with open('/dev/ttyS0', 'w') as port:
                if row.startswith(('MemAvailable:', 'MemTotal:'))}
         mark('IDLE', (mem['MemTotal'] - mem['MemAvailable']) // 1024, round(100 * (1 - (d-b)/(c-a)), 2),
              stalled / 1000, read / 2, busy)
-        if Path('/sys/class/dmi/id/product_version').read_text().strip() == 'Apps':
+        if mode == 'Profile':
+            snapshot('idle')
+            os.environ.update(QT_QPA_PLATFORM='xcb', GDK_BACKEND='x11')
+            for command in (['konsole', '--separate'], ['kate', '-n', '-b'], ['dolphin', '--new-window']):
+                if bench(command) is None:
+                    raise RuntimeError('Cliente sem resposta')
+            snapshot('clients')
+            mark('DONE')
+        elif mode == 'Apps':
             os.environ.update(QT_QPA_PLATFORM='xcb', GDK_BACKEND='x11')
             # -b prevents Kate detaching from the PID checked by zy-ping.
             commands = [['konsole', '--separate'], ['kate', '-n', '-b'], ['dolphin', '--new-window'],

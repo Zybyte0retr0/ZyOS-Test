@@ -21,20 +21,22 @@ apps = {'konsole': 'Zynsole', 'kate': 'ZyScript', 'dolphin': 'Zyrchives', 'chrom
 idle = ['RAM (MiB)', 'CPU (%)', 'PSI memória some (ms)', 'Leitura CD (KiB)', 'CD ocupado (ms)']
 resolution = None
 
-for number in range(5):
+profile = os.getenv('ZYOS_PROFILE') == '1'
+boots = 1 if profile else 5
+for number in range(boots):
     for version in ([6, 7] if number % 2 == 0 else [7, 6]):
         root = Path(sys.argv[1]) / str(version)
-        mode = 'Apps' if number == 0 else 'Boot'
+        mode = 'Profile' if profile else ('Apps' if number == 0 else 'Boot')
         serial = root / 'serial'
         serial.write_text('')
         (root / 'qmp').unlink(missing_ok=True)
-        print(f'Alpha {version} · boot {number + 1}/5 · {mode}', flush=True)
+        print(f'Alpha {version} · boot {number + 1}/{boots} · {mode}', flush=True)
         try:
             accel = 'tcg' if tcg else select_accelerator(require_kvm=True)
             if not tcg and accel != 'kvm':
                 raise RuntimeError(f'acelerador incompatível: {accel}')
         except RuntimeError as exc:
-            reason = f'BLOQUEADO — Alpha {version}, boot {number + 1}/5 exige KVM funcional. {exc}'
+            reason = f'BLOQUEADO — Alpha {version}, boot {number + 1}/{boots} exige KVM funcional. {exc}'
             report_path.write_text(f'# Responsividade Live\n\n{reason}\n')
             sys.exit(reason)
         cmd = ['qemu-system-x86_64', '-machine', 'q35', '-accel', accel, '-cpu', 'max' if tcg else 'host',
@@ -72,6 +74,8 @@ for number in range(5):
                         if key == 'APP':
                             name, *values = rest
                             samples[version, name] = list(map(int, values))
+                        if key == 'PROFILE':
+                            samples.setdefault((version, key), []).append(rest[0])
                         if key == 'DONE':
                             size, menu = observe(root, mode == 'Apps')
                             print(version, number, 'QMP', size)
@@ -90,6 +94,11 @@ for number in range(5):
                     raise RuntimeError(f'Sem resposta da Alpha {version}')
             finally:
                 vm.terminate()
+
+if profile:
+    if any(samples.get((v, 'PROFILE')) != ['panel', 'idle', 'clients'] for v in (6, 7)):
+        raise RuntimeError('Perfil incompleto')
+    sys.exit(0)
 
 rows = ['# Responsividade Live', '',
         f'{label_accel}, 2 vCPUs, 4 GiB, virtio {resolution[0]}×{resolution[1]}, sem rede, ISO em CD virtual e overlay em RAM.',
