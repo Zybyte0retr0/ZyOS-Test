@@ -17,6 +17,7 @@ def measure():
     view.show()
     QTest.qWait(400)
     item = view.rootObject()
+    readings = []
     for cycle in range(1, 41):
         start = time.monotonic()
         item.setProperty('play', True)
@@ -33,10 +34,14 @@ def measure():
         QTest.qWait(350)
         if item.findChildren(QMediaPlayer) or item.property('active'):
             raise RuntimeError(f'Player residual no ciclo {cycle}')
-        print(json.dumps(dict(qt=qVersion(), cycle=cycle, rss_MiB=rss(),
+        readings.append(rss())
+        print(json.dumps(dict(qt=qVersion(), cycle=cycle, rss_MiB=readings[-1],
             threads=len(list(Path('/proc/self/task').iterdir())),
             descriptors=len(list(Path('/proc/self/fd').iterdir())))), flush=True)
     view.close()
+    # Compare after warming caches, with the same tolerance as the long loop probe.
+    if readings[-1] - readings[4] > 64:
+        raise RuntimeError('Crescimento superior a 64 MiB entre retornos 5 e 40')
 
 
 if __name__ == '__main__':
