@@ -10,6 +10,7 @@
 #include <QCheckBox>
 #include <QLabel>
 #include <QFile>
+#include <QFileInfo>
 #include <QTimer>
 #include <QGenericPlugin>
 #include <cstdio>
@@ -43,7 +44,14 @@ class Pilot : public QGenericPlugin {
     Q_PLUGIN_METADATA(IID QGenericPluginFactoryInterface_iid FILE "keys.json")
 public:
     QObject *create(const QString &, const QString &) override {
-        if (!approved()) return nullptr;
+        // Generic Qt plugins are inherited by child GUI processes. Never drive
+        // or time out a helper that has no Calamares wizard.
+        if (!approved() || QFileInfo("/proc/self/exe").canonicalFilePath() != "/usr/bin/calamares")
+            return nullptr;
+        static bool attached = false;
+        if (attached) return nullptr;
+        attached = true;
+        qunsetenv("QT_QPA_GENERIC_PLUGINS");
         auto *timer = new QTimer(this);
         timer->setSingleShot(true);
         connect(timer, &QTimer::timeout, this, [this,timer] {

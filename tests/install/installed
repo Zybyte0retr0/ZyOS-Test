@@ -385,6 +385,19 @@ if [[ $1 == session || $1 == default || $1 == widgets || $1 == cycle ]]; then
             lock_cycle "$fault"
             mark "recovery-$fault"
         done
+        pkill -u labuser -f '/usr/local/bin/zyos-desktop --first$' || [[ $? == 1 ]]
+        personal desktop-loop
+        sleep 4
+        unlocked
+        mark desktop-loop
+        sleep 5
+        personal resize
+        sleep 4
+        unlocked
+        mark desktop-resized
+        sleep 5
+        compositor_ready
+        desktop_ready
         personal restore
         personal verify
         if pgrep -u labuser -x 'ffmpeg|ffprobe' >/dev/null; then exit 1; fi

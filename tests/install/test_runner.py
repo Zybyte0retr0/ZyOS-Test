@@ -107,7 +107,7 @@ class RunnerTests(unittest.TestCase):
                 runner.motion_stress(tty, b"", Mock())
 
     def test_recovery_requires_all_lock_and_unlock_markers(self):
-        required = runner.GRAPHICAL_STAGES | {"show-widgets", "recovery-automatic",
+        required = runner.GRAPHICAL_STAGES | {"show-widgets", "desktop-loop", "desktop-resized", "recovery-automatic",
             "motion-locked", "motion-unlocked", "corrupt-locked", "corrupt-unlocked",
             "absent-locked", "absent-unlocked", "recovery-corrupt", "recovery-absent",
             "recovery-clean", "services-ok"}

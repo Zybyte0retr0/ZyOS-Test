@@ -353,7 +353,7 @@ jobs:
       group: alpha7-gallery
       cancel-in-progress: false
     if: >-
-      always() && !cancelled() && inputs.audit == '' && inputs.suite != 'package' && inputs.suite != 'response' && inputs.suite != 'sessions' && inputs.suite != 'profile' && github.repository == 'Zybyte0retr0/ZyOS-Test' &&
+      always() && !cancelled() && inputs.audit == '' && inputs.suite != 'package' && inputs.suite != 'response' && inputs.suite != 'sessions' && inputs.suite != 'profile' && inputs.suite != 'recovery' && github.repository == 'Zybyte0retr0/ZyOS-Test' &&
       github.ref == 'refs/heads/engineering/alpha7-motion-performance' &&
       (needs.live.result == 'success' || inputs.reuse != '')
     runs-on: ubuntu-24.04

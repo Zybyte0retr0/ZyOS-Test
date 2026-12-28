@@ -60,6 +60,32 @@ PY
         kwriteconfig6 --file kscreenlockerrc --group Greeter --key WallpaperPlugin org.cezbyte.motion
         [[ $(plasma 'var d=desktops()[0]; var w=d.addWidget("org.kde.plasma.analogclock"); print("added="+w.type)') == *added=org.kde.plasma.analogclock* ]]
         ;;
+    desktop-loop)
+        # Reuse the generated test pattern, never a personal file.
+        clip=$(kreadconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper \
+            --group org.cezbyte.motion --group General --key Clip)
+        [[ $clip =~ ^[a-f0-9]{32}-v7$ ]]
+        dir="$HOME/.local/share/zyos-motion/$clip"
+        [[ -f $dir.missing/original.mp4 && ! -e $dir ]]
+        mv "$dir.missing" "$dir"
+        mv "$dir/original.mp4" "$dir/video.mp4"
+        plasma 'var d=desktops()[0]; d.wallpaperPlugin="org.cezbyte.motion";'
+        sleep 2
+        [[ $(plasma "var d=desktops()[0]; d.currentConfigGroup=['Wallpaper','org.cezbyte.motion','General'];
+          d.writeConfig('Clip','$clip'); d.writeConfig('Transition',3); print('selected='+d.wallpaperPlugin)") == *selected=org.cezbyte.motion* ]]
+        ;;
+    resize)
+        # One disposable VirtIO display. Apply a different advertised mode.
+        systemd-run --user --quiet --pipe --wait --collect --property=RuntimeMaxSec=15 \
+            python3 -I - <<'PYRES'
+import json, subprocess
+data = json.loads(subprocess.check_output(['kscreen-doctor', '-j']))
+output, = [o for o in data['outputs'] if o['enabled']]
+mode = next(m for m in output['modes'] if str(m['id']) != str(output['currentModeId'])
+            and (m['size']['width'],m['size']['height']) in ((1024,768),(800,600)))
+subprocess.run(['kscreen-doctor', 'output.{}.mode.{}'.format(output['name'], mode['id'])], check=True)
+PYRES
+        ;;
     corrupt|absent)
         # Only the throwaway test media created by "prepare".
         clip=$(kreadconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper \

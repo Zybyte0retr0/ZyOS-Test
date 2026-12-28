@@ -195,7 +195,8 @@ class Display:
             if scene[2] != "2":
                 return
         page = label in {"show-editor", "show-energy", "show-settings", "show-widgets"}
-        if not page and not scene and label != "scene-negative" and label not in ("greeter-ready", "desktop-ready", "screen-locked", "motion-locked", "corrupt-locked", "absent-locked"):
+        loop = label in ("desktop-loop", "desktop-resized")
+        if not loop and not page and not scene and label != "scene-negative" and label not in ("greeter-ready", "desktop-ready", "screen-locked", "motion-locked", "corrupt-locked", "absent-locked"):
             return
         with socket.socket(socket.AF_UNIX) as sock:
             sock.settimeout(10)
@@ -246,13 +247,15 @@ class Display:
                         path.unlink(missing_ok=True)
                 if label == "desktop-ready":
                     capture("desktop")
-                if label == "motion-locked":
+                if loop or label == "motion-locked":
                     path = self.work / "private.ppm"
                     samples = []
                     try:
                         for _ in range(18 * self.scale):
                             request("screendump", filename=str(path))
-                            delta = dominant(path.read_bytes())
+                            raw = path.read_bytes()
+                            size = ppm(raw)[:2]
+                            delta = dominant(raw)
                             if abs(delta) > 25:
                                 samples.append(delta > 0)
                             if sum(a != b for a, b in zip(samples, samples[1:])) >= 2:
@@ -262,6 +265,13 @@ class Display:
                         path.unlink(missing_ok=True)
                     if sum(a != b for a, b in zip(samples, samples[1:])) < 2:
                         raise RuntimeError("Não foi confirmado o loop de vídeo no bloqueio")
+                    if loop:
+                        if label == "desktop-loop":
+                            self.initial_size = size
+                        elif size == self.initial_size:
+                            raise RuntimeError("O monitor virtual não mudou de resolução")
+                        print(f"LAB recovery-{label} {size[0]}x{size[1]} frames-confirmed")
+                        return
                     print("LAB motion-frames-confirmed")
                 if label != "desktop-ready":
                     if scene or label in ("screen-locked", "motion-locked", "corrupt-locked", "absent-locked"):
@@ -326,7 +336,7 @@ class Serial:
                                 end - time.monotonic())
             line = match[1].decode("ascii")
             print(f"{time.monotonic() - self.started:.1f}s LAB {line}")
-            if line.startswith("ERROR"):
+            if line.startswith(("ERROR", "pilot ERROR")):
                 raise RuntimeError("Falha na VM ao verificar " + target)
             if on_marker and line not in seen:
                 on_marker(line)
@@ -424,7 +434,7 @@ def recovery_test(tty, password, display):
     tty.login(password, True)
     tty.send(b"sudo -n /usr/local/sbin/zyos-lab session recovery bios")
     seen = tty.until("done", 300, lambda event: display.handle(event, password))
-    required = GRAPHICAL_STAGES | {"show-widgets", "recovery-automatic", "motion-locked",
+    required = GRAPHICAL_STAGES | {"show-widgets", "desktop-loop", "desktop-resized", "recovery-automatic", "motion-locked",
         "motion-unlocked", "corrupt-locked", "corrupt-unlocked", "recovery-corrupt",
         "absent-locked", "absent-unlocked", "recovery-absent", "recovery-clean", "services-ok"}
     if not required <= seen:
