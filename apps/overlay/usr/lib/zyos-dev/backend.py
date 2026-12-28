@@ -159,8 +159,8 @@ def main():
     if str(Path(__file__).resolve().parent) not in sys.path:
         sys.path.insert(0, str(Path(__file__).resolve().parent))
     import diagnostics
-    doc = commands.add_parser('doctor', help='Diagnóstico de leitura com consulta DNS Debian')
-    for section in diagnostics.SECTIONS:
+    doc = commands.add_parser('doctor', help='Diagnóstico com DNS Debian. Use --report para coleta local')
+    for section in diagnostics.SECTIONS + diagnostics.DETAILS:
         doc.add_argument('--' + section, dest='sections', action='append_const', const=section, help='Verificar ' + section)
     doc.add_argument('--report', action='store_true', help='Gerar relatório JSON por padrão')
     doc.add_argument('--format', choices=['text', 'json'], help='Formato da saída')

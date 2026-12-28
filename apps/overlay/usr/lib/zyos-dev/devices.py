@@ -1,6 +1,7 @@
 """Sondas locais de leitura. Exporte apenas contagens e categorias conhecidas."""
 from pathlib import Path
 import re
+import json
 
 from diagnostics import finding, run
 
@@ -78,7 +79,60 @@ def power():
                   'Suporte do kernel ou firmware ausente.', 'Confira o ACPI. Teste a retomada após a instalação.')
 
 
+def machine():
+    # Publish only recognized families/SKUs. DMI and arbitrary CPU strings
+    # can include user-controlled text in virtual machines.
+    text = read(PROC / 'cpuinfo')
+    models = set(re.findall(r'^model name\s*:\s*(.+)$', text, re.M))
+    parts = set()
+    for model in models:
+        for brand, pattern in (
+            ('Intel Core', r'\bi[3579]-\d{3,5}[A-Z]{0,3}\b'),
+            ('AMD', r'\bRyzen [3579] (?:PRO )?\d{4}[A-Z0-9]{0,4}\b'),
+            ('AMD', r'\bEPYC \d[A-Z0-9]\d{2}[A-Z]?\b'),
+            ('Intel Xeon', r'\b(?:Platinum|Gold|Silver|Bronze) \d{4}[A-Z]{0,2}\b'),
+        ):
+            match = re.search(pattern, model)
+            if match:
+                parts.add(brand + ' ' + match[0])
+    yield finding('Modelo da CPU', True if parts else None, ', '.join(sorted(parts)) or 'Modelo não identificado',
+                  'SKU fora do catálogo restrito.', 'Confira localmente com lscpu.')
+    kernel = re.match(r'\d+\.\d+\.\d+(?:\+deb\d+)?(?:-\d+)?(?:-amd64)?', read(PROC / 'sys/kernel/osrelease'))
+    yield finding('Versão do kernel', True if kernel else None, kernel[0] if kernel else 'Sem leitura',
+                  'Versão não identificada.', 'Confira uname -r.')
+    index = 0
+    for drive in sorted((SYS / 'block').glob('*')):
+        if not re.fullmatch(r'(?:sd|vd|xvd)[a-z]+|nvme\d+n\d+|mmcblk\d+', drive.name):
+            continue
+        sectors = read(drive / 'size')
+        if re.fullmatch(r'\d{1,17}', sectors):
+            index += 1
+            kind = {'0': 'não rotacional', '1': 'rotacional'}.get(read(drive / 'queue/rotational'), 'tipo incerto')
+            yield finding(f'Disco {index}', True, f'{int(sectors)*512/1e9:.1f} GB · {kind}', '', '')
+
+
+def screen_modes():
+    # KScreen reports the active ID separately. An advertised mode alone
+    # does not establish the current size or refresh rate.
+    try:
+        outputs = json.loads(run('kscreen-doctor', '-j') or '{}').get('outputs', [])
+        for output in outputs:
+            if not output.get('enabled') or not output.get('connected'):
+                continue
+            for mode in output.get('modes', []):
+                if 'id' not in mode or mode['id'] != output.get('currentModeId'):
+                    continue
+                width, height = int(mode['size']['width']), int(mode['size']['height'])
+                hz = float(mode['refreshRate'])
+                if 0 < width <= 32768 and 0 < height <= 32768 and 0 < hz <= 2000:
+                    yield f'{width}×{height} · {hz:.2f} Hz'
+                    break
+    except (ValueError, AttributeError, KeyError, TypeError, OverflowError, RecursionError):
+        return
+
+
 def hardware():
+    yield from machine()
     flags = [set(line.split()) for line in re.findall(r'^flags[ \t]*:[ \t]*(.*)$',
                                                      read(PROC / 'cpuinfo'), re.M) if line]
     common = set.intersection(*flags) if flags else set()
@@ -148,6 +202,17 @@ def graphics():
     hdmi = sum('HDMI' in path.parent.name for path in displays)
     yield finding('Monitores', True if displays else None, f'Conectados {len(displays)} · HDMI {hdmi}',
                   'Saída sem sinal ou não exposta ao DRM.', 'Confira kscreen-doctor -o na sessão Plasma.')
+
+    modes = list(screen_modes())
+    yield finding('Modos ativos', True if modes else None, ' / '.join(modes) or 'Sem leitura do KScreen',
+                  'Saídas indisponíveis ou inativas.', 'Execute kscreen-doctor -o na sessão gráfica.')
+    vendors = {'0x8086': 'Intel', '0x1002': 'AMD', '0x10de': 'NVIDIA', '0x1af4': 'VirtIO'}
+    for card in drm.glob('card[0-9]*/device'):
+        vendor = vendors.get(read(card / 'vendor'))
+        product = read(card / 'device')
+        if vendor and re.fullmatch(r'0x[0-9a-f]{4}', product):
+            label = ' HD Graphics 4000 móvel' if vendor == 'Intel' and product == '0x0166' else ''
+            yield finding('GPU PCI', True, vendor + label + ' · dispositivo ' + product, '', '')
 
     yield renderer('OpenGL (GLX)', run('glxinfo', '-B'))
     kwin = run('busctl', '--user', '--auto-start=no', 'call', 'org.kde.KWin',

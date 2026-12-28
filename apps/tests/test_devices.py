@@ -1,5 +1,6 @@
 """Cenários sintéticos sem acesso a dispositivos ou à rede do host."""
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -13,6 +14,7 @@ sys.path.insert(0, str(ROOT / 'apps/overlay/usr/lib/zyos-dev'))
 import connectivity
 import devices
 import diagnostics
+import doctor_motion
 
 
 class Devices(unittest.TestCase):
@@ -36,6 +38,7 @@ class Devices(unittest.TestCase):
         def probe(*args):
             return commands.get(args, commands.get(args[0]))
         with patch.object(devices, 'run', side_effect=probe), \
+                patch.object(doctor_motion, 'run', side_effect=probe), \
                 patch.object(connectivity, 'run', side_effect=probe):
             data = diagnostics.collect([section])
         self.assertNotIn('PRIVADO', json.dumps(data))
@@ -113,6 +116,67 @@ class Devices(unittest.TestCase):
             rows = self.report(section, {})
             self.assertTrue(rows)
             self.assertEqual({row['state'] for row in rows.values()}, {'indisponível'})
+
+    def test_motion_does_not_export_media_or_configuration(self):
+        self.fixture('kscreenlockerrc', '[Greeter]\nWallpaperPlugin=org.cezbyte.motion\n'
+                     '[Greeter][Wallpaper][org.cezbyte.motion][General]\nTransition=2\nRate=24\n'
+                     'Clip=PRIVADO\nTitle=PRIVADO\n')
+        self.fixture('plasma-org.kde.plasma.desktop-appletsrc',
+                     '[Containments][1]\nwallpaperplugin=org.cezbyte.motion\n'
+                     '[Containments][1][Wallpaper][org.cezbyte.motion][General]\n'
+                     'Clip=PRIVADO\nRate=PRIVADO\nTransition=PRIVADO\n'
+                     '[Containments][2]\nwallpaperplugin=org.kde.image\n')
+        with patch.dict(os.environ, XDG_CONFIG_HOME=str(self.base)):
+            rows = self.report('motion', {})
+            self.assertIn('cinematográfico · 24 FPS', rows['Motion · bloqueio']['evidence'])
+            self.assertIn('modo desconhecido', rows['Motion · desktop']['evidence'])
+            self.assertEqual(rows['Reprodução']['state'], 'indisponível')
+            self.fixture('kscreenlockerrc', '[Greeter]\nWallpaperPlugin=org.kde.image\n')
+            self.assertEqual(self.report('motion', {})['Motion · bloqueio']['evidence'], 'Plugin não selecionado')
+
+    def test_machine_and_kscreen(self):
+        self.fixture('PROC/cpuinfo', 'model name : Intel(R) Core(TM) i5-3337U CPU PRIVADO\n')
+        self.fixture('PROC/sys/kernel/osrelease', '6.12.122+deb13-amd64-PRIVADO\n')
+        self.fixture('SYS/block/sda/size', '625000000')
+        self.fixture('SYS/block/sda/queue/rotational', '1')
+        self.fixture('SYS/class/drm/card0/device/vendor', '0x8086')
+        self.fixture('SYS/class/drm/card0/device/device', '0x0166')
+        rows = self.report('hardware', {})
+        self.assertEqual(rows['Modelo da CPU']['evidence'], 'Intel Core i5-3337U')
+        self.assertEqual(rows['Versão do kernel']['evidence'], '6.12.122+deb13-amd64')
+        self.assertEqual(rows['Disco 1']['evidence'], '320.0 GB · rotacional')
+        output = {'enabled': True, 'connected': True, 'name': 'PRIVADO', 'currentModeId': '7',
+                  'modes': [{'id': '6', 'size': {'width': 1920, 'height': 1080}, 'refreshRate': 120},
+                            {'id': '7', 'size': {'width': 1366, 'height': 768}, 'refreshRate': 59.94}]}
+        rows = self.report('graphics', {'kscreen-doctor': json.dumps({'outputs': [output]})})
+        self.assertEqual(rows['Modos ativos']['evidence'], '1366×768 · 59.94 Hz')
+        self.assertIn('HD Graphics 4000', rows['GPU PCI']['evidence'])
+        self.assertEqual(self.report('graphics', {'kscreen-doctor': 'PRIVADO'})['Modos ativos']['state'],
+                         'indisponível')
+
+    def test_video_requires_decode_profile(self):
+        args = {'vainfo': 'VAProfileH264High : VAEntrypointEncSlice\nPRIVADO',
+                ('ffmpeg', '-hide_banner', '-decoders'): ' VFS..D h264 PRIVATE\n VFS..D PRIVADO stuff\n',
+                ('ffmpeg', '-hide_banner', '-pix_fmts'): 'IO... yuv420p 3 12\nPRIVADO'}
+        rows = self.report('video', args)
+        self.assertEqual(rows['H.264 VA-API']['state'], 'indisponível')
+        self.assertEqual(rows['Decodificadores FFmpeg']['evidence'], 'h264')
+        self.assertEqual(rows['Formatos de pixel FFmpeg']['evidence'], 'yuv420p')
+        args['vainfo'] += '\nVAProfileH264Main : VAEntrypointVLD'
+        rows = self.report('video', args)
+        self.assertIn('Main', rows['H.264 VA-API']['evidence'])
+        self.assertEqual(rows['Uso efetivo de hardware']['state'], 'indisponível')
+
+    def test_default_network_is_offline(self):
+        with patch.object(connectivity, 'run', return_value='default via PRIVADO') as calls:
+            list(connectivity.network())
+        self.assertNotIn('getent', [cmd.args[0] for cmd in calls.call_args_list])
+
+    def test_rss_is_aggregated(self):
+        rows = self.report('performance', {
+            'ps': 'baloo_file 1024\nkioworker 1024\nkioworker 2048\nPRIVADO 8\n'})
+        self.assertIn('1 MiB', rows['RSS · Baloo']['evidence'])
+        self.assertEqual(rows['RSS · KIO']['evidence'], '2 processos · 3 MiB')
 
     def test_power_selection(self):
         self.fixture('systemctl', '#!/bin/sh\nexit "$MANAGER"\n').chmod(0o755)

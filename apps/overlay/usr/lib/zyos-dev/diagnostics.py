@@ -3,10 +3,12 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import shutil
 import subprocess as sp
 
 SECTIONS = ('hardware', 'graphics', 'network', 'boot', 'storage', 'session', 'performance', 'auth')
+DETAILS = ('motion', 'video', 'power')
 
 
 def run(*args):
@@ -111,7 +113,11 @@ def auth():
     keyboard = Path('/etc/default/keyboard')
     if keyboard.exists():
         text = keyboard.read_text(errors='replace')
-        yield finding('Teclado do sistema', None, 'ABNT2' if 'abnt2' in text.lower() else 'ABNT2 não confirmado',
+        model = re.search(r'''(?m)^XKBMODEL=["']?(abnt2|pc105|pc104)["']?\s*$''', text)
+        layout = re.search(r'''(?m)^XKBLAYOUT=["']?([a-z,]+)["']?\s*$''', text)
+        keyboard_model = model[1] if model else 'modelo não identificado'
+        br = layout and 'br' in layout[1].split(',')
+        yield finding('Teclado do sistema', None, keyboard_model + (' · BR' if br else ' · BR não confirmado'),
                       'O layout efetivo pode variar por sessão.', 'Confira Caps Lock e o layout sem digitar a senha em texto aberto.')
 
 
@@ -131,7 +137,6 @@ def session():
 
 
 def performance():
-    import re
     mem = dict(re.findall(r'^(MemTotal|MemAvailable|SwapTotal|SwapFree):\s+(\d+)', Path('/proc/meminfo').read_text(), re.M))
     free = int(mem.get('MemAvailable', 0))
     yield finding('RAM e swap', free > int(mem.get('MemTotal', 0)) // 10,
@@ -150,17 +155,27 @@ def performance():
             yield finding('ZRAM', True, f'{int(Path(path).read_text())//1048576} MiB configurados', '', '')
 
 
-def collect(sections):
-    from devices import hardware, graphics
+def collect(sections, *, dns=False):
+    from devices import hardware, graphics, power
+    from doctor_motion import video, motion, activity
     from connectivity import network
     checks = {'boot': boot, 'storage': storage, 'hardware': hardware,
-              'graphics': graphics, 'network': network, 'session': session,
+              'graphics': graphics, 'network': lambda: network(dns=dns or 'network' in (sections or ())), 'session': session,
+              'motion': motion, 'video': video, 'power': power,
               'performance': performance, 'auth': auth}
     rows = []
-    for section in sections or SECTIONS:
+    # Keep the eight public sections for v2 consumers.
+    extras = {'session': motion, 'graphics': video}
+    for section in dict.fromkeys(sections or SECTIONS):
         try:
-            for row in checks[section]():
-                rows.append({'section': section, **row})
+            probes = [checks[section]]
+            if not sections and section in extras:
+                probes.append(extras[section])
+            if section == 'performance':
+                probes.append(activity)
+            for probe in probes:
+                for row in probe():
+                    rows.append({'section': section, **row})
         except (OSError, ValueError, sp.SubprocessError):
             rows.append({'section': section, **finding('Leitura', None, 'Dados incompletos',
                          'Recurso ausente ou leitura indisponível.', 'Confira o suporte do dispositivo.')})
@@ -179,7 +194,10 @@ def render(data, fmt):
 
 
 def execute(args):
-    text = render(collect(args.sections), args.format or ('json' if args.report else 'text'))
+    # The existing 'Doctor + DNS' button invokes the bare text command.
+    # Export and focused reports remain local unless --network was requested.
+    bare = not (args.sections or args.report or args.format or args.output)
+    text = render(collect(args.sections, dns=bare), args.format or ('json' if args.report else 'text'))
     if not args.output:
         print(text, end='')
         return

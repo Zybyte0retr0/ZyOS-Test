@@ -32,7 +32,7 @@ def audio():
                           'Sem dispositivo utilizável confirmado.', 'Confira os perfis de áudio no Plasma.')
 
 
-def network():
+def network(*, dns=False):
     state = run('nmcli', '-t', '-f', 'STATE', 'general', 'status')
     connected = {'connected', 'connected (local only)', 'connected (site only)'}
     known = connected | {'asleep', 'disconnected', 'connecting', 'disconnecting'}
@@ -56,7 +56,7 @@ def network():
                   ' · '.join(f'IPv{version} {count if count is not None else "?"}'
                              for version, count in zip((4, 6), counts)),
                   'Rota ausente, rede local ou tabela alternativa.', 'Confira DHCP, VPN e as rotas do sistema.')
-    if any(counts):
+    if dns and any(counts):
         result = run('getent', 'ahosts', 'deb.debian.org')
         resolved = False
         for line in (result or '').splitlines():

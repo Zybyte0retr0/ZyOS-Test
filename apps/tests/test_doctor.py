@@ -22,8 +22,17 @@ class Doctor(unittest.TestCase):
             data = json.loads(report.read_text())
             groups = {'hardware', 'graphics', 'network', 'boot', 'storage', 'session', 'auth', 'performance'}
             self.assertEqual({row['section'] for row in data['checks']}, groups)
+            self.assertNotIn('Resolução de deb.debian.org', report.read_text())
+            self.assertIn('Motion · bloqueio', report.read_text())
+            self.assertIn('H.264 VA-API', report.read_text())
             self.assertNotEqual(self.cli('--auth', '--output', report).returncode, 0)
             self.assertEqual(data, json.loads(report.read_text()))
+
+    def test_motion_sections(self):
+        result = self.cli('--video', '--power', '--motion', '--format', 'json')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        data = json.loads(result.stdout)
+        self.assertEqual({row['section'] for row in data['checks']}, {'video', 'power', 'motion'})
 
     def test_selection(self):
         result = self.cli('--session', '--auth', '--format', 'text')
