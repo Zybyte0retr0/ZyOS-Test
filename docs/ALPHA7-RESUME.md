@@ -19,3 +19,7 @@ f4d4136 enviado. Seis testes do editor e três da superfície passaram com Qt 6.
 ## Preparação do build
 
 8bd9388 enviado. Fluxo linux.yml adaptado à branch Alpha 7. A imagem da Alpha 6 vem do artefato 17995048265 com hash verificado. Comando de consulta após push: gh run list -w linux.yml -b engineering/alpha7-motion-performance. Aguardar live e instalações curtas antes do teste de resistência.
+
+## Construção 9e98d62
+
+Push confirmado na branch engineering/alpha7-motion-performance. [Actions 52208520829](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/52208520829) iniciou a geração da ISO. Testes locais do controlador (14), galeria, manifesto e arquivos gerados aprovados. Consultar gh run view 52208520829. Se live passar, reutilizar com -f reuse=52208520829 nas próximas medições. Não repetir o build por alterações de testes ou relatórios.
