@@ -76,3 +76,7 @@ Push confirmado e [compilação 52292963088](https://github.com/Zybyte0retr0/ZyO
 ## Live 1fa377d aprovado
 
 [Artefato 18047789673](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/52292963088/artifacts/18047789673) de 1.958.705.152 bytes para a ISO, disponível até 04/01/2027 às 12h27 UTC. O [manifesto](evidencias/alpha7/SHA256SUMS.txt) aponta para a revisão atualizada. Os quatro boots Live passaram. As instalações estão na mesma execução 52292963088 e a recuperação em 52294909100. Acompanhar as etapas encadeadas em /workspace/final7-auto.log. Não iniciar outro build. Os dados de 125 retornos e os cinco limites de conversão foram publicados em f01d244.
+
+## Instalações e comparação Live da imagem corrigida
+
+52292963088 integralmente aprovada, galeria c579a9a sincronizada. Seis boots por firmware na matriz curta e 176 lançamentos registrados. [Recuperação 52294909100](evidencias/alpha7/52294909100-recovery.txt) aprovada inclusive após a troca de resolução. Próximos resultados são 52296453142 (20 reinícios por firmware) e 52296473653 (30 bloqueios). Aguardar a auditoria automática de 52296453142. Os relatórios no pacote deverão identificar 1fa377d como fonte da imagem. O SHA-256 foi reconferido nos quatro jobs e na recuperação.

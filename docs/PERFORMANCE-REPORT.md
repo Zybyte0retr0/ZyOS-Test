@@ -1,5 +1,35 @@
 # Alpha 7 · Desempenho medido
 
+## Candidata 1fa377d e Alpha 6 em Live
+
+[Comparação final em KVM](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/52292963088/job/161727118874) · [tempos por abertura](evidencias/alpha7/52292963088-response.md). Duas vCPUs, 4 GiB e cinco boots diretos por versão em ordem alternada. Primeiro lançamento e mediana de dez reaberturas para cada cliente de teste. Motion desativado. A metodologia e a série anterior aparecem abaixo.
+
+| Operação | Alpha 6 | Alpha 7 | Diferença | Melhoria % |
+|---|---:|---:|---:|---:|
+| Boot até autostart (ms) | 13806 | 13655 | -151.000 | +1.09% |
+| Boot até painel (ms) | 15916 | 15865 | -51.000 | +0.32% |
+| RAM (MiB) | 1065 | 1068 | +3.000 | -0.28% |
+| CPU (%) | 0 | 0 | +0.000 | — |
+| PSI memória some (ms) | 0 | 0 | +0.000 | — |
+| Leitura CD (KiB) | 0 | 0 | +0.000 | — |
+| CD ocupado (ms) | 0 | 0 | +0.000 | — |
+| Zynsole · primeira (ms) | 536 | 527 | -9.000 | +1.68% |
+| Zynsole · seguintes (ms) | 344.5 | 336.5 | -8.000 | +2.32% |
+| ZyScript · primeira (ms) | 782 | 793 | +11.000 | -1.41% |
+| ZyScript · seguintes (ms) | 393.5 | 389.5 | -4.000 | +1.02% |
+| Zyrchives · primeira (ms) | 520 | 531 | +11.000 | -2.12% |
+| Zyrchives · seguintes (ms) | 462 | 456 | -6.000 | +1.30% |
+| Chromium · primeira (ms) | 1304 | 1233 | -71.000 | +5.44% |
+| Chromium · seguintes (ms) | 692.5 | 701 | +8.500 | -1.23% |
+| Configurações · primeira (ms) | 1112 | 1140 | +28.000 | -2.52% |
+| Configurações · seguintes (ms) | 711.5 | 702 | -9.500 | +1.34% |
+| Menu · primeira (ms) | 516 | 489 | -27.000 | +5.23% |
+| Menu · seguintes (ms) | 146 | 148.5 | +2.500 | -1.71% |
+| Developer Center · primeira (ms) | 463 | 446 | -17.000 | +3.67% |
+| Developer Center · seguintes (ms) | 423.5 | 400 | -23.500 | +5.55% |
+| Monitor · primeira (ms) | 806 | 798 | -8.000 | +0.99% |
+| Monitor · seguintes (ms) | 556 | 563.5 | +7.500 | -1.35% |
+
 ## Sistema instalado · comparação com 6cffacc
 
 [Sessões pareadas](evidencias/alpha7/52289500348-sessions.md) antes da manutenção em dois discos BIOS, mesmo executor KVM. A primeira sessão é uma observação. As seguintes são medianas de três novas partidas com o mesmo usuário em cada disco. Ordem fixa da Alpha 6 para a Alpha 7. Não há base para extrapolar diferenças pequenas. O prompt é serial, o login vai de Enter à resposta do Plasma e o desbloqueio exige o retorno da sessão.

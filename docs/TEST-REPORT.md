@@ -1,5 +1,13 @@
 # Relatório de validação · Alpha 7
 
+## Candidata 1fa377d
+
+A [matriz curta 52292963088](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/52292963088) aprovou CD-ROM e USB raw em BIOS e UEFI, duas instalações offline, comparação Live de 176 lançamentos e galeria. Os quatro jobs conferiram o [mesmo hash](evidencias/alpha7/SHA256SUMS.txt) da ISO. A candidata tem 1.958.705.152 bytes, 3.014.656 a mais que a Alpha 6 (+0,15%). O manifesto registra a imagem extraída.
+
+[BIOS](evidencias/alpha7/52292963088-bios.md) e [UEFI](evidencias/alpha7/52292963088-uefi.md) completaram seis boots por instalação, sem ISO. Incluíram APT, GRUB, credencial, alternância e retorno do kernel, persistência, quatro aplicativos, widget e bloqueio com e sem vídeo. O teste funcional com vídeo de duas cores mediu 1.383 ms em BIOS e 555 ms em UEFI. O resultado BIOS supera a meta de 800 ms.
+
+A [prova complementar 52294909100](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/52294909100/job/161727261227) confirmou bloqueio por inatividade, retorno com vídeo em 752 ms, recuperação após corrupção e remoção, mudanças de quadro no desktop em 1280 × 800 e em 1024 × 768 e ausência de processos externos de conversão ao terminar. [Eventos](evidencias/alpha7/52294909100-recovery.txt). Não foi usado desbloqueio por console. As credenciais descartáveis ficaram fora das capturas.
+
 ## Primeira integração 6cffacc
 
 A [execução 52209736953](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/52209736953) aprovou as quatro combinações de boot Live, a comparação com a Alpha 6, as duas instalações e a publicação da galeria. ISO híbrida de 1.958.623.232 bytes (+2.932.736 bytes, +0,15%). Os dois jobs de instalação e o comparativo verificaram o mesmo [SHA-256](evidencias/alpha7/6cffacc-SHA256SUMS.txt). Nenhum teste gravou um disco físico.

@@ -15,6 +15,22 @@ Acesse **Configurações do Sistema → Bloqueio de tela → Aparência → ZyOS
 
 A conversão gera uma cópia privada sem áudio. Um erro de reprodução não muda o mecanismo de autenticação. A tela de login SDDM permanece estática. O bloqueio usa o relógio e os controles nativos. A transição reproduz um trecho breve e volta ao quadro escolhido, sem sincronização exata com o último quadro do bloqueio.
 
+## Comparação no mesmo executor
+
+A [matriz inicial](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/52292963088) da candidata final passou em BIOS e UEFI com CD e USB, instalação, retorno aos dois discos sem ISO e comparação Live. As metas são referenciais. Os valores absolutos variam entre executores. [Tempos individuais](evidencias/alpha7/52292963088-response.md).
+
+| Live com Motion desativado | Alpha 6 | Alpha 7 corrigida | Meta |
+|---|---:|---:|---:|
+| Painel | 15,916 s | 15,865 s | 13 s |
+| RAM em repouso | 1065 MiB | 1068 MiB | 1050 MiB |
+| Menu | 146 ms | 148,5 ms | 130 ms |
+| Zynsole | 344,5 ms | 336,5 ms | 280 ms |
+| ZyScript | 393,5 ms | 389,5 ms | 320 ms |
+| Zyrchives | 462 ms | 456 ms | 370 ms |
+| Chromium | 692,5 ms | 701 ms | — |
+
+Nessa rodada, as duas versões excederam todas as metas Live acima. O painel adiantou 51 ms e o uso de memória do sistema, medido por MemTotal menos MemAvailable, variou 3 MiB. Os tempos de aplicativo representam medianas de reaberturas. Os testes com ordem invertida e os detalhes das rodadas anteriores estão no [relatório](PERFORMANCE-REPORT.md). Não há evidência de uma melhora geral de velocidade.
+
 ## Implementação e evidências
 
 | Revisão | Entrega |
