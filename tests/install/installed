@@ -331,12 +331,21 @@ if [[ $1 == session || $1 == default || $1 == widgets || $1 == cycle ]]; then
                 mark scene-rejected
             fi
             mark "scene-locked-$round"
+            # pgrep -f stops matching once the greeter loses its command line.
+            # Wait for the same PID to be reaped as well, within the original limit.
             for attempt in {1..250}; do
-                if unlocked; then break; fi
+                if unlocked && [[ ! -e /proc/$locker ]]; then break; fi
                 sleep .1
             done
             unlocked
-            [[ ! -e /proc/$locker && $(pgrep -u labuser -x plasmashell) == "$plasma" ]]
+            if [[ -e /proc/$locker ]]; then
+                mark "ERROR greeter-still-present round=$round"
+                exit 1
+            fi
+            if [[ $(pgrep -u labuser -x plasmashell) != "$plasma" ]]; then
+                mark "ERROR plasma-replaced round=$round"
+                exit 1
+            fi
             mark "scene-open-$round"
             compositor_ready
             desktop_ready
