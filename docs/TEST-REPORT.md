@@ -6,6 +6,10 @@ A [execução 52209736953](https://github.com/Zybyte0retr0/ZyOS-Test/actions/run
 
 Em [BIOS](evidencias/alpha7/52209736953-bios.md) e [UEFI](evidencias/alpha7/52209736953-uefi.md) cada instalação offline em KVM completou seis boots sem a ISO. O laboratório verificou GRUB, persistência, rede, APT, kernel 6.12.121 alternativo e retorno ao 6.12.122, autenticação, serviços, widget, bloqueio com vídeo e retorno ao fundo anterior. Zynsole, ZyScript, Zyrchives e Chromium responderam à sonda de janela. As capturas do [resumo das partições](galeria/1.0.0/alpha7/bios-summary.png) mostram os nomes em preto sobre fundo claro. Os tamanhos em cinza ainda têm contraste limitado.
 
+### Instalações pareadas · BIOS
+
+A [comparação instalada](evidencias/alpha7/52289500348-sessions.md) completou quatro boots e quatro autenticações por versão. Um temporizador do piloto Qt reportou timeout na página inicial após a aprovação do resumo em ambas as instalações. A instalação real concluiu e os dois sistemas iniciaram a partir dos discos. A partir de 0cfd4b5, a carga do piloto exige o executável Calamares, evita instâncias duplicadas e remove a variável de injeção dos filhos. Qualquer erro do piloto passa a encerrar a prova.
+
 ### Bloqueio por inatividade e falha de mídia
 
 Na [prova de recuperação](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/52289961554/job/161710821068), uma conta de laboratório em BIOS teve o bloqueio por inatividade configurado antes do login para um minuto, sem tolerância. O teste confirmou a mudança de quadros com vídeo válido e o retorno à sessão. O desbloqueio observado nesse caso levou 882 ms, acima da meta de 800 ms. Dois bloqueios manuais adicionais cobriram um MP4 substituído por bytes inválidos e o desaparecimento da pasta do clipe. A mesma sessão e o compositor continuaram responsivos e não sobraram processos FFmpeg ou FFprobe do usuário. O bloqueio estático final levou 566 ms até o retorno. [Eventos do teste](evidencias/alpha7/52289961554-recovery.txt). Esses testes confirmam a recuperação, sem substituir uma auditoria de segurança ou testar suspensão física.

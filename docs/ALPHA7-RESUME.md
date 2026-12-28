@@ -56,3 +56,7 @@ e8a824d e 0af87a3 enviados. Verificar 52289961554 (bloqueio automático após in
 - 52289961554 aprovado. O bloqueio automático e a recuperação com cópia corrompida e removida passaram. A galeria dessa execução não sobrescreveu uma galeria concorrente. A captura uefi-desktop.png já mostra o widget do ensaio de persistência.
 - 52290443229 aprovado. Sonda de processos e caches em partida separada de cada versão. Os dados estão em docs/evidencias/alpha7. As fontes da ISO não mudaram. Nova suíte local completa aprovada com 82 testes e conferência do Black Glass.
 - Relatório ALPHA7-FINAL.md iniciado. Faltam os resultados das sessões pareadas, da segunda comparação Live, dos 30 bloqueios e dos 40 ciclos, a auditoria dos logs e o pacote final. Usar gh run view para acompanhar cada ID e verificar a galeria antes do pacote.
+
+## Sessões e duas rodadas Live · 7e6c0d0 enviado
+
+52289500348 e 52289999448 passaram. A comparação instalada confirmou quatro sessões em cada Alpha. A repetição do desempenho corroborou maior tempo de reabertura do Chromium nas duas rodadas. Conferir a ordem invertida e os pacotes em 52291781078. O piloto de instalação em 0cfd4b5 passou a exigir uma única instância dentro de Calamares devido a um timeout auxiliar durante as instalações pareadas. 52291391561 testa a correção junto com a troca de resolução em modo contínuo. Conferir também 52290674259 e 52289438690. As tabelas de eventos e tempos estão em docs/evidencias/alpha7.

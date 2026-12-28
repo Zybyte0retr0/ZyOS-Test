@@ -1,5 +1,18 @@
 # Alpha 7 · Desempenho medido
 
+## Sistema instalado · TESTADA EM VM
+
+[Sessões pareadas](evidencias/alpha7/52289500348-sessions.md) antes da manutenção em dois discos BIOS, mesmo executor KVM. A primeira sessão é uma observação. As seguintes são medianas de três novas partidas com o mesmo usuário em cada disco. Ordem fixa da Alpha 6 para a Alpha 7. Não há base para extrapolar diferenças pequenas. O prompt é serial, o login vai de Enter à resposta do Plasma e o desbloqueio exige o retorno da sessão.
+
+| Operação | Alpha 6 | Alpha 7 | Diferença | Melhoria |
+|---|---:|---:|---:|---:|
+| Prompt (s) · primeira sessão | 15.4 | 15.5 | +0.1 | -0.65% |
+| Prompt (s) · seguintes | 16.3 | 16.9 | +0.6 | -3.68% |
+| Login (ms) · primeira sessão | 5667 | 5356 | -311 | +5.49% |
+| Login (ms) · seguintes | 2676 | 2613 | -63 | +2.35% |
+| Desbloqueio (ms) · primeira sessão | 577 | 572 | -5 | +0.87% |
+| Desbloqueio (ms) · seguintes | 585 | 574 | -11 | +1.88% |
+
 ## Alpha 6 e Alpha 7 em Live
 
 [Ensaio pareado](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/52209736953/job/161455022071) com o Motion desativado. Um executor KVM, 2 vCPUs e 4 GiB por VM, sem rede, cinco partidas por versão em ordem alternada. Kernel e initramfs carregados diretamente para a medição. Medianas de cinco partidas para sistema e repouso. Um primeiro lançamento e mediana de dez reaberturas por aplicativo, 176 observações ao todo. A sonda exige janela desenhada e resposta ao ping. Para o menu, mede a mudança visual sobre uma janela de controle e a confirmação com Esc. O percentual é positivo para redução de tempo ou consumo.
@@ -31,6 +44,22 @@
 | Monitor · seguintes (ms) | 424.5 | 422 | -2.500 | +0.59% |
 
 Aberturas subsequentes de Zynsole, ZyScript e Zyrchives e disponibilidade do painel ficaram dentro das metas de 280, 320, 370 e 13.000 ms. O menu excedeu a meta em 2 ms e a RAM em 11 MiB. O Chromium teve o maior aumento absoluto nas reaberturas (+52 ms). Um único executor e uma estreia por aplicativo não permitem atribuir causalidade. Os zeros nos contadores de pressão de memória e de atividade do CD correspondem à janela amostrada. Não demonstram ausência de I/O durante todo o login.
+
+### Repetição em outro executor
+
+O [primeiro ensaio](evidencias/alpha7/52209736953-response.md) e a [repetição](evidencias/alpha7/52289999448-response.md) têm 176 aberturas cada. Cada par usa as mesmas duas ISOs. Os valores absolutos mudam entre executores. Para interpretar a diferença, compare as colunas da mesma rodada.
+
+| Mediana | Alpha 6 · 1 | Alpha 7 · 1 | Alpha 6 · 2 | Alpha 7 · 2 | Meta |
+|---|---:|---:|---:|---:|---:|
+| Painel (ms) | 12312 | 12259 | 14069 | 14019 | 13000 |
+| RAM (MiB) | 1064 | 1061 | 1059 | 1065 | 1050 |
+| Menu (ms) | 136 | 132 | 144 | 142,5 | 130 |
+| Zynsole (ms) | 260 | 257,5 | 305 | 319 | 280 |
+| ZyScript (ms) | 279,5 | 284,5 | 330 | 356,5 | 320 |
+| Zyrchives (ms) | 329,5 | 340,5 | 406,5 | 413,5 | 370 |
+| Chromium (ms) | 551 | 603 | 612,5 | 701,5 | — |
+
+A segunda rodada excedeu as metas de reabertura e painel. Nas duas rodadas, a disponibilidade do painel adiantou cerca de 50 ms. A diferença de RAM trocou de sinal. Com uma execução de aplicativos por versão em cada executor, as dez reaberturas na mesma VM não são dez máquinas independentes. O aumento no Chromium (+52 e +89 ms) merece investigação específica.
 
 ## Processos e caches · Motion desativado
 
