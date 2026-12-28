@@ -27,3 +27,7 @@ Push confirmado na branch engineering/alpha7-motion-performance. [Actions 522085
 ## Ensaio específico de bloqueio
 
 7764104 enviado. 15 testes do protocolo e o ensaio local de concorrência da galeria passaram. A suíte motion cria uma conta de laboratório numa instalação nova, confirma 30 ciclos na mesma sessão e verifica a recusa de uma senha incorreta. Registra os tempos e a memória, e filma o retorno ao desktop vazio somente depois da confirmação de desbloqueio e término do greeter. Após o sucesso de live, executar gh workflow run linux.yml --ref engineering/alpha7-motion-performance -f reuse=52208520829 -f suite=motion e repetir com suite=sessions para comparar as instalações. Não confundir a rodada de bloqueios com as reinicializações por firmware.
+
+## Correção do consumo progressivo
+
+a640f8c enviado. Cancelei 52208520829 antes da distribuição. O processo de teste em software cresceu de aproximadamente 180 MiB para cerca de 7 GiB num minuto com um observador QML permanente de QVideoFrame. A conexão JS foi limitada ao primeiro quadro. Na repetição com o mesmo vídeo Silent Orbit a 720p24, a memória residente ficou em 177,9 MiB após aquecimento e 179,5 MiB após 60 segundos adicionais. A sonda registrou 1.440 quadros no sink e zero após a descarga. A contagem da primeira sonda era incompleta porque observava os filhos de QVideoSink. A medição corrigida consulta o sink do player. Isto exige uma nova ISO. Não reutilizar o ID cancelado.
