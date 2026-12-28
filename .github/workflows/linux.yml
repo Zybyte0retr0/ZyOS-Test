@@ -241,7 +241,7 @@ jobs:
       - if: always()
         run: |
           if [ -s lab.log ]; then
-            for key in scene-stat scene-time scene-frames scene-pass scene-rejected recovery- ZYOS_MOTION_PASS ZYOS_RECOVERY_PASS; do
+            for key in scene-stat scene-time scene-frames scene-pass scene-fault scene-rejected recovery- ZYOS_MOTION_PASS ZYOS_RECOVERY_PASS; do
               awk -v key="$key" 'index($0,key) {print}' lab.log | paste -sd ' ' | sed 's/^/::notice::/'
             done
             awk '/LAB (boot-complete|window-ok|login-sudo|services-ok|getty|persisted |.*-observed-ms|widget-|motion-|apt-|upgradable |scheduled |grub-reinstall|first-boot|network|sudo-|su-)/{print}' lab.log | paste -sd ' ' | sed 's/^/::notice::/'

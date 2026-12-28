@@ -313,6 +313,26 @@ if [[ $1 == session || $1 == default || $1 == widgets || $1 == cycle ]]; then
         pkill -u labuser -f '/usr/local/bin/zyos-desktop --first$' || [[ $? == 1 ]]
         personal scenery
         sleep 5
+        check_plasma() {
+            local current resident
+            current=$(pgrep -u labuser -x plasmashell || :)
+            resident=$(awk '/VmRSS/{print $2}' /proc/"$plasma"/status 2>/dev/null || :)
+            if [[ $current != "$plasma" || ! $resident =~ ^[1-9][0-9]*$ ]]; then
+                # Record only crash classification, not the session journal.
+                sleep 3
+                mark "scene-fault round=$round stage=$1"
+                journalctl -b -o cat --no-pager | python3 -c '
+import re,sys
+for line in sys.stdin:
+    if not re.search(r"plasmashell|segfault|oom-kill|Out of memory", line, re.I):
+        continue
+    for item in re.findall(r"(?:status=|signal |segfault|oom-kill|Out of memory|core-dump|watchdog|[a-zA-Z0-9_-]+[.]so[.0-9]*)[a-zA-Z0-9_/-]*",line,re.I):
+        print("LAB scene-fault "+item[:70])' | sort -u | tail -24
+                mark "ERROR plasma-replaced round=$round"
+                exit 1
+            fi
+            plasma_rss=$resident
+        }
         # Authenticate thirty times in ONE real session. No getty unlock.
         for round in {1..30}; do
             loginctl lock-session "$sid"
@@ -344,10 +364,7 @@ if [[ $1 == session || $1 == default || $1 == widgets || $1 == cycle ]]; then
                 mark "ERROR greeter-still-present round=$round"
                 exit 1
             fi
-            if [[ $(pgrep -u labuser -x plasmashell) != "$plasma" ]]; then
-                mark "ERROR plasma-replaced round=$round"
-                exit 1
-            fi
+            check_plasma return
             mark "scene-open-$round"
             compositor_ready
             desktop_ready
@@ -355,7 +372,8 @@ if [[ $1 == session || $1 == default || $1 == widgets || $1 == cycle ]]; then
             [[ $(session_property LockedHint) == no ]]
             # Do not start the next lock while QMP is still filming round 2.
             if [[ $round == 2 ]]; then sleep 6; unlocked; fi
-            mark "scene-pass $round plasmaKiB=$(awk '/VmRSS/{print $2}' /proc/"$plasma"/status)"
+            check_plasma settled
+            mark "scene-pass $round plasmaKiB=$plasma_rss"
         done
     fi
     if [[ $1 == session && $2 == motion ]]; then
