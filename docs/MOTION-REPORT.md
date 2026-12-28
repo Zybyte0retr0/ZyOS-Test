@@ -35,7 +35,32 @@ Os originais do usuário permanecem intactos. O diretório privado em `$XDG_DATA
 
 A série de testes cobriu MP4, WebM, MKV, MOV, GIF e APNG em arquivos gerados, incluindo áudio removido, trecho além de cinco segundos, orientação vertical, ultrawide, arquivo esparso acima de 512 MiB, cancelamento e arquivos inválidos. Cada contêiner depende dos codecs disponíveis. WebP animado permanece sem suporte. A prévia dos antigos JPEGs foi verificada com Qt 6.8.2. As [capturas do editor](galeria/1.0.0/alpha7/) mostram o próprio diálogo Qt renderizado fora da tela. Os testes de superfície, galeria e importação são locais, independentes da instalação virtual.
 
-## Reprodução por CPU · Qt 6.8.2
+## Candidata 1fa377d · teste local de retorno
+
+[Quarenta retornos antes](evidencias/alpha7/6cffacc-returns.jsonl) e [depois](evidencias/alpha7/1fa377d-returns.jsonl) no mesmo tipo de processo isolado Qt 6.8.2, sem reinicializar a superfície entre ciclos, com Silent Orbit em 1280 × 800 e renderização por software. O [teste](../tests/next/measure_returns.py) exige reprodução, encerramento da transição e destruição do player a cada ciclo. O limite de crescimento do RSS é de 64 MiB do quinto até o último retorno.
+
+| Revisão | Ciclo 5 | Ciclo 40 | Diferença |
+|---|---:|---:|---:|
+| 6cffacc | 196,3 MiB | 372,0 MiB | +175,7 MiB |
+| 1fa377d | 148,8 MiB | 150,2 MiB | +1,4 MiB |
+
+A versão anterior ainda passava o primeiro quadro pelo JavaScript a cada ativação. O mecanismo QML podia reter a imagem até a coleta de lixo, mesmo depois da destruição do reprodutor. A correção consulta em C++ apenas a validade do quadro do sink e devolve um booleano. O temporizador só consulta durante a partida e para quando há quadro válido. Não há coleta forçada no Plasma.
+
+A extensão para 125 retornos, reproduzível com `--cycles 125`, registrou 485,6 MiB ao final e máximo amostrado de 539,9 MiB [antes](evidencias/alpha7/6cffacc-125.jsonl). [Depois](evidencias/alpha7/1fa377d-125.jsonl), terminou em 155,1 MiB e chegou a 155,2 MiB. As duas séries mantiveram oito threads e 12 descritores nas leituras após o retorno. Não houve novo processo entre retornos de uma mesma série.
+
+### Reprodução em software após a correção
+
+A [nova série](evidencias/alpha7/1fa377d-software.jsonl) usa a mesma saída 1280 × 720 e a mesma sonda da seção seguinte. A primeira consulta positiva à superfície tem granularidade de atualização da cena. A prova de 4K coincidiu com outro processo Qt durante parte do intervalo. Não compare diretamente o custo de CPU entre execuções.
+
+| Fonte | CPU parada / ativa / depois (%) | RSS parado / ativo / depois (MiB) | Recebidos / convertidos | Pronto / descarga (ms) |
+|---|---:|---:|---:|---:|
+| 720p15 | 0.6 / 13.4 / 0.8 | 86.3 / 157.0 / 142.1 | 75 / 75 | 140 / 6 |
+| 720p24 | 1.3 / 22.3 / 1.0 | 86.4 / 159.3 / 144.4 | 1440 / 1439 | 123 / 6 |
+| 1080p30 | 1.1 / 52.4 / 0.6 | 91.0 / 206.3 / 164.7 | 240 / 240 | 228 / 6 |
+| 1440p30 | 0.9 / 54.0 / 0.8 | 97.1 / 263.2 / 230.8 | 180 / 123 | 190 / 7 |
+| 2160p60 | 1.0 / 150.8 / 1.3 | 115.0 / 458.0 / 386.9 | 420 / 102 | 520 / 11 |
+
+## Reprodução por CPU · 6cffacc · Qt 6.8.2
 
 [Teste](../tests/next/measure_motion.py) da superfície Qt Quick em software, fora da tela, saída 1280 × 720. Silent Orbit foi a fonte de 24 FPS. Nas demais linhas usou-se testsrc2 em H.264. Cada processo teve dois segundos em repouso e quatro de aquecimento após o primeiro quadro no sink. CPU de 100% equivale a um núcleo ocupado. RSS mede o processo completo, incluindo as bibliotecas. [Amostras brutas](evidencias/alpha7/motion-software.jsonl).
 
@@ -51,7 +76,7 @@ O backend em software converte o quadro mais recente disponível e limita a freq
 
 Com Silent Orbit, o RSS passou de 178,2 MiB após aquecimento a 179,4 MiB após mais um minuto. A CPU passou de 1,0% para 20,8% durante a execução e retornou a 0,9% após a descarga. O teste verificou a destruição do QMediaPlayer e mais três segundos sem player ativo. O processo reteve parte da memória. Não é uma medição de energia ou uma garantia de estabilidade indefinida.
 
-## Trinta desbloqueios na mesma sessão Wayland
+## Trinta desbloqueios na mesma sessão Wayland · 6cffacc
 
 [Tempos individuais e contadores do processo](evidencias/alpha7/52290674259-motion.md) · [Vídeo do retorno](galeria/1.0.0/alpha7/bios-transition.mp4) · [Tela de bloqueio](galeria/1.0.0/alpha7/bios-locked.png) · [Quadro de repouso](galeria/1.0.0/alpha7/bios-settled.png)
 

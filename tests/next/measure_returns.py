@@ -1,4 +1,5 @@
 """Repeat the actual desktop landing in a single software Qt Quick process."""
+import argparse
 import json
 from pathlib import Path
 import time
@@ -6,7 +7,7 @@ import time
 from measure_motion import APP, BG, SHARE, UI, QQuickView, QUrl, QMediaPlayer, QTest, rss, qVersion
 
 
-def measure():
+def measure(cycles):
     view = QQuickView()
     view.setInitialProperties(dict(clipId='orbit', rate=15, play=False, settle=True,
         crop=True, width=1280, height=800, stock=QUrl.fromLocalFile(str(SHARE/'zyos/motion')+'/'),
@@ -18,7 +19,7 @@ def measure():
     QTest.qWait(400)
     item = view.rootObject()
     readings = []
-    for cycle in range(1, 41):
+    for cycle in range(1, cycles + 1):
         start = time.monotonic()
         item.setProperty('play', True)
         QTest.qWait(800)
@@ -41,8 +42,13 @@ def measure():
     view.close()
     # Compare after warming caches, with the same tolerance as the long loop probe.
     if readings[-1] - readings[4] > 64:
-        raise RuntimeError('Crescimento superior a 64 MiB entre retornos 5 e 40')
+        raise RuntimeError(f'Crescimento superior a 64 MiB entre retornos 5 e {cycles}')
 
 
 if __name__ == '__main__':
-    measure()
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--cycles', type=int, default=40)
+    args = parser.parse_args()
+    if args.cycles < 6:
+        parser.error('São necessários pelo menos seis ciclos')
+    measure(args.cycles)
