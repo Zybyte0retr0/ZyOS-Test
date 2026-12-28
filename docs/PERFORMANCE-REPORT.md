@@ -1,6 +1,6 @@
 # Alpha 7 · Desempenho medido
 
-## Sistema instalado · TESTADA EM VM
+## Sistema instalado · comparação com 6cffacc
 
 [Sessões pareadas](evidencias/alpha7/52289500348-sessions.md) antes da manutenção em dois discos BIOS, mesmo executor KVM. A primeira sessão é uma observação. As seguintes são medianas de três novas partidas com o mesmo usuário em cada disco. Ordem fixa da Alpha 6 para a Alpha 7. Não há base para extrapolar diferenças pequenas. O prompt é serial, o login vai de Enter à resposta do Plasma e o desbloqueio exige o retorno da sessão.
 
@@ -13,7 +13,7 @@
 | Desbloqueio (ms) · primeira sessão | 577 | 572 | -5 | +0.87% |
 | Desbloqueio (ms) · seguintes | 585 | 574 | -11 | +1.88% |
 
-## Alpha 6 e Alpha 7 em Live
+## Primeira integração 6cffacc e Alpha 6 em Live
 
 [Ensaio pareado](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/52209736953/job/161455022071) com o Motion desativado. Um executor KVM, 2 vCPUs e 4 GiB por VM, sem rede, cinco partidas por versão em ordem alternada. Kernel e initramfs carregados diretamente para a medição. Medianas de cinco partidas para sistema e repouso. Um primeiro lançamento e mediana de dez reaberturas por aplicativo, 176 observações ao todo. A sonda exige janela desenhada e resposta ao ping. Para o menu, mede a mudança visual sobre uma janela de controle e a confirmação com Esc. O percentual é positivo para redução de tempo ou consumo.
 

@@ -10,7 +10,7 @@ O ZyOS Linux usa Debian 13, Plasma 6 e ferramentas próprias da CEZBYTE. A image
 
 ## Alpha 7 · ZyOS Motion
 
-[Baixar candidata pelo GitHub Actions](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/52209736953/artifacts/18016910394) · [SHA-256](docs/evidencias/alpha7/SHA256SUMS.txt) · 1.958.623.232 bytes. Requer sessão no GitHub. Disponível até 04/01/2027 às 02h39 UTC. Extraia o ZIP e confira a ISO antes de usar. Para gravação raw, use o modo DD do Rufus. Validação em VM.
+[Baixar candidata pelo GitHub Actions](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/52292963088/artifacts/18047789673) · [SHA-256](docs/evidencias/alpha7/SHA256SUMS.txt) · 1.958.705.152 bytes. Requer sessão no GitHub. Disponível até 04/01/2027 às 12h27 UTC. Extraia o ZIP e confira a ISO antes de usar. Para gravação raw, use o modo DD do Rufus. Validação em VM.
 
 ![Galeria real do ZyOS Motion com as cinco paisagens da CEZBYTE](docs/galeria/1.0.0/alpha7/motion-collection.png)
 

@@ -4,9 +4,9 @@ Candidata experimental da branch `engineering/alpha7-motion-performance`. A dist
 
 ## Imagem e reprodução dos resultados
 
-- [Compilação e matriz inicial](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/52209736953) da revisão `6cffacc3d7e8451617bd83bcf0b09c72c50bdedc`. O artefato original foi gerado antes dos relatórios finais.
-- `ZyOS-1.0.0-alpha.7-x86_64.iso` com 1.958.623.232 bytes. A [Alpha 6](ALPHA6-FINAL.md) tinha 1.955.690.496 bytes. A diferença de 2.932.736 bytes representa 0,15%. Não é necessário juntar partes.
-- [SHA-256 da ISO](evidencias/alpha7/SHA256SUMS.txt) `5196147f0e6efa1d071a77e739c2b9dc4803a4a0a67cbaf32f7ff5ea962e7297`.
+- [Compilação e matriz inicial](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/52292963088) da revisão `1fa377d79dc824c77be8327d703b6a56794f4620`. O artefato original foi gerado antes dos relatórios finais.
+- `ZyOS-1.0.0-alpha.7-x86_64.iso` com 1.958.705.152 bytes. A [Alpha 6](ALPHA6-FINAL.md) tinha 1.955.690.496 bytes. A diferença de 3.014.656 bytes representa 0,15%. Não é necessário juntar partes.
+- [SHA-256 da ISO](evidencias/alpha7/SHA256SUMS.txt) `11773dd7f7c80f3b7d668a591eb056539b16bb46f915cac1e701d002520cd885`.
 - Extraia primeiro o ZIP. Compare `Get-FileHash .\ZyOS-1.0.0-alpha.7-x86_64.iso -Algorithm SHA256` no PowerShell ou execute `sha256sum -c ISO-SHA256.txt` no diretório extraído. O hash identifica a imagem testada, sem assinatura digital. Prefira o modo Live numa VM x86-64 descartável com 2 vCPUs, 4 GiB e vídeo VirtIO. Para instalar na VM, destine um disco virtual vazio de 32 GiB. Essa é uma configuração de ensaio. O modo DD do Rufus corresponde à cópia raw da ISO híbrida e apaga a unidade de destino. Não houve ensaio com pendrive físico.
 
 ## O que mudou
@@ -28,9 +28,11 @@ A conversão gera uma cópia privada sem áudio. Um erro de reprodução não mu
 
 Veja a [galeria](galeria/1.0.0/alpha7/), o [relatório de testes](TEST-REPORT.md), as [medições comparativas](PERFORMANCE-REPORT.md) e o [registro de continuidade](ALPHA7-RESUME.md). As quatro capturas de importação, galeria, trecho e prévia vêm do diálogo Qt em modo offscreen. As capturas de sessão vêm da tela da VM.
 
+As únicas mudanças em componentes da imagem após 6cffacc foram a consulta nativa de quadro disponível em `linux/motion/session.cpp` e seu uso em `Stream.qml` (1fa377d). O ensaio isolado de 125 retornos terminou em 155,1 MiB de RSS, frente a 485,6 MiB antes. Os testes de ciclo e de ordem de lançamento estão nos commits 7d32099, 9df7ef9, f01d244 e 7e6c0d0. A revisão 0cfd4b5 restringe o piloto ao instalador e verifica mudança de resolução na VM.
+
 ## Limites da candidata
 
 - Sistema e aplicativos avaliados em VM. [Samsung e Dell com HD 4000](HARDWARE-COMPATIBILITY.md), teclado ABNT2 físico, suspensão, saída de vídeo externa, troca de monitor, DPMS, jogos e autonomia na bateria ainda precisam de equipamento real.
-- Aceleração e apresentação dos quadros no monitor não foram medidas. O perfil de qualidade aceita 4K60 na preparação. Em software, a amostra 4K atingiu cerca de 14,7 conversões por segundo. Para máquinas antigas, comece por 720p15.
+- Aceleração e apresentação dos quadros no monitor não foram medidas. O perfil de qualidade aceita 4K60 na preparação. Em software, a amostra 4K atingiu cerca de 14,6 conversões por segundo. Para máquinas antigas, comece por 720p15.
 - Sem WebP animado, reprodução reversa ou redução dinâmica de resolução durante a execução. O modo Desempenho e o de Continuidade usam o quadro estático. O editor não altera o vídeo original.
 - O resumo de particionamento voltou a mostrar os nomes das partições com contraste. Os números de capacidade em cinza continuam discretos. [Limitações e riscos conhecidos](KNOWN-ISSUES.md).
