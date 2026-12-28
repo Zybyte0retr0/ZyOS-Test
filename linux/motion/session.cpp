@@ -101,6 +101,10 @@ public:
     int delivered() const { return deliveredFrames.load(); }
     int converted() const { return convertedFrames; }
     QVideoSink *sink() { return &output; }
+    // QML needs only readiness. Never box a full QVideoFrame in its JS heap.
+    Q_INVOKABLE bool hasFrame(QVideoSink *source) const {
+        return source && source->videoFrame().isValid();
+    }
     void paint(QPainter *painter) override {
         if (image.isNull()) return;
         const QSizeF scaled = image.size().scaled(boundingRect().size().toSize(),

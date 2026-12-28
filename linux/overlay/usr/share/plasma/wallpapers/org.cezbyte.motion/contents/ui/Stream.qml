@@ -46,15 +46,14 @@ Item {
                 ? Math.min(1, player.position/260, (player.duration-player.position)/260) : 1
         property real fade: 1
         Behavior on opacity { NumberAnimation { duration: 140 } }
-        Connections {
-            // A continuous JS connection boxes every QVideoFrame. Only
-            // observe the first one; the sink itself handles all others.
-            target: stream.painted ? null : stream.software ? raster.sink : nativeVideo.videoSink
-            function onVideoFrameChanged() {
-                if (!stream.painted) {
-                    stream.painted = true
-                    if (stream.settle) landing.start()
-                }
+        Timer {
+            interval: 16
+            repeat: true
+            running: !stream.painted
+            // Check once per refresh only during startup. No frame crosses into JS.
+            onTriggered: if (raster.hasFrame(stream.software ? raster.sink : nativeVideo.videoSink)) {
+                stream.painted = true
+                if (stream.settle) landing.start()
             }
         }
     }
