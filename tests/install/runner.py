@@ -193,7 +193,8 @@ class Display:
             print(f"LAB scene-time {scene[2]} ms={round((time.monotonic()-self.submitted)*1000)}")
             if scene[2] != "2":
                 return
-        if not scene and label != "scene-negative" and label not in ("greeter-ready", "desktop-ready", "screen-locked", "motion-locked"):
+        page = label in {"show-editor", "show-energy", "show-settings"}
+        if not page and not scene and label != "scene-negative" and label not in ("greeter-ready", "desktop-ready", "screen-locked", "motion-locked"):
             return
         with socket.socket(socket.AF_UNIX) as sock:
             sock.settimeout(10)
@@ -216,6 +217,9 @@ class Display:
                     request("screendump", filename=str(frame), format="png")
                     shutil.copyfile(frame, self.dest / frame.name)
 
+                if page:
+                    capture(label[5:])
+                    return
                 if scene and scene[1] == "open":
                     # Only after the greeter exited and labuser is unlocked.
                     capture("cinema")

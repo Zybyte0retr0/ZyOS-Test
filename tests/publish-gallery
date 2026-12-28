@@ -41,7 +41,7 @@ for attempt in 1 2 3; do
         if [[ $fw == bios ]]; then
             copy "pictures/install-bios/out/next/install-bios/transition.mp4" bios-transition.mp4
         fi
-        for page in welcome keyboard partition summary finished login desktop locked cinema settled; do
+        for page in welcome keyboard partition summary finished login desktop locked cinema settled editor energy settings; do
             for sub in "out/next/install-$fw/" "install-$fw/" ''; do
                 file="pictures/install-$fw/$sub$page.png"
                 if [[ -s $file ]]; then copy "$file" "$fw-$page.png"; break; fi

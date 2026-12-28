@@ -31,3 +31,7 @@ Push confirmado na branch engineering/alpha7-motion-performance. [Actions 522085
 ## Correção do consumo progressivo
 
 a640f8c enviado. Cancelei 52208520829 antes da distribuição. O processo de teste em software cresceu de aproximadamente 180 MiB para cerca de 7 GiB num minuto com um observador QML permanente de QVideoFrame. A conexão JS foi limitada ao primeiro quadro. Na repetição com o mesmo vídeo Silent Orbit a 720p24, a memória residente ficou em 177,9 MiB após aquecimento e 179,5 MiB após 60 segundos adicionais. A sonda registrou 1.440 quadros no sink e zero após a descarga. A contagem da primeira sonda era incompleta porque observava os filhos de QVideoSink. A medição corrigida consulta o sink do player. Isto exige uma nova ISO. Não reutilizar o ID cancelado.
+
+## Candidata corrigida 9fca949
+
+Commit e push confirmados. Build [52209266912](https://github.com/Zybyte0retr0/ZyOS-Test/actions/runs/52209266912), job live 161449050666. Substitui a tentativa cancelada. Todos os 79 testes Python passaram no ambiente local, incluindo a prévia legada com PyQt6 e os testes novos com PySide6. Após a conclusão de live, usar -f reuse=52209266912 para as opções de suite motion, sessions e install. Somente usar cycles=20 quando as duas instalações curtas estiverem aprovadas.

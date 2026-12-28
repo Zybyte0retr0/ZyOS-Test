@@ -334,6 +334,18 @@ if [[ $1 == session || $1 == default || $1 == widgets || $1 == cycle ]]; then
             mark "scene-pass $round plasmaKiB=$(awk '/VmRSS/{print $2}' /proc/"$plasma"/status)"
         done
     fi
+    if [[ $1 == session && $2 == motion ]]; then
+        for page in editor energy settings; do
+            if personal "$page"; then
+                [[ $(session_property LockedHint) == no ]]
+                mark "show-$page"
+                sleep 2
+                personal "close-$page"
+            else
+                mark "scene-missing $page"
+            fi
+        done
+    fi
     if [[ $1 == widgets ]]; then
         personal verify
         mark widget-persisted-removed

@@ -8,6 +8,20 @@ plasma() {
         org.kde.PlasmaShell.evaluateScript "string:$1"
 }
 case $1 in
+    editor|energy|settings)
+        case $1 in
+            editor) cmd=(/usr/local/bin/zyos-motion) ;;
+            energy) cmd=(/usr/bin/kcmshell6 kcm_powerdevilprofilesconfig) ;;
+            settings) cmd=(/usr/bin/kcmshell6 kcm_screenlocker) ;;
+        esac
+        systemd-run --user --quiet --collect --unit="zyos-qa-$1" --property=RuntimeMaxSec=35 "${cmd[@]}"
+        sleep 4
+        systemctl --user is-active --quiet "zyos-qa-$1.service"
+        ;;
+    close-*)
+        case $1 in close-editor|close-energy|close-settings) ;; *) exit 2 ;; esac
+        systemctl --user stop "zyos-qa-${1#close-}.service"
+        ;;
     scenery)
         # This account and its desktop are created only for this disposable test.
         kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper \
