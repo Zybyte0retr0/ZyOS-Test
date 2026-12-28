@@ -15,3 +15,7 @@ O anexo reenviado é idêntico ao primeiro, SHA-256 82099bef312633533cc173f999ab
 ## Integração nativa
 
 f4d4136 enviado. Seis testes do editor e três da superfície passaram com Qt 6.8.2 em software. O primeiro ensaio deixou o quadro parado com VideoOutput. A classe RasterVideo do plugin org.cezbyte.motion resolveu isso sem ativar serviço permanente. O controlador de sessão apenas observa org.freedesktop.ScreenSaver. Não recebe senhas nem altera autenticação. Oito testes antigos de personalização tiveram sete sucessos e uma prévia PyQt6 não disponível. O teste novo usa PySide6. Capturas reais do editor offscreen em docs/galeria/1.0.0/alpha7. Próxima etapa é compilar a ISO no Actions e testar a configuração no Plasma.
+
+## Preparação do build
+
+8bd9388 enviado. Fluxo linux.yml adaptado à branch Alpha 7. A imagem da Alpha 6 vem do artefato 17995048265 com hash verificado. Comando de consulta após push: gh run list -w linux.yml -b engineering/alpha7-motion-performance. Aguardar live e instalações curtas antes do teste de resistência.

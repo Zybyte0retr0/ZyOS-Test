@@ -6,14 +6,14 @@ file=$(realpath docs/galeria/1.0.0/alpha6/bios-cd-early.png)
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 cd "$tmp"
-branch=engineering/alpha6-stability
+branch=engineering/alpha7-motion-performance
 git init -q --bare --initial-branch="$branch" origin.git
 git init -q --initial-branch="$branch" lab
 cd lab
 git config user.name QA
 git config user.email test@example.invalid
 git remote add origin "$tmp/origin.git"
-dest=docs/galeria/1.0.0/alpha6
+dest=docs/galeria/1.0.0/alpha7
 mkdir -p "$dest" pictures/install-bios/out/next/install-bios
 echo manual > "$dest/bios-login.png"
 git add docs

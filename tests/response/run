@@ -1,13 +1,13 @@
 #!/bin/bash
 # Overlay in guest RAM only. Both images run the same probe, with no network or persistent disks.
 set -euo pipefail
-candidate=$(realpath out/next/ZyOS-1.0.0-alpha.6-x86_64.iso)
-ref=ZyOS-1.0.0-alpha.5-x86_64.iso
+candidate=$(realpath out/next/ZyOS-1.0.0-alpha.7-x86_64.iso)
+ref=$(realpath out/alpha6/ZyOS-1.0.0-alpha.6-x86_64.iso)
 work=$(mktemp -d)
 work=$(realpath "$work")
 trap 'rm -rf -- "$work"' EXIT
-gh release download v1.0.0-alpha.5 --pattern "$ref" --dir "$work"
-echo "bf5af211dc25ccf01fc58947151c5973a1bc69749591093ffb45d4f44f434e4b  $work/$ref" | sha256sum -c -
+unset GH_TOKEN GITHUB_TOKEN
+sha256sum -c <(sed "s|  ZyOS-|  out/alpha6/ZyOS-|" docs/evidencias/alpha6/SHA256SUMS.txt)
 mkdir -p "$work/inject/conf/conf.d"
 gcc -O2 -Wall -Wextra -Werror tests/response/ping.c -lX11 -o "$work/inject/ping"
 install -m755 tests/response/guest "$work/inject/guest"
@@ -32,6 +32,6 @@ prepare_image() {
     (cd "$work/inject"; find . -print0 | cpio --null -o --owner=0:0 -H newc | gzip -1) >>"$work/$1/initrd"
     ln -s "$2" "$work/$1/live.iso"
 }
-prepare_image 5 "$work/$ref"
-prepare_image 6 "$candidate"
+prepare_image 6 "$ref"
+prepare_image 7 "$candidate"
 bash tests/with-kvm-group python3 -u tests/response/host.py "$work"

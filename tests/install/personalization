@@ -23,11 +23,13 @@ case $1 in
         clip=$(python3 -I - "$folder/qa.mp4" <<'PY'
 from pathlib import Path
 import runpy, sys
+sys.path.insert(0, '/usr/local/lib/zyos')
+import motion_media
 motion = runpy.run_path('/usr/local/bin/zyos-motion')
-print(motion['convert'](Path(sys.argv[1]), motion['library']()))
+print(motion_media.prepare(Path(sys.argv[1]), motion['library'](), {'profile':'balanced'}))
 PY
 )
-        [[ $clip =~ ^[a-f0-9]{32}-[0-9]+$ ]]
+        [[ $clip =~ ^[a-f0-9]{32}-v7$ ]]
         cp ~/.config/kscreenlockerrc ~/.config/kscreenlockerrc.lab
         kwriteconfig6 --file kscreenlockerrc --group Greeter --group Wallpaper \
             --group org.cezbyte.motion --group General --key Clip "$clip"

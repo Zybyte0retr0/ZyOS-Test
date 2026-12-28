@@ -13,7 +13,7 @@ from accelerator import diagnose_process, select_accelerator
 tcg = os.getenv('ZYOS_BENCH_TCG') == '1'
 report_path = Path('out/next/RESPONSE-TCG.md' if tcg else 'out/next/RESPONSE.md')
 label_accel = 'TCG (emulação, sem equivalência com desempenho físico)' if tcg else 'KVM'
-print(f'Comparação Alpha 5 e Alpha 6 · {label_accel}', flush=True)
+print(f'Comparação Alpha 6 e Alpha 7 · {label_accel}', flush=True)
 samples = {}
 apps = {'konsole': 'Zynsole', 'kate': 'ZyScript', 'dolphin': 'Zyrchives', 'chromium': 'Chromium',
         'systemsettings': 'Configurações', 'menu': 'Menu', 'zyos-developer': 'Developer Center',
@@ -22,7 +22,7 @@ idle = ['RAM (MiB)', 'CPU (%)', 'PSI memória some (ms)', 'Leitura CD (KiB)', 'C
 resolution = None
 
 for number in range(5):
-    for version in ([5, 6] if number % 2 == 0 else [6, 5]):
+    for version in ([6, 7] if number % 2 == 0 else [7, 6]):
         root = Path(sys.argv[1]) / str(version)
         mode = 'Apps' if number == 0 else 'Boot'
         serial = root / 'serial'
@@ -97,9 +97,9 @@ rows = ['# Responsividade Live', '',
         'Recursos coletados 12 s depois por 5 s. RAM ao fim da janela.',
         'Clientes XWayland com conteúdo e ping EWMH. Menu via Alt+F1 até mudança visual '
         'central sobre uma janela cinza de controle, confirmada por Esc. Uma estreia e mediana de dez reaberturas por programa.',
-        'Diferença = Alpha 6 − Alpha 5. Melhoria = redução relativa à Alpha 5. '
+        'Diferença = Alpha 7 − Alpha 6. Melhoria = redução relativa à Alpha 6. '
         'Login com senha e desbloqueio indisponíveis no Live.', '',
-        '| Operação | Alpha 5 | Alpha 6 | Diferença | Melhoria % |',
+        '| Operação | Alpha 6 | Alpha 7 | Diferença | Melhoria % |',
         '|---|---:|---:|---:|---:|']
 missing = []
 
@@ -117,8 +117,8 @@ def compare(label, values):
 
 for name in ['SESSION', 'PANEL', *idle, *apps]:
     count = 11 if name in apps else 5
-    pair = [samples.get((version, name), []) for version in (5, 6)]
-    for version, series in zip((5, 6), pair):
+    pair = [samples.get((version, name), []) for version in (6, 7)]
+    for version, series in zip((6, 7), pair):
         if len(series) != count:
             missing.append(f'Alpha {version} {name} ({len(series)}/{count})')
     if name in apps:

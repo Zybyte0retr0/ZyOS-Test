@@ -3,7 +3,7 @@ set -euo pipefail
 [[ $RUN =~ ^[0-9]+$ ]]
 api=repos/$GITHUB_REPOSITORY/actions/runs/$RUN
 info=$(gh api "$api")
-jq -e '.head_branch=="engineering/alpha6-stability" and .path==".github/workflows/linux.yml" and (.event=="push" or .event=="workflow_dispatch")' <<<"$info"
+jq -e '.head_branch=="engineering/alpha7-motion-performance" and .path==".github/workflows/linux.yml" and (.event=="push" or .event=="workflow_dispatch")' <<<"$info"
 sha=$(jq -r .head_sha <<<"$info")
 git merge-base --is-ancestor "$sha" HEAD
 git diff --exit-code "$sha" HEAD -- VERSION Makefile linux desktop assets boot apps

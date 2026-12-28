@@ -25,14 +25,14 @@ on:
         default: '0'
         options: ['0', '20']
   push:
-    branches: [engineering/alpha6-stability, main, next/linux, claude/nifty-volta-0xuzb6, feature/black-glass-design, 'engenharia/linux-*']
+    branches: [engineering/alpha7-motion-performance, main, next/linux, claude/nifty-volta-0xuzb6, feature/black-glass-design, 'engenharia/linux-*']
   pull_request:
     paths: ['VERSION','Makefile','assets/**','scripts/**','docs/RELEASE-NOTES.md','linux/**','apps/**','boot/**','desktop/**','tests/next/**','tests/install/**','tests/response/**','.github/workflows/linux.yml']
 permissions:
   contents: read
 jobs:
   audit:
-    if: inputs.audit != '' && github.ref == 'refs/heads/engineering/alpha6-stability'
+    if: inputs.audit != '' && github.ref == 'refs/heads/engineering/alpha7-motion-performance'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -49,7 +49,7 @@ jobs:
         run: |
           [[ $RUN =~ ^[0-9]+$ ]]
           api=repos/$GITHUB_REPOSITORY/actions/runs/$RUN
-          gh api "$api" | jq -e '.head_branch=="engineering/alpha6-stability" and .path==".github/workflows/linux.yml" and .status=="completed" and .event=="workflow_dispatch"'
+          gh api "$api" | jq -e '.head_branch=="engineering/alpha7-motion-performance" and .path==".github/workflows/linux.yml" and .status=="completed" and .event=="workflow_dispatch"'
           gh api "$api/jobs" | jq -e '[.jobs[]|select(.conclusion=="success")|.name] | contains(["install (bios)", "install (uefi)"])'
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
@@ -72,7 +72,7 @@ jobs:
       - name: Preparar ferramentas e aceleração da VM
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends acl grub-common grub-pc-bin grub-efi-amd64-bin xorriso mtools squashfs-tools qemu-system-x86 ovmf seabios python3-pil
+          sudo apt-get install -y --no-install-recommends acl libxkbcommon0 xkb-data grub-common grub-pc-bin grub-efi-amd64-bin xorriso mtools squashfs-tools qemu-system-x86 ovmf seabios python3-pil
           df -h .
           python3 tests/test_accelerator.py
           python3 tests/next/test_splash.py
@@ -83,6 +83,7 @@ jobs:
           python3 tests/next/test_integration6.py
           python3 tests/next/test_performance.py
           python3 tests/next/test_personalization.py
+          python3 tests/install/test_layout.py
           make theme-check
       - name: Gerar o sistema Live e verificar o catálogo
         shell: bash
@@ -139,7 +140,7 @@ jobs:
   install:
     needs: live
     if: >-
-      always() && !cancelled() && inputs.audit == '' && inputs.suite != 'response' && inputs.suite != 'sessions' && github.ref == 'refs/heads/engineering/alpha6-stability' &&
+      always() && !cancelled() && inputs.audit == '' && inputs.suite != 'response' && inputs.suite != 'sessions' && github.ref == 'refs/heads/engineering/alpha7-motion-performance' &&
       (needs.live.result == 'success' || (github.event_name == 'workflow_dispatch' && inputs.reuse != ''))
     runs-on: ubuntu-24.04
     timeout-minutes: ${{ inputs.cycles == '20' && 230 || 75 }}
@@ -212,7 +213,7 @@ jobs:
     if: >-
       always() && !cancelled() && inputs.audit == '' && inputs.suite != 'install' && inputs.cycles != '20' &&
       (needs.live.result == 'success' || inputs.reuse != '') && github.repository == 'Zybyte0retr0/ZyOS-Test' &&
-      github.ref == 'refs/heads/engineering/alpha6-stability'
+      github.ref == 'refs/heads/engineering/alpha7-motion-performance'
     runs-on: ubuntu-24.04
     timeout-minutes: ${{ inputs.bench_tcg && 120 || 35 }}
     permissions:
@@ -240,6 +241,13 @@ jobs:
           name: live-${{ steps.source.outputs.sha }}
           path: out/next
       - run: bash tests/check-iso "${{ steps.source.outputs.sha }}"
+      - name: Recuperar Alpha 6 original para a comparação pareada
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52158154964
+          name: live-f64171848e7e411345e66fdefb6aa3472c856c78
+          path: out/alpha6
       - name: Cronometrar login e desbloqueio depois de duas instalações limpas
         if: inputs.suite == 'sessions'
         shell: bash
@@ -250,9 +258,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends acl xorriso libx11-dev qt6-base-dev qemu-utils cpio gzip qemu-system-x86 seabios
           bash tests/install/sessions 2>&1 | tee response.log
-          grep -Fxq 'PAIR pass 5' response.log
           grep -Fxq 'PAIR pass 6' response.log
-      - name: Comparar Alpha 5 e candidata na mesma máquina
+          grep -Fxq 'PAIR pass 7' response.log
+      - name: Comparar Alpha 6 e candidata na mesma máquina
         if: inputs.suite != 'sessions'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -288,11 +296,11 @@ jobs:
     # Only the branch gallery job can write approved filenames.
     needs: [live, install]
     concurrency:
-      group: alpha6-gallery
+      group: alpha7-gallery
       cancel-in-progress: false
     if: >-
       always() && !cancelled() && inputs.audit == '' && inputs.suite != 'response' && inputs.suite != 'sessions' && github.repository == 'Zybyte0retr0/ZyOS-Test' &&
-      github.ref == 'refs/heads/engineering/alpha6-stability' &&
+      github.ref == 'refs/heads/engineering/alpha7-motion-performance' &&
       (needs.live.result == 'success' || inputs.reuse != '')
     runs-on: ubuntu-24.04
     permissions:

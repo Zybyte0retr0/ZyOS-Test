@@ -372,7 +372,7 @@ def sessions(tty, password, display, version):
 
 def main(firmware, work):
     pair = os.getenv("ZYOS_PAIR")
-    if pair and (pair not in ("5", "6") or firmware != "bios"):
+    if pair and (pair not in ("5", "6", "7") or firmware != "bios"):
         raise ValueError("Comparação instalada inválida")
     if firmware not in ("bios", "uefi"):
         raise ValueError("Firmware inválido")

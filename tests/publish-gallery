@@ -1,9 +1,9 @@
 #!/bin/bash
 # Stage allowlisted screenshots on the latest branch, never rewrite a diverged ref.
 set -euo pipefail
-ref=refs/heads/engineering/alpha6-stability
+ref=refs/heads/engineering/alpha7-motion-performance
 [[ $GITHUB_REF == "$ref" && $IMAGE_RUN =~ ^[0-9]+$ && $GITHUB_RUN_ID =~ ^[0-9]+$ ]]
-dest=docs/galeria/1.0.0/alpha6
+dest=docs/galeria/1.0.0/alpha7
 base=$(mktemp -d)
 tree=$base/checkout
 trap 'if [[ -e "$tree/.git" ]]; then git worktree remove "$tree"; fi; rmdir "$base"' EXIT
@@ -44,7 +44,7 @@ for attempt in 1 2 3; do
     git -C "$tree" add -- "$dest"
     git -C "$tree" diff --cached --quiet && exit 0
     git -C "$tree" -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit \
-        -m "Galeria Alpha 6 · execução $GITHUB_RUN_ID · ISO $IMAGE_RUN · testes $GITHUB_SHA [skip ci]"
+        -m "Galeria Alpha 7 · execução $GITHUB_RUN_ID · ISO $IMAGE_RUN · testes $GITHUB_SHA [skip ci]"
     if git -C "$tree" push origin "HEAD:$ref"; then exit 0; fi
     git worktree remove "$tree"
     sleep "$attempt"
